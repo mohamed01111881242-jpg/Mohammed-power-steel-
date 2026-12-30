@@ -105,13 +105,16 @@ create table public.marsoul_delivery_assignments (
   accepted_at timestamptz,
   picked_up_at timestamptz,
   delivered_at timestamptz,
-  updated_at timestamptz not null default now(),
-  unique(job_id,courier_user_id)
+  updated_at timestamptz not null default now()
 );
 
 create unique index marsoul_one_live_assignment_per_job
   on public.marsoul_delivery_assignments(job_id)
   where status in ('accepted','heading_to_pickup','picked_up','heading_to_customer');
+
+create unique index marsoul_one_live_offer_per_job_courier
+  on public.marsoul_delivery_assignments(job_id,courier_user_id)
+  where status in ('offered','accepted','heading_to_pickup','picked_up','heading_to_customer');
 
 create index marsoul_assignments_courier_active
   on public.marsoul_delivery_assignments(courier_user_id,status,offered_at desc);
@@ -327,6 +330,7 @@ begin
     where p.user_id=p_courier_user_id and p.approval_status='approved' and s.is_available
       and s.last_seen_at > now()-interval '2 minutes'
   ) then raise exception 'Courier is not approved and currently available'; end if;
+  perform 1 from public.marsoul_courier_profiles where user_id=p_courier_user_id for update;
   select count(*) into v_active from public.marsoul_delivery_assignments
    where courier_user_id=p_courier_user_id and status in ('accepted','heading_to_pickup','picked_up','heading_to_customer');
   if v_active >= 2 then raise exception 'Courier has reached the two-active-task limit'; end if;
@@ -543,6 +547,44 @@ begin
 end;
 $;
 
+create or replace function public.marsoul_admin_list_couriers()
+returns table(
+  courier_user_id uuid,display_name text,phone text,vehicle_type text,service_cities text[],
+  approval_status text,is_available boolean,last_seen_at timestamptz,active_tasks bigint
+) language plpgsql stable security definer set search_path=''
+as $
+begin
+  if not private.is_platform_admin() then raise exception 'Platform admin access required' using errcode='42501'; end if;
+  return query
+  select p.user_id,p.display_name,p.phone,p.vehicle_type,p.service_cities,p.approval_status,
+    coalesce(s.is_available,false),s.last_seen_at,
+    (select count(*) from public.marsoul_delivery_assignments a
+      where a.courier_user_id=p.user_id and a.status in ('accepted','heading_to_pickup','picked_up','heading_to_customer'))
+  from public.marsoul_courier_profiles p
+  left join public.marsoul_courier_presence s on s.courier_user_id=p.user_id
+  order by case p.approval_status when 'pending' then 0 when 'approved' then 1 else 2 end,p.created_at desc
+  limit 500;
+end;
+$;
+
+create or replace function public.marsoul_admin_list_payouts()
+returns table(
+  payout_id uuid,courier_user_id uuid,display_name text,amount_egp numeric,
+  payout_method text,destination_label text,status text,review_note text,created_at timestamptz
+) language plpgsql stable security definer set search_path=''
+as $
+begin
+  if not private.is_platform_admin() then raise exception 'Platform admin access required' using errcode='42501'; end if;
+  return query
+  select p.id,p.courier_user_id,c.display_name,p.amount_egp,p.payout_method,
+    p.destination_label,p.status,p.review_note,p.created_at
+  from public.marsoul_courier_payout_requests p
+  join public.marsoul_courier_profiles c on c.user_id=p.courier_user_id
+  order by case p.status when 'pending' then 0 when 'approved' then 1 else 2 end,p.created_at desc
+  limit 500;
+end;
+$;
+
 create or replace function public.marsoul_admin_list_jobs()
 returns table(job_id uuid,source_request_id uuid,status text,trip_type text,road_distance_km numeric,
   delivery_fee_egp numeric,created_at timestamptz,active_assignment_id uuid,courier_user_id uuid,courier_name text)
@@ -579,6 +621,8 @@ revoke all on function public.marsoul_get_my_wallet_summary() from public,anon;
 revoke all on function public.marsoul_request_payout(numeric,text,text,text) from public,anon;
 revoke all on function public.marsoul_admin_review_payout(uuid,text,text) from public,anon;
 revoke all on function public.marsoul_admin_list_jobs() from public,anon;
+revoke all on function public.marsoul_admin_list_couriers() from public,anon;
+revoke all on function public.marsoul_admin_list_payouts() from public,anon;
 revoke all on function public.marsoul_admin_post_courier_ledger_entry(uuid,text,text,numeric,text,text) from public,anon;
 
 grant execute on function public.marsoul_register_courier(text,text,text,text[]) to authenticated;
@@ -596,4 +640,6 @@ grant execute on function public.marsoul_get_my_wallet_summary() to authenticate
 grant execute on function public.marsoul_request_payout(numeric,text,text,text) to authenticated;
 grant execute on function public.marsoul_admin_review_payout(uuid,text,text) to authenticated;
 grant execute on function public.marsoul_admin_list_jobs() to authenticated;
+grant execute on function public.marsoul_admin_list_couriers() to authenticated;
+grant execute on function public.marsoul_admin_list_payouts() to authenticated;
 grant execute on function public.marsoul_admin_post_courier_ledger_entry(uuid,text,text,numeric,text,text) to authenticated;
