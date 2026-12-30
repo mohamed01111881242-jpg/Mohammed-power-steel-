@@ -150,3 +150,47 @@ The execution function currently calls Meta through a direct `fetch` to a Graph 
 Delivery: source-grounded fixture design can proceed, but executable runtime suite remains blocked until a complete disposable migration baseline is available.
 
 Qafla: executable runtime suite remains blocked until the missing schema provisioning source and a provider mock seam are supplied. No guessed shadow schema, real provider call, or production secret is permitted.
+
+
+## Executable fixture contract checklist — derived from the current Edge Function
+
+The following is a dependency checklist extracted from `supabase/functions/qafla-execute-approved-action/index.ts`. It is **not** a proposed replacement schema and must not be implemented as guessed tables.
+
+### Qafla relations and fields read or written
+
+| Relation | Fields directly referenced by the function |
+|---|---|
+| `ai_approval_requests` | `id, tenant_id, status, reviewed_by, proposed_action, execution_status, execution_error, executed_at` |
+| `tenant_members` | `tenant_id, user_id, member_role, status` |
+| `conversations` | `id, tenant_id, external_thread_id, customers(phone), channels(id, provider, external_account_id, credential_ref, connection_status), last_message_at, updated_at` |
+| `messages` | `tenant_id, conversation_id, direction, created_at, content_type, body, provider_message_id, delivery_status, metadata` |
+| `ai_action_log` | `tenant_id, actor_type, action_type, summary, details, outcome` |
+
+Additional prerequisites:
+- Authenticated Supabase users and JWT verification.
+- PostgREST schema exposure and grants for schema `qafla`.
+- Foreign keys/relationship metadata required by the nested `customers(phone)` and `channels(...)` select.
+- A connected channel record with a credential reference; test credentials must be fake and isolated.
+- A deterministic provider boundary that captures the HTTP request without contacting Meta.
+- Deterministic failure injection for provider timeout, provider rejection, message insert failure, and final approval update failure.
+
+### Minimal safe provider seam proposal (not implemented)
+
+Refactor the direct Meta `fetch(endpoint, ...)` behind a small function accepting an injected transport in tests and defaulting to native `fetch` in production. Tests must supply a local in-memory fake transport and assert:
+1. Exactly one outbound attempt after atomic claim.
+2. Concurrent invocations produce one successful claim.
+3. Timeout/connection-reset after request dispatch is recorded as `outcome_unknown` (or an equivalent explicit reconciliation state), not blindly retryable.
+4. A definite provider rejection is distinguishable from an unknown outcome.
+5. Provider success followed by local message insert failure is recorded as sent-but-unlogged and never re-sent.
+6. Provider success followed by final state update failure is surfaced for reconciliation and never automatically re-sent.
+
+Do not implement this seam until the repository's intended execution-state model and source schema are confirmed. The current function only uses `pending | failed | executing | executed`; introducing a new state such as `outcome_unknown` requires a verified database constraint/transition update and a product decision.
+
+### Evidence still required from the project owner/repository history
+
+- Original Qafla schema migration or authoritative schema export, including constraints, indexes, RLS, grants, triggers, and relationships.
+- Confirmation of the migration source location if Qafla schema is provisioned outside this repository.
+- Confirmation whether the current `failed` execution state is intended to permit retry after all provider errors. Current code does allow retry from `failed`, which is unsafe if a network failure occurred after Meta accepted the message.
+- Approved semantics for ambiguous provider outcomes and manual reconciliation.
+
+Until these items exist, do not generate a fabricated migration or mark Qafla runtime tests as executable.
