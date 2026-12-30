@@ -362,3 +362,51 @@ revoke all on function public.list_my_restaurant_courier_assignments() from publ
 revoke all on function public.update_my_restaurant_courier_assignment(uuid,text) from public,anon;
 grant execute on function public.list_my_restaurant_courier_assignments() to authenticated;
 grant execute on function public.update_my_restaurant_courier_assignment(uuid,text) to authenticated;
+
+
+-- Standalone pickup data is passed from the restaurant's saved pickup-location RPC.
+-- The legacy overload attempted to read delivery_request_pickup_locations, whose
+-- delivery_request_id is a required FK and therefore cannot represent a standalone request.
+drop function if exists public.create_restaurant_standalone_courier_request(uuid,text,text,text,text,double precision,double precision,numeric,text);
+create or replace function public.create_restaurant_standalone_courier_request(
+ p_restaurant_organization_id uuid,p_title text,p_destination_city text,p_destination_area text,
+ p_destination_address text default null,p_destination_latitude double precision default null,
+ p_destination_longitude double precision default null,p_initial_price_egp numeric default null,
+ p_notes text default null,p_pickup_address text default null,
+ p_pickup_latitude double precision default null,p_pickup_longitude double precision default null
+) returns uuid language plpgsql security definer set search_path=''
+as $$
+declare v_tariff public.restaurant_courier_area_tariffs%rowtype;v_id uuid;v_price numeric;
+begin
+ if auth.uid() is null or not private.has_org_role(p_restaurant_organization_id,array['owner','admin','manager'])
+  or not exists(select 1 from public.organizations where id=p_restaurant_organization_id and account_type='restaurant') then
+  raise exception 'Restaurant manager access required' using errcode='42501';
+ end if;
+ if nullif(trim(p_title),'') is null or nullif(trim(p_destination_city),'') is null or nullif(trim(p_destination_area),'') is null then
+  raise exception 'Delivery title, destination city and area are required'; end if;
+ if nullif(trim(p_pickup_address),'') is null or p_pickup_latitude is null or p_pickup_longitude is null
+  or p_pickup_latitude not between -90 and 90 or p_pickup_longitude not between -180 and 180 then
+  raise exception 'A saved and accurate restaurant pickup location is required'; end if;
+ if (p_destination_latitude is null) <> (p_destination_longitude is null)
+  or p_destination_latitude is not null and (p_destination_latitude not between -90 and 90 or p_destination_longitude not between -180 and 180) then
+  raise exception 'Destination GPS pin is invalid'; end if;
+ select * into v_tariff from public.restaurant_courier_area_tariffs
+  where is_active and lower(trim(destination_city))=lower(trim(p_destination_city))
+   and lower(trim(destination_area))=lower(trim(p_destination_area))
+  order by updated_at desc limit 1;
+ if v_tariff.id is null then raise exception 'No active tariff is configured for this destination area'; end if;
+ v_price:=coalesce(p_initial_price_egp,v_tariff.base_fee_egp);
+ if v_price<=0 then raise exception 'Initial delivery price must be positive'; end if;
+ insert into public.restaurant_courier_requests(
+  restaurant_organization_id,created_by,title,pickup_address,pickup_latitude,pickup_longitude,
+  destination_city,destination_area,destination_address,destination_latitude,destination_longitude,
+  notes,tariff_id,initial_price_egp
+ ) values(
+  p_restaurant_organization_id,auth.uid(),trim(p_title),trim(p_pickup_address),p_pickup_latitude,p_pickup_longitude,
+  trim(p_destination_city),trim(p_destination_area),nullif(trim(p_destination_address),''),p_destination_latitude,p_destination_longitude,
+  nullif(trim(p_notes),''),v_tariff.id,v_price
+ ) returning id into v_id;
+ return v_id;
+end; $$;
+revoke all on function public.create_restaurant_standalone_courier_request(uuid,text,text,text,text,double precision,double precision,numeric,text,text,double precision,double precision) from public,anon;
+grant execute on function public.create_restaurant_standalone_courier_request(uuid,text,text,text,text,double precision,double precision,numeric,text,text,double precision,double precision) to authenticated;
