@@ -3,6 +3,10 @@ import { readFileSync } from 'node:fs';
 
 const customer = readFileSync('customer.html', 'utf8');
 const admin = readFileSync('admin.html', 'utf8');
+const staffPermissionsMigration = readFileSync(
+  'supabase/migrations/20261230140000_enable_delegated_support_staff_permissions.sql', 'utf8');
+const supportMigration = readFileSync(
+  'supabase/migrations/20261213170000_unified_support_ticketing_and_assignment.sql', 'utf8');
 
 // Customer request history must remain scoped to the signed-in customer and tenant.
 assert.match(customer,
@@ -41,6 +45,27 @@ assert.match(admin, /from\('platform_admin_audit_log'\)/,
   'admin audit log must remain backed by the audit table');
 assert.match(admin, /rpc\('support_list_queue'/,
   'support queue must remain server-backed');
+
+
+ // Only delegated support permissions are currently active for platform staff.
+assert.match(staffPermissionsMigration, /'support\\.read','support\\.manage'/,
+  'staff permission constraint and RPC allowlist must include support permissions');
+assert.match(staffPermissionsMigration, /private\\.is_platform_admin\\(\\)/,
+  'only the immutable platform owner may grant staff permissions');
+assert.match(supportMigration, /admin_check_platform_permission\\('support\\.read'\\)/,
+  'support queue must enforce support.read on the server');
+assert.match(supportMigration, /admin_check_platform_permission\\('support\\.manage'\\)/,
+  'support management actions must enforce support.manage on the server');
+assert.match(admin, /value="support\\.read"/,
+  'support.read must remain selectable in the staff editor');
+assert.match(admin, /value="support\\.manage"/,
+  'support.manage must remain selectable in the staff editor');
+assert.match(admin, /value="transport\\.read" disabled/,
+  'transport permissions must stay unavailable until server authorization is implemented');
+assert.match(admin, /if\\(!x\\.disabled\\)x\\.checked=perms\\.includes\\(x\\.value\\)/,
+  'applying a supported preset must preserve legacy disabled permissions when editing a staff record');
+assert.match(admin, /const platformStaffPresets=\\{[\\s\\S]*support_agent:[\\s\\S]*support_supervisor:[\\s\\S]*\\};/,
+  'only support staff presets should be available until other modules are delegated');
 
 // Customer and admin must request the same notification bundle revision.
 const notificationVersion = 'maaref-notifications.js?v=20261230-sla-audio-unlock-1';
