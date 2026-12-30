@@ -21,7 +21,6 @@ create table public.marsoul_partner_assists (
   expires_at timestamptz not null default (now()+interval '30 minutes'),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  check (partner_courier_user_id is distinct from selected_by),
   check ((payment_status='paid')=(payment_verified_at is not null)),
   check (payment_status<>'paid' or length(trim(coalesce(payment_reference,'')))>=4)
 );
