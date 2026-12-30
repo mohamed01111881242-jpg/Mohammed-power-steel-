@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - promotion/restaurant-delivery-priority-sla-main-2026-12-26
+      - fix/owner-dashboard-visibility-2026-12-27
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
@@ -17,6 +18,12 @@ on:
       - "supabase/tests/restaurant-delivery-acceptance-concurrency.sh"
       - "supabase/tests/membership-role-escalation-diagnostic.sql"
       - "supabase/tests/platform-feature-controls-fail-closed.sql"
+      - "supabase/tests/platform-support-staff-permissions.sql"
+      - "supabase/tests/unified-support-ticket-lifecycle.sql"
+      - "supabase/tests/provider-settlement-reminders.sql"
+      - "scripts/check-provider-settlement-reminders.mjs"
+      - "maaref-notifications.js"
+      - "maaref-support.js"
       - "supabase/tests/account-auth-isolation.integration.mjs"
       - "supabase/tests/provider-authenticated-isolation.browser.mjs"
       - "provider.html"
@@ -30,6 +37,7 @@ on:
 permissions:
   contents: read
 
+# Standalone regression rerun: support lifecycle test supports both legacy and supervisor-only policies.
 concurrency:
   # Serialize push and PR replays into one disposable PostgreSQL runner.
   group: maaref-main-delivery-promotion
@@ -306,14 +314,26 @@ jobs:
           -- The hosted environment exposes this admin RPC outside the committed
           -- migration history. This no-data stub exists only for disposable replay.
           create or replace function public.admin_list_temp_courier_incidents()
-          returns jsonb
+          returns table(
+            incident_id uuid,
+            booking_id uuid,
+            title text,
+            city text,
+            area text,
+            reported_by uuid,
+            incident_type text,
+            description text,
+            incident_status text,
+            booking_status text,
+            created_at timestamptz
+          )
           language plpgsql stable security definer set search_path to ''
           as $bootstrap$
           begin
             if auth.uid() is null or lower(coalesce(auth.jwt()->>'email','')) <> 'mohamed01111881242@gmail.com' then
               raise exception 'غير مصرح: إدارة المنصة فقط' using errcode='42501';
             end if;
-            return '[]'::jsonb;
+            return;
           end;
           $bootstrap$;
 
@@ -321,7 +341,7 @@ jobs:
           -- Keep a guarded no-op stub solely for disposable migration replay.
           create or replace function public.admin_resolve_temp_courier_incident(
             p_incident_id uuid,
-            p_status text,
+            p_decision text,
             p_resolution_note text default ''
           )
           returns jsonb
@@ -653,6 +673,15 @@ jobs:
       - name: Replay all main migrations plus the three candidate migrations on disposable PostgreSQL
         run: supabase db reset --local --debug
 
+      - name: Verify global provider settlement reminders and linked support access
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/provider-settlement-reminders.sql
+
+      - name: Verify settlement reminder browser scripts and static security contracts
+        run: |
+          node --check maaref-notifications.js
+          node --check maaref-support.js
+          node --test scripts/check-provider-settlement-reminders.mjs
+
       - name: Apply atomic restaurant checkout candidate against the full disposable production schema
         run: |
           # This is a compatibility/replay check only. The proposal is applied after
@@ -704,18 +733,27 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: Verify all 227 main-plus-promotion migrations and forty-seven disposable bootstraps
+      - name: Verify all 230 main-plus-promotion migrations and forty-seven disposable bootstraps
         run: |
           result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261127172531','20261127172534','20261128012753','20261129191209','20261128005420','20261127234440','20261201195426','20261203114211','20261203232105','20261203232125','20261203232612','20261203232745','20261206020321','20261206021918','20261206094054','20261206101100','20261206101154','20261206101316','20261206101839','20261212170259','20261212205750','20261203113919','20261203123123','20261203122539','20261204001917','20261204001918','20261204002007','20261204003299','20261204003301','20261204005113','20261128012926','20261202231437','20261204003023','20261205233012','20261206090858','20261206091220','20261206135449','20261206140642','20261213000657','20261213114545','20261213114650','20261213125006','202612131250061','20261214084519','20261213150398','20261213150399','20261217034300')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
           echo "canonical_migrations|total_with_forty-seven_test_bootstraps"
           echo "$result"
-          test "$result" = "227|274"
+          test "$result" = "230|277"
 
       - name: Verify fail-closed platform feature controls on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/platform-feature-controls-fail-closed.sql
 
       - name: Verify membership role and identity escalation guards on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/membership-role-escalation-diagnostic.sql
+
+      - name: Verify delegated platform support permissions on disposable PostgreSQL
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/platform-support-staff-permissions.sql
+
+      - name: Verify temporary-courier admin permission boundaries on disposable PostgreSQL
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/temp-courier-admin-permissions.sql
+
+      - name: Verify unified support ticket lifecycle on disposable PostgreSQL
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/unified-support-ticket-lifecycle.sql
 
       - name: Verify restaurant delivery partner RPC permissions
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-partner-rpc-permissions.sql
