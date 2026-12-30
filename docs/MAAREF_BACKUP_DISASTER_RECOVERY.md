@@ -31,6 +31,7 @@ Database exports follow the official Supabase CLI sequence:
 - `roles.sql` using `--role-only`
 - `schema.sql`
 - `data.sql` using `--data-only --use-copy`
+- `history_schema.sql` and `history_data.sql` for the Supabase migration ledger schema and rows
 
 Supabase CLI excludes managed schemas from its schema dump. Auth user inventory and Storage object bytes are exported separately. Storage metadata alone does not preserve the actual files.
 
@@ -38,7 +39,7 @@ Supabase CLI excludes managed schemas from its schema dump. Auth user inventory 
 1. Create a separate disposable Supabase project; never target production.
 2. Download encrypted R2 archive and checksum; verify SHA-256 before decrypting.
 3. Decrypt using the offline passphrase and verify internal SHA256SUMS.
-4. Restore roles, schema, and data following the current official Supabase CLI guide. Review default privileges, extensions, and managed platform dependencies first.
+4. Restore roles, schema, and data following the current official Supabase CLI guide. Review default privileges, extensions, and managed platform dependencies first. Restore migration-ledger schema/data separately only after verifying the target migration history is empty and the ledger contents match the archived source.
 5. Restore Storage buckets/objects using a reviewed isolated restore process; never blindly overwrite production objects.
 6. Reconcile Auth user inventory. Recreate/verify test accounts and document that passwords, sessions, MFA, providers, SMTP/OAuth and project settings need separate recovery steps.
 7. Run schema/migration consistency, RLS/tenant isolation, Storage access, Auth login, and application smoke tests against the disposable project.
