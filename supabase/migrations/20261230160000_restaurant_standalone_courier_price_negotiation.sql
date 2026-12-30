@@ -410,3 +410,75 @@ begin
 end; $$;
 revoke all on function public.create_restaurant_standalone_courier_request(uuid,text,text,text,text,double precision,double precision,numeric,text,text,double precision,double precision) from public,anon;
 grant execute on function public.create_restaurant_standalone_courier_request(uuid,text,text,text,text,double precision,double precision,numeric,text,text,double precision,double precision) to authenticated;
+
+
+-- Revalidate courier eligibility and destination-area coverage at offer time.
+create or replace function public.counter_restaurant_courier_price(
+ p_request_id uuid,p_proposed_price_egp numeric,p_reason text
+) returns uuid language plpgsql security definer set search_path=''
+as $$
+declare v_id uuid;v_city text;v_lat double precision;v_lng double precision;
+begin
+ if auth.uid() is null or not exists(select 1 from public.platform_courier_profiles p
+  join public.platform_courier_presence pr on pr.user_id=p.user_id
+  where p.user_id=auth.uid() and p.approval_status='approved' and pr.is_available
+   and pr.location_permission='granted' and pr.last_seen_at>now()-interval '3 minutes'
+   and pr.current_latitude is not null and pr.current_longitude is not null) then
+  raise exception 'Approved available courier with fresh GPS is required' using errcode='42501';
+ end if;
+ if p_proposed_price_egp is null or p_proposed_price_egp<=0 or nullif(trim(p_reason),'') is null then
+  raise exception 'A positive counter-price and reason are required'; end if;
+ select destination_city into v_city from public.restaurant_courier_requests
+  where id=p_request_id and status='open' for update;
+ if v_city is null then raise exception 'This request is no longer open for price offers'; end if;
+ if not exists(select 1 from public.platform_courier_profiles p where p.user_id=auth.uid()
+  and exists(select 1 from unnest(p.service_areas) a where
+   private.normalize_maaref_city(a)=private.normalize_maaref_city(v_city)
+   or private.normalize_maaref_city(a) like '%'||private.normalize_maaref_city(v_city)||'%'
+   or private.normalize_maaref_city(v_city) like '%'||private.normalize_maaref_city(a)||'%')) then
+  raise exception 'This destination is outside your approved service areas' using errcode='42501';
+ end if;
+ insert into public.restaurant_courier_price_offers(request_id,courier_user_id,proposed_price_egp,reason)
+ values(p_request_id,auth.uid(),p_proposed_price_egp,trim(p_reason)) returning id into v_id;
+ update public.restaurant_courier_requests set status='price_countered',updated_at=now() where id=p_request_id;
+ return v_id;
+end; $$;
+
+create or replace function public.decide_restaurant_courier_counter_price(
+ p_request_id uuid,p_offer_id uuid,p_decision text
+) returns text language plpgsql security definer set search_path=''
+as $$
+declare v_offer public.restaurant_courier_price_offers%rowtype;v_restaurant uuid;
+begin
+ if p_decision not in ('accepted','rejected') then raise exception 'Decision must be accepted or rejected'; end if;
+ select restaurant_organization_id into v_restaurant from public.restaurant_courier_requests
+  where id=p_request_id for update;
+ if v_restaurant is null or not private.has_org_role(v_restaurant,array['owner','admin','manager']) then
+  raise exception 'Restaurant manager access required' using errcode='42501'; end if;
+ select * into v_offer from public.restaurant_courier_price_offers
+  where id=p_offer_id and request_id=p_request_id and status='pending' for update;
+ if v_offer.id is null then raise exception 'Counter-price is no longer pending'; end if;
+ if p_decision='accepted' then
+  if not exists(select 1 from public.platform_courier_profiles p
+   join public.platform_courier_presence pr on pr.user_id=p.user_id
+   where p.user_id=v_offer.courier_user_id and p.approval_status='approved'
+    and pr.is_available and pr.location_permission='granted'
+    and pr.last_seen_at>now()-interval '3 minutes') then
+   raise exception 'Courier is no longer approved and available. Reject this offer and wait for another courier.'; end if;
+  update public.restaurant_courier_price_offers set status='accepted',decided_at=now() where id=v_offer.id;
+  update public.restaurant_courier_price_offers set status='superseded',decided_at=now()
+   where request_id=p_request_id and id<>v_offer.id and status='pending';
+  update public.restaurant_courier_requests set status='accepted',selected_courier_user_id=v_offer.courier_user_id,
+   agreed_price_egp=v_offer.proposed_price_egp,accepted_offer_id=v_offer.id,accepted_at=now(),updated_at=now()
+   where id=p_request_id;
+  insert into public.restaurant_courier_assignments(request_id,courier_user_id,status)
+   values(p_request_id,v_offer.courier_user_id,'assigned')
+   on conflict(request_id) do update set courier_user_id=excluded.courier_user_id,status='assigned',
+    assigned_at=now(),heading_to_pickup_at=null,picked_up_at=null,heading_to_destination_at=null,delivered_at=null,updated_at=now();
+  return 'accepted_and_assigned';
+ end if;
+ update public.restaurant_courier_price_offers set status='rejected',decided_at=now() where id=v_offer.id;
+ update public.restaurant_courier_requests set status='open',updated_at=now() where id=p_request_id
+  and not exists(select 1 from public.restaurant_courier_price_offers f where f.request_id=p_request_id and f.status='pending');
+ return 'rejected';
+end; $$;
