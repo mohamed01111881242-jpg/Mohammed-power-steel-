@@ -85,4 +85,35 @@ test.describe('معارف — بوابات المستخدمين في Chromium', 
     await expect(page.locator('#cloudAuthCard')).toBeVisible();
     await expect(page.locator('#cloudOrgBox')).toBeHidden();
   });
+  test('محاكاة طلبات: طلب العميل يمر عبر الإدارة والمندوب حتى التسليم', async ({ browser }) => {
+    const context = await browser.newContext();
+    const customer = await context.newPage();
+    await customer.goto('/customer.html', { waitUntil: 'domcontentloaded' });
+    await customer.getByRole('button', { name: /محاكاة طلبات/ }).click();
+    await customer.getByRole('button', { name: 'أضف' }).first().click();
+    await customer.locator('#mrfDemoAddress').fill('عنوان تجريبي — مدينة نصر');
+    await customer.locator('#mrfDemoPlaceOrder').click();
+    await expect(customer.locator('#mrfTalabatPanel')).toContainText('DEMO-');
+
+    const admin = await context.newPage();
+    await admin.goto('/admin.html', { waitUntil: 'domcontentloaded' });
+    await admin.getByRole('button', { name: /محاكاة طلبات/ }).click();
+    await admin.locator('[data-admin-action="accepted"]').click();
+    await admin.locator('[data-admin-action="preparing"]').click();
+    await admin.locator('[data-admin-action="ready"]').click();
+    await admin.locator('[data-admin-action="assigned"]').click();
+
+    const courier = await context.newPage();
+    await courier.goto('/courier.html', { waitUntil: 'domcontentloaded' });
+    await courier.getByRole('button', { name: /محاكاة طلبات/ }).click();
+    await courier.locator('[data-courier-action="picked_up"]').click();
+    await courier.locator('[data-courier-action="on_the_way"]').click();
+    await courier.locator('[data-courier-action="delivered"]').click();
+
+    await customer.reload({ waitUntil: 'domcontentloaded' });
+    await customer.getByRole('button', { name: /محاكاة طلبات/ }).click();
+    await expect(customer.locator('#mrfTalabatPanel')).toContainText('تم التسليم');
+    await context.close();
+  });
+
 });
