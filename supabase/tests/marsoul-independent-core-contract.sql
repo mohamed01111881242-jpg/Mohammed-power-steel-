@@ -96,6 +96,13 @@ begin
     where table_schema='public' and table_name='marsoul_jobs' and column_name='quote_valid'
   ) then raise exception 'Marsoul quote validity guard is missing'; end if;
   if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='marsoul_jobs' and column_name='route_change_delta_fee_egp'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='marsoul_jobs' and column_name='previous_approved_fee_egp'
+  ) then raise exception 'Marsoul incremental route repricing fields are missing'; end if;
+  if not exists (
     select 1 from pg_trigger where tgname='marsoul_guard_customer_route_change' and not tgisinternal
   ) then raise exception 'Marsoul route-change invalidation trigger is missing'; end if;
 
