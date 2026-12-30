@@ -271,7 +271,7 @@ begin
   if v_job.delivery_proof_attempts>=5 then
     raise exception 'تم إيقاف المحاولات؛ اطلب من العميل إصدار رمز جديد';
   end if;
-  if md5(v_job.id::text||':'||p_customer_code||':'||v_job.customer_user_id::text)<>v_job.delivery_proof_code_hash then
+  if extensions.crypt(p_customer_code,v_job.delivery_proof_code_hash)<>v_job.delivery_proof_code_hash then
     update public.marsoul_jobs
       set delivery_proof_attempts=delivery_proof_attempts+1,updated_at=now()
     where id=v_job.id;
