@@ -239,28 +239,28 @@ assert.match(supportPermissionRecheckMigration, /revoke all on function public\.
 
 // Platform audit records are owner-readable and have no client-side mutation path.
 assert.match(adminAuditMigration,
-  /create table if not exists public\\.platform_admin_audit_log[\\s\\S]*?alter table public\\.platform_admin_audit_log enable row level security/i,
+  /create table if not exists public\.platform_admin_audit_log[\s\S]*?alter table public\.platform_admin_audit_log enable row level security/i,
   'platform audit log must exist with row-level security enabled');
 assert.match(adminAuditMigration,
-  /revoke all on public\\.platform_admin_audit_log from anon, authenticated/i,
+  /revoke all on public\.platform_admin_audit_log from anon, authenticated/i,
   'anonymous and authenticated roles must start with no direct audit-log privileges');
 assert.match(adminAuditMigration,
-  /grant select on public\\.platform_admin_audit_log to authenticated/i,
+  /grant select on public\.platform_admin_audit_log to authenticated/i,
   'authenticated role receives only the explicitly granted read privilege, subject to RLS');
 assert.match(adminAuditMigration,
-  /create policy platform_admin_audit_read on public\\.platform_admin_audit_log[\\s\\S]*?for select to authenticated using \\(private\\.is_platform_admin\\(\\)\\)/i,
+  /create policy platform_admin_audit_read on public\.platform_admin_audit_log[\s\S]*?for select to authenticated using \(private\.is_platform_admin\(\)\)/i,
   'only the platform owner may read platform audit records');
 assert.doesNotMatch(adminAuditMigration,
-  /grant\\s+(?:insert|update|delete|all)[\\s\\S]{0,120}platform_admin_audit_log/i,
+  /grant\s+(?:insert|update|delete|all)[\s\S]{0,120}platform_admin_audit_log/i,
   'platform audit migration must not grant client-side mutation privileges');
 assert.match(adminAuditMigration,
-  /insert into public\\.platform_admin_audit_log[\\s\\S]*?auth\\.uid\\(\\)/i,
+  /insert into public\.platform_admin_audit_log[\s\S]*?auth\.uid\(\)/i,
   'owner moderation changes must record the authenticated actor');
 assert.match(staffPermissionsMigration,
-  /insert into public\\.platform_admin_audit_log[\\s\\S]*?auth\\.uid\\(\\)[\\s\\S]*?before[\\s\\S]*?permissions[\\s\\S]*?is_active/i,
+  /insert into public\.platform_admin_audit_log[\s\S]*?auth\.uid\(\)[\s\S]*?before[\s\S]*?permissions[\s\S]*?is_active/i,
   'staff grants and deactivations must be auditable with before and after state');
 assert.match(supportMigration,
-  /insert into public\\.platform_admin_audit_log[\\s\\S]*?support\\.departments\\.update/i,
+  /insert into public\.platform_admin_audit_log[\s\S]*?support\.departments\.update/i,
   'support department changes must be written to the platform audit log');
 
 // Delegated staff grants and deactivation must remain owner-controlled and auditable.
