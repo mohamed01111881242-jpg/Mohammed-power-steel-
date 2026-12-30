@@ -223,6 +223,7 @@ $('sendPhoneOtp').onclick=async()=>{
  if(error){msg('phoneVerificationState','تعذر إرسال كود التحقق من مزود الرسائل الحالي: '+error.message+'. لم يتم اعتماد الهاتف.',true);return;}
  $('phone').value=phone;msg('phoneVerificationState','تم طلب كود التحقق من خدمة الرسائل المرتبطة بالحساب. أدخل الكود الذي وصلك.',false);$('verifyPhoneOtp').disabled=false;$('sendPhoneOtp').disabled=true;
 };
+$('phone').addEventListener('input',()=>{if(verifiedPhone&&normalizeEgyptPhone($('phone').value)!==verifiedPhone){verifiedPhone='';$('sendPhoneOtp').disabled=!user;$('verifyPhoneOtp').disabled=true;msg('phoneVerificationState','تم تغيير الرقم؛ أعد إرسال كود التحقق لتأكيد الرقم الجديد.',true);}});
 $('verifyPhoneOtp').onclick=async()=>{
  const phone=normalizeEgyptPhone($('phone').value),token=$('otpCode').value.trim();
  if(!token){msg('phoneVerificationState','أدخل كود التحقق أولًا.',true);return;}
