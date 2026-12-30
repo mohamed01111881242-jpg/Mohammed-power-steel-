@@ -91,10 +91,10 @@ assert.equal((caseContext.match(/Support case not found or access denied/gi) || 
 
 const transferRuntimePath = 'supabase/tests/support-transfer-rpc-runtime.test.sql';
 const transferRuntime = readFileSync(transferRuntimePath, 'utf8');
-assert.doesNotMatch(transferRuntime, /^do \\$ declare/m,
+assert.doesNotMatch(transferRuntime,/^do \$ declare/m,
   'runtime SQL DO blocks must use a complete dollar quote delimiter');
-assert.equal((transferRuntime.match(/\\bdo \\$\\$/g) || []).length,
-  (transferRuntime.match(/^end \\$\\$;/gm) || []).length,
+assert.equal((transferRuntime.match(/\bdo \$\$/g) || []).length,
+  (transferRuntime.match(/^end \$\$;/gm) || []).length,
   'runtime SQL DO blocks must have matching dollar-quote terminators');
 
 console.log('Support roster and related case-context scope safeguards OK.');
