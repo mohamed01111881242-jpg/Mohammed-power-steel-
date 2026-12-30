@@ -66,4 +66,8 @@ assert.ok(sql.includes("update public.platform_courier_presence set is_available
   'Accepting a standalone task must synchronize courier availability with shared capacity');
 assert.ok(sql.includes("r.status in ('open','price_countered')"),
   'Multiple eligible couriers may submit independent counter-prices while a request is being negotiated');
+assert.ok(sql.includes("'restaurant-standalone-assignment:'||p_request_id::text"),
+  'The selected courier must receive a deduplicated notification after the restaurant accepts the price');
+assert.ok(sql.includes("'تم إسناد مهمة توصيل مطعم إليك'"),
+  'Courier assignment notification must clearly identify the new restaurant task');
 console.log('Standalone restaurant courier negotiation safeguards OK.');
