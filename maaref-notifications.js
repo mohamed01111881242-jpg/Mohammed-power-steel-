@@ -57,9 +57,21 @@ function stopCriticalAlert(){
  if(criticalAlertInterval){clearInterval(criticalAlertInterval);criticalAlertInterval=null;}
  if(criticalAlertTimeout){clearTimeout(criticalAlertTimeout);criticalAlertTimeout=null;}
 }
+function unlockSlaAlertAudio(){
+ const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+ let enabled=window.__mrfSlaSoundEnabled===true;
+ try{enabled=enabled||localStorage.getItem('maaref_sla_sound')==='1';}catch(_){}
+ if(!enabled)return;
+ try{
+  let ctx=window.__mrfSlaAudio;
+  if(!ctx||ctx.state==='closed'){ctx=new C();window.__mrfSlaAudio=ctx;}
+  if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+ }catch(_){}
+}
 function unlockAlertAudio(){
  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
  try{if(!alertAudio)alertAudio=new C();if(alertAudio.state==='suspended')alertAudio.resume();alertAudioUnlocked=true;}catch(_){}
+ unlockSlaAlertAudio();
 }
 ['pointerdown','touchstart','keydown'].forEach(type=>document.addEventListener(type,unlockAlertAudio,{once:true,passive:true,capture:true}));
 function playAlertSound(critical){
