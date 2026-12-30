@@ -4,11 +4,11 @@ import fs from 'node:fs';
 
 const nativeWorkflow = fs.readFileSync('.github/workflows/build-marsoul-apk.yml', 'utf8');
 const courierHtml = fs.readFileSync('marsoul.html', 'utf8');
-assert.match(nativeWorkflow, /WebViewCompat\\.addWebMessageListener/, 'Native bridge must use origin-restricted WebMessageListener');
-assert.match(nativeWorkflow, /singleton\\(TRUSTED_ORIGIN\\)/, 'Native bridge must use an exact trusted-origin allowlist');
-assert.match(nativeWorkflow, /isMainFrame \\|\\| !isTrustedOrigin\\(sourceOrigin\\)/, 'Native bridge must reject untrusted and subframe messages');
+assert.match(nativeWorkflow, /WebViewCompat\.addWebMessageListener/, 'Native bridge must use origin-restricted WebMessageListener');
+assert.match(nativeWorkflow, /singleton\(TRUSTED_ORIGIN\)/, 'Native bridge must use an exact trusted-origin allowlist');
+assert.match(nativeWorkflow, /!isMainFrame \|\| !isTrustedOrigin\(sourceOrigin\)/, 'Native bridge must reject untrusted and subframe messages');
 assert.doesNotMatch(nativeWorkflow, /addJavascriptInterface|@JavascriptInterface/, 'Unrestricted JavaScript interfaces are forbidden');
-assert.match(courierHtml, /MaarefMarsoulNative\\?\\.postMessage/, 'Courier page must use the restricted message bridge');
+assert.match(courierHtml, /MaarefMarsoulNative\?\.postMessage/, 'Courier page must use the restricted message bridge');
 
 const base = process.env.MAAREF_PREVIEW_URL || 'http://127.0.0.1:4173';
 fs.mkdirSync('artifacts', { recursive: true });
