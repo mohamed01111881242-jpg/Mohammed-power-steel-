@@ -56,6 +56,7 @@ assert.ok(restaurant.includes('اطلب مندوب دلوقتي'), 'Accepted res
 assert.ok(!restaurant.includes('createRestaurantCourierTask(id,null)'), 'Restaurant must not silently dispatch to the legacy direct-courier lane when marking food ready');
 assert.ok(courier.includes('marsoul_courier_propose_price') && courier.includes('طلب سعر أعلى'), 'Courier must be able to request a higher price before heading to pickup');
 assert.ok(admin.includes('marsoul_admin_save_zone_tariff') && admin.includes('saveZoneTariff'), 'Platform admin must configure area-based tariffs');
+assert.ok(admin.includes('marsoul_admin_list_courier_documents') && admin.includes('createSignedUrl') && admin.includes('data-doc-review'), 'Marsoul admin must securely inspect time-limited private courier document links and review them');
 assert.ok(restaurant.includes('awaiting_customer_approval') && restaurant.includes('موافقة العميل النهائية'), 'Food-order courier must wait for customer approval of a price increase');
 assert.ok(restaurant.includes("data.status==='awaiting_customer_approval'"), "Food-order dispatch must wait for the customer's initial delivery-fee approval");
 assert.ok(customer.includes('courier_price_reason') && customer.includes('سبب طلب زيادة الأجرة'), 'Customer must see the courier price-change reason before approving the new fee');
