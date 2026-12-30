@@ -90,3 +90,11 @@ The successful CI checks are useful and should be retained, but the following re
 - Pull-request workflow run `52853545913` completed successfully; its `static-contract` job passed.
 - The preceding run on commit `c5472ad43fe3cc8d1d07574197e8db31579b555e` failed because the test expected a trigger identifier that did not exist in the runtime SQL test. The assertion was corrected to check the actual independent and company trigger names; the subsequent push and pull-request runs above passed.
 - Scope remains **static source-contract only**. The SQL catalog test is intentionally withheld until a complete, provenance-verified disposable migration replay is available. No browser acceptance, production migration, merge, or deployment is implied.
+
+
+### Courier task/route guard regression expansion — 2026-12-31
+
+- PR #127 test branch head after the additional assertions and workflow path coverage: `56178b0f2b0ed4206ca10d172c70652e63694c50`.
+- Commit `5109c298ab7e38a4d58204635ea5d1ed8bef902d` expanded the static contract to assert authenticated-courier scoping for task lists and route lookups, rejection of unaccepted-offer route access, withholding of customer destination until pickup, and current approval checks for the independent courier feed. Both push run `52858418173` and pull-request run `52858425678` passed.
+- Commit `56178b0f2b0ed4206ca10d172c70652e63694c50` expanded workflow path filters so changes to the company/independent approval migrations, task visibility migration, and courier/admin portal files also trigger the regression workflow. Both push run `52858454284` and pull-request run `52858461802` passed.
+- These are static source-contract checks only. They do not execute the SQL catalog/runtime test or prove authenticated browser behavior. The SQL runtime test remains gated on a complete, provenance-verified disposable replay.
