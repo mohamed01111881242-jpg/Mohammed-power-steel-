@@ -14,29 +14,32 @@ function collect(directory) {
 collect(root);
 assert.ok(sqlFiles.length > 0, 'migration inventory must find SQL migrations');
 
-const pattern = /admin_check_platform_permission\s*\(\s*'([^']+)'|has_platform_permission\s*\(\s*'([^']+)'/ig;
 const inventory = [];
+const helperPattern = /\b(admin_check_platform_permission|has_platform_permission)\s*\(\s*([^)]*)\)/ig;
+const functionPattern = /create\s+(?:or\s+replace\s+)?function\s+([a-z0-9_.]+)/ig;
 for (const file of sqlFiles.sort()) {
   const source = readFileSync(file, 'utf8');
-  const lines = source.split(/\r?\n/);
-  let currentFunction = '(outside function)';
-  for (let index = 0; index < lines.length; index += 1) {
-    const declaration = lines[index].match(/create\s+(?:or\s+replace\s+)?function\s+([a-z0-9_.]+)/i);
-    if (declaration) currentFunction = declaration[1];
-    pattern.lastIndex = 0;
-    let match;
-    while ((match = pattern.exec(lines[index])) !== null) {
-      inventory.push({
-        file,
-        line: index + 1,
-        function: currentFunction,
-        permission: match[1] ?? match[2] ?? '(dynamic argument)',
-        helper: match[1] ? 'admin_check_platform_permission' : 'has_platform_permission',
-      });
-    }
+  const declarations = [...source.matchAll(functionPattern)].map(match => ({
+    index: match.index ?? 0,
+    name: match[1],
+  }));
+  helperPattern.lastIndex = 0;
+  let match;
+  while ((match = helperPattern.exec(source)) !== null) {
+    const owner = declarations.filter(item => item.index <= match.index).at(-1);
+    const argument = match[2].trim();
+    const literal = argument.match(/^'([^']+)'/);
+    const line = source.slice(0, match.index).split(/\r?\n/).length;
+    inventory.push({
+      file,
+      line,
+      function: owner?.name ?? '(outside function)',
+      permission: literal?.[1] ?? `dynamic: ${argument.slice(0, 80)}`,
+      helper: match[1],
+    });
   }
 }
-console.log(`Scanned ${sqlFiles.length} SQL migrations; found ${inventory.length} literal legacy permission checks.`);
+console.log(`Scanned ${sqlFiles.length} SQL migrations; found ${inventory.length} legacy permission helper calls.`);
 for (const item of inventory) {
   console.log(`${item.file}:${item.line} | ${item.function} | ${item.helper}('${item.permission}')`);
 }
