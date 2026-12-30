@@ -40,7 +40,7 @@ for (const portal of portals) {
   }
 
   for (const id of portal.required) {
-    if (!new RegExp('\\bid=["\\']' + id + '["\\']', "i").test(html)) {
+    if (!html.includes('id="' + id + '"') && !html.includes("id='" + id + "'")) {
       console.error("FAIL", portal.file, "missing required element #" + id);
       failures++;
     }
