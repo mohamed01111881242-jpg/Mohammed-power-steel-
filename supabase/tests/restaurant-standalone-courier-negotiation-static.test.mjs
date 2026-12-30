@@ -8,6 +8,15 @@ const migrationVersion = migrationFile.split('_')[0];
 const matchingVersions = readdirSync('supabase/migrations').filter(name => name.startsWith(`${migrationVersion}_`));
 assert.deepEqual(matchingVersions, [migrationFile],
   'The standalone courier migration version must be unique across the repository');
+const historicalMigrationNames = [
+  '20261206023001_courier_delivery_ratings.sql',
+  '20261206030001_courier_demand_insights.sql'
+];
+for (const name of historicalMigrationNames) {
+  const version = name.split('_')[0];
+  const matches = readdirSync('supabase/migrations').filter(file => file.startsWith(`${version}_`));
+  assert.deepEqual(matches, [name], `Migration version ${version} must be unique across the repository`);
+}
 const restaurant = readFileSync('restaurant.html', 'utf8');
 const courier = readFileSync('courier.html', 'utf8');
 assert.match(sql, /create table if not exists public\.restaurant_courier_area_tariffs/);
