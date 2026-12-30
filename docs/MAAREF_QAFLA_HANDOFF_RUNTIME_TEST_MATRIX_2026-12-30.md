@@ -237,3 +237,31 @@ The full source of `supabase/migrations/20261201210000_delivery_courier_dispatch
 ### Remaining boundary
 
 The migration references `platform_delivery_assignments` and `platform_delivery_events`, but their authoritative CREATE TABLE definitions remain missing from the replay source set identified by the preflight. Company-courier tests can be based on the definitions above once the complete disposable database baseline is available; platform-courier tests must remain blocked until their source definitions are recovered.
+
+
+## Recovered platform-courier schema source — verified from archived migration history
+
+A further repository-history search found an archival recovery source on branch `feature/unified-courier-ledger-design-2026-12-27`, PR #72. Its `supabase/recovered-migrations/README.md` explicitly says these files were recovered from the live Supabase migration ledger and/or main-replay bootstrap fixtures, and that the four courier wallet/dispatch files matched the live `supabase_migrations.schema_migrations.statements` text after trimming trailing whitespace. The README also explicitly prohibits applying this archive with Supabase CLI or treating it as new migrations.
+
+Relevant recovered definitions:
+- `20261203232105_add_platform_free_courier_dispatch.sql`: authoritative CREATE TABLE definitions for `platform_courier_profiles`, `platform_courier_presence`, `platform_delivery_assignments`, `platform_delivery_dispatch_attempts`, `platform_delivery_events`, and `platform_courier_wallet_ledger`.
+- `20261203232745_free_courier_wallet_and_payouts.sql`: authoritative CREATE TABLE definition for `platform_courier_payout_requests` and wallet/payout routines.
+- The archive also contains follow-up wallet migrations `20261203233143` and `20261203233231`.
+
+This closes the previously reported missing CREATE TABLE source for the six platform courier relations above, and adds the payout-request relation. It does **not** close the remaining missing sources for `platform_courier_response_metrics`, `platform_courier_operating_hours`, `platform_courier_leave_requests`, or `courier_monitoring_events`. It also does not prove a full replay baseline, because the archival files are not in the normal migration directory and their documented purpose is recovery/reference only.
+
+### Platform courier runtime test cases now source-grounded
+
+- Registration validates name/phone and creates a pending profile; approved profiles cannot be overwritten by the registration upsert.
+- Availability requires an approved courier, location permission granted, and valid coordinates when turning availability on.
+- Dispatch excludes restaurant-specific lanes, avoids active company-courier assignments, requires urgent priority or the documented age threshold, and selects an approved/recent/available courier in a matching service area.
+- Each offer has a 45-second expiry and a unique attempt number; the same courier is not offered the same request twice.
+- Acceptance/rejection is limited to the assigned courier; rejection triggers the next dispatch attempt.
+- Only the assigned courier can advance the delivery state through the defined sequence; invalid transitions must fail.
+- Admin courier approval/rejection/suspension requires platform-admin authorization; non-approved decisions disable availability.
+- Wallet and payout tests must verify that pending entries and reserved payouts are excluded from spendable balance according to the recovered wallet routines, and that payout transitions follow pending → approved → paid or pending → rejected.
+- Service-role-only dispatch functions must reject authenticated non-service-role invocation.
+
+### Qafla source recovery result
+
+Searching the repository's available Qafla-related PRs and code-search results did not expose an authoritative Qafla schema migration or schema archive. `docs/QAFLA_SETUP.md` describes product setup and user-visible behavior but is not a schema source. Qafla database fixture construction therefore remains blocked; no Qafla table definitions have been inferred or fabricated.
