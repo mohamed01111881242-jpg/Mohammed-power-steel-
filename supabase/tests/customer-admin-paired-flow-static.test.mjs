@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 
 const customer = readFileSync('customer.html', 'utf8');
 const admin = readFileSync('admin.html', 'utf8');
+const tempCourier = readFileSync('maaref-temp-courier.js', 'utf8');
+const supportWidget = readFileSync('maaref-support.js', 'utf8');
 const staffPermissionsMigration = readFileSync(
   'supabase/migrations/20261230140000_enable_delegated_support_staff_permissions.sql', 'utf8');
 const supportMigration = readFileSync(
@@ -140,5 +142,17 @@ assert.match(customer, /marketplacePromotionsCache=marketplacePromotionsCache\.f
   'expired promotions must be removed from the in-memory customer results');
 assert.match(customer, /node\.closest\('\.market-promo-card'\)\?\.remove\(\)/,
   'expired promotion cards must be removed immediately from the visible list');
+
+// Customer sidebar quick actions must reach their separately mounted feature modules.
+assert.match(customer, /href="#temp-bookings"/,
+  'customer sidebar must retain the temporary courier booking shortcut');
+assert.match(tempCourier, /window\.addEventListener\('hashchange'[\s\S]*?location\.hash==='#temp-bookings'[\s\S]*?overlay\.classList\.add\('open'\)/,
+  'temporary courier shortcut must open the booking overlay through its hash route');
+assert.match(customer, /data-support-action="new"[\s\S]*?data-support-action="mine"/,
+  'customer sidebar must expose new and existing support ticket actions');
+assert.match(customer, /window\.openMaarefSupport==='function'[\s\S]*?window\.openMaarefSupport\(link\.dataset\.supportAction\)/,
+  'customer sidebar support actions must call the support widget API');
+assert.match(supportWidget, /window\.openMaarefSupport/,
+  'support widget must publish the public open action consumed by customer navigation');
 
 console.log('Customer/admin paired workflow static contract checks passed.');
