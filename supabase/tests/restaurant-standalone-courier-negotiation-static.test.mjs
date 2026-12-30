@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const sql = readFileSync('supabase/migrations/20261230160000_restaurant_standalone_courier_price_negotiation.sql', 'utf8');
+const restaurant = readFileSync('restaurant.html', 'utf8');
+const courier = readFileSync('courier.html', 'utf8');
 assert.match(sql, /create table if not exists public\.restaurant_courier_area_tariffs/);
 assert.match(sql, /create table if not exists public\.restaurant_courier_requests/);
 assert.match(sql, /destination_latitude double precision/);
@@ -24,4 +26,16 @@ assert.match(sql, /create or replace function public\\.update_my_restaurant_cour
   'The assigned courier must update delivery progress through a secure RPC');
 assert.match(sql, /A saved and accurate restaurant pickup location is required/,
   'Standalone requests must use the saved restaurant pickup location');
+assert.match(restaurant, /createStandaloneCourierRequest/,
+  'Restaurant UI must expose standalone courier creation');
+assert.match(restaurant, /decide_restaurant_courier_counter_price/,
+  'Restaurant UI must accept or reject courier counter-prices');
+assert.match(restaurant, /p_pickup_latitude:Number\\(pickupLocation\\.pickup_latitude\\)/,
+  'Restaurant UI must send its saved pickup GPS');
+assert.match(courier, /loadRestaurantStandaloneCourierOffers/,
+  'Courier UI must load independent restaurant requests and assignments');
+assert.match(courier, /update_my_restaurant_courier_assignment/,
+  'Courier UI must update the assigned task lifecycle');
+assert.match(courier, /انتظر الموافقة ولا تتحرك قبل ظهور إسناد رسمي/,
+  'Courier UI must explicitly prevent travel before assignment');
 console.log('Standalone restaurant courier negotiation safeguards OK.');
