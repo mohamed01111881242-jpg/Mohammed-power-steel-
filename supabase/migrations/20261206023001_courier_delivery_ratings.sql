@@ -16,7 +16,7 @@ create index if not exists courier_delivery_ratings_ratee_idx on public.courier_
 alter table public.courier_delivery_ratings enable row level security;
 revoke all on public.courier_delivery_ratings from anon,authenticated;
 grant select on public.courier_delivery_ratings to authenticated;
-do $
+do $policy$
 begin
  if not exists (
   select 1 from pg_policies
@@ -28,7 +28,7 @@ begin
    using (ratee_user_id=(select auth.uid()) and rater_role='customer');
  end if;
 end;
-$;
+$policy$;
 
 create or replace function public.submit_courier_delivery_rating(
  p_assignment_id uuid,p_source text,p_rating smallint,p_comment text default ''
