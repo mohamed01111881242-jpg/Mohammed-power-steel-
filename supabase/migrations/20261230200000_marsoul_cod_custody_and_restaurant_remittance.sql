@@ -182,7 +182,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path=''
-as $
+as $$
 declare
   v_user uuid := (select auth.uid());
   v_assignment public.marsoul_delivery_assignments%rowtype;
@@ -225,7 +225,7 @@ begin
   values(v_assignment.job_id,v_assignment.id,v_user,p_next_status);
   return jsonb_build_object('status',p_next_status);
 end;
-$;
+$$;
 
 -- Delivery proof now includes the complete COD amount. The full amount is recorded as cash
 -- in custody and as a matching amount owed to the restaurant. Delivery-fee cash remains separate.
