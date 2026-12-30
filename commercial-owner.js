@@ -70,6 +70,73 @@ $('invoiceForm').addEventListener('submit',async e=>{e.preventDefault();const b=
 $('commissionForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('commissionButton');b.disabled=true;try{const {error}=await db.rpc('commercial_owner_set_reseller_financial_terms',{p_reseller_id:$('commissionReseller').value,p_commission_type:$('commissionType').value,p_commission_value:Number($('commissionValue').value),p_currency:$('commissionCurrency').value});if(error)throw error;msg('financeStatus','تم حفظ شروط العمولة للفواتير الجديدة فقط.');await load();}catch(e){msg('financeStatus',e.message||String(e),true);}finally{b.disabled=false;}});
 $('centralPaymentForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('centralPaymentButton');b.disabled=true;try{const {error}=await db.rpc('commercial_owner_confirm_central_payment',{p_invoice_id:$('centralInvoiceId').value.trim(),p_amount:Number($('centralAmount').value),p_payment_reference:$('centralReference').value.trim()||null});if(error)throw error;msg('financeStatus','تم تسجيل تأكيد استلام الدفعة.');$('centralPaymentForm').reset();await load();}catch(e){msg('financeStatus',e.message||String(e),true);}finally{b.disabled=false;}});
 $('financeList').addEventListener('click',async e=>{const c=e.target.closest('[data-review-collection]'),s=e.target.closest('[data-review-settlement]');if(!c&&!s)return;const b=c||s;b.disabled=true;try{const {error}=c?await db.rpc('commercial_owner_review_collection_report',{p_report_id:c.dataset.id,p_decision:c.dataset.reviewCollection,p_note:null}):await db.rpc('commercial_owner_review_remittance',{p_settlement_id:s.dataset.id,p_decision:s.dataset.reviewSettlement,p_note:null});if(error)throw error;msg('financeStatus',c?'تم حفظ قرار مراجعة بلاغ التحصيل.':'تم حفظ قرار التسوية.');await load();}catch(e){msg('financeStatus',e.message||String(e),true);}finally{b.disabled=false;}});
+const dateToIso=v=>v?new Date(v+'T00:00:00').toISOString():null;
+$('directTenantForm').addEventListener('submit',async e=>{
+ e.preventDefault();const b=$('directTenantCreateButton');b.disabled=true;
+ try{
+  if(!confirm('إنشاء سجل شركة بحالة انتظار التفعيل وربط مالكها بالحساب المسجل؟'))return;
+  const {data:id,error}=await db.rpc('commercial_owner_create_direct_tenant_for_email',{
+   p_display_name:$('directTenantName').value.trim(),
+   p_owner_email:$('directTenantOwnerEmail').value.trim(),
+   p_contact_phone:$('directTenantPhone').value.trim()||null
+  });
+  if(error)throw error;
+  msg('directTenantStatus','تم إنشاء سجل الشركة بحالة انتظار التفعيل. رقم السجل: '+id);
+  $('directTenantForm').reset();await load();
+ }catch(e){msg('directTenantStatus',e.message||String(e),true);}
+ finally{b.disabled=false;}
+});
+$('licenseIssueForm').addEventListener('submit',async e=>{
+ e.preventDefault();const b=$('licenseIssueButton');b.disabled=true;
+ try{
+  const tenantId=$('licenseTenant').value,productId=$('licenseProduct').value,planId=$('licensePlan').value;
+  if(!tenantId||!productId||!planId)throw new Error('اختر الشركة والمنتج والخطة الفعالة أولًا.');
+  if(!confirm('تأكيد إصدار الترخيص؟ سيتم حفظ السعر وطريقة التحصيل ضمن لقطة العقد.'))return;
+  const {data:id,error}=await db.rpc('commercial_owner_issue_license',{
+   p_tenant_id:tenantId,p_product_id:productId,p_plan_id:planId,
+   p_purchased_price:Number($('licensePrice').value),
+   p_status:$('licenseInitialStatus').value,
+   p_starts_at:dateToIso($('licenseStartsAt').value),
+   p_ends_at:dateToIso($('licenseEndsAt').value),
+   p_grace_ends_at:dateToIso($('licenseGraceEndsAt').value)
+  });
+  if(error)throw error;
+  msg('licenseIssueStatus','تم إصدار الترخيص. المعرّف: '+id);
+  $('licenseIssueForm').reset();await load();
+ }catch(e){msg('licenseIssueStatus',e.message||String(e),true);}
+ finally{b.disabled=false;}
+});
+for(const hostId of ['directCompanyList','resellerCompanyList']){
+ $(hostId).addEventListener('click',async e=>{
+  const tenant=e.target.closest('[data-tenant-status]');
+  const license=e.target.closest('[data-license-save]');
+  if(!tenant&&!license)return;
+  const b=tenant||license;b.disabled=true;
+  try{
+   if(tenant){
+    const status=tenant.dataset.tenantStatus;
+    const text=status==='active'?'تفعيل الشركة':status==='suspended'?'إيقاف الشركة':'إغلاق الشركة نهائيًا';
+    if(!confirm('تأكيد '+text+'؟'))return;
+    const {error}=await db.rpc('commercial_owner_set_tenant_status',{p_tenant_id:tenant.dataset.tenantId,p_status:status});
+    if(error)throw error;
+    msg('appStatus','تم تحديث حالة الشركة والتراخيص التابعة وفق قواعد النظام.');await load();
+   }else{
+    if(!confirm('تأكيد حفظ حالة الترخيص ومدته؟'))return;
+    const id=license.dataset.licenseSave;
+    const {error}=await db.rpc('commercial_owner_update_license',{
+     p_license_id:id,
+     p_status:$(hostId).querySelector('[data-license-status="'+id+'"]').value,
+     p_starts_at:dateToIso($(hostId).querySelector('[data-license-start="'+id+'"]').value),
+     p_ends_at:dateToIso($(hostId).querySelector('[data-license-end="'+id+'"]').value),
+     p_grace_ends_at:dateToIso($(hostId).querySelector('[data-license-grace="'+id+'"]').value)
+    });
+    if(error)throw error;
+    msg('appStatus','تم تحديث الترخيص وتسجيل التغيير.');await load();
+   }
+  }catch(e){msg('appStatus',e.message||String(e),true);}
+  finally{b.disabled=false;}
+ });
+}
 async function boot(){if(!db)throw new Error('تعذر تحميل خدمة الحسابات.');const {data:d}=await db.auth.getSession();if(d.session){user=d.session.user;await load();showLogin(false);}else showLogin(true);}
 boot().catch(e=>{showLogin(true);msg('loginStatus',e.message||String(e),true);});
 })();
