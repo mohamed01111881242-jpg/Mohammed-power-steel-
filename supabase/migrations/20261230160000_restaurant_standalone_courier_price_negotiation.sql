@@ -747,3 +747,60 @@ begin
   and not exists(select 1 from public.restaurant_courier_price_offers f where f.request_id=p_request_id and f.status='pending');
  return 'rejected';
 end; $$;
+
+
+-- Match the established platform courier schedule and approved-leave guards.
+create or replace function public.list_available_restaurant_courier_requests()
+returns table(request_id uuid,restaurant_name text,title text,pickup_address text,pickup_latitude double precision,
+ pickup_longitude double precision,destination_city text,destination_area text,destination_address text,
+ has_destination_pin boolean,initial_price_egp numeric,distance_to_pickup_km numeric,created_at timestamptz)
+language plpgsql stable security definer set search_path=''
+as $$
+declare v_user uuid:=auth.uid();v_lat double precision;v_lng double precision;v_active integer;
+begin
+ if v_user is null or not exists(select 1 from public.platform_courier_profiles p
+  join public.platform_courier_presence pr on pr.user_id=p.user_id
+  where p.user_id=v_user and p.approval_status='approved' and pr.is_available
+   and pr.location_permission='granted' and pr.last_seen_at>now()-interval '3 minutes'
+   and pr.current_latitude is not null and pr.current_longitude is not null)
+  or not public.is_platform_courier_scheduled_now(v_user)
+  or exists(select 1 from public.platform_courier_leave_requests l where l.courier_user_id=v_user
+   and l.status='approved' and l.starts_at<=now() and l.ends_at>now()) then
+  raise exception 'Approved available courier with fresh GPS and eligible work schedule is required' using errcode='42501';
+ end if;
+ select pr.current_latitude,pr.current_longitude into v_lat,v_lng
+  from public.platform_courier_presence pr where pr.user_id=v_user;
+ select
+  (select count(*) from public.platform_delivery_assignments a where a.courier_user_id=v_user
+   and a.status in ('offered','accepted','heading_to_pickup','picked_up','heading_to_customer'))
+  +(select count(*) from public.restaurant_courier_assignments a where a.courier_user_id=v_user
+   and a.status in ('assigned','heading_to_pickup','picked_up','heading_to_destination'))
+ into v_active;
+ if v_active>=2 or exists(select 1 from public.platform_delivery_assignments a
+  where a.courier_user_id=v_user and a.status='offered')
+  or exists(select 1 from public.restaurant_courier_price_offers f where f.courier_user_id=v_user and f.status='pending') then
+  return;
+ end if;
+ return query
+ select r.id,o.name,r.title,r.pickup_address,r.pickup_latitude,r.pickup_longitude,
+  r.destination_city,r.destination_area,r.destination_address,(r.destination_latitude is not null),
+  r.initial_price_egp,
+  round((6371*2*asin(sqrt(least(1,
+   power(sin(radians(r.pickup_latitude-v_lat)/2),2)+cos(radians(v_lat))*cos(radians(r.pickup_latitude))*power(sin(radians(r.pickup_longitude-v_lng)/2),2)
+  ))))::numeric,2),r.created_at
+ from public.restaurant_courier_requests r
+ join public.organizations o on o.id=r.restaurant_organization_id
+ where r.status='open'
+  and exists(select 1 from public.platform_courier_profiles p where p.user_id=v_user
+   and cardinality(coalesce(p.service_areas,'{}'::text[]))>0
+   and exists(select 1 from unnest(p.service_areas) a where
+    private.normalize_maaref_city(a)=private.normalize_maaref_city(r.destination_city)
+    or private.normalize_maaref_city(a) like '%'||private.normalize_maaref_city(r.destination_city)||'%'
+    or private.normalize_maaref_city(r.destination_city) like '%'||private.normalize_maaref_city(a)||'%'))
+  and not exists(select 1 from public.memberships m join public.organizations co on co.id=m.organization_id
+   where m.user_id=v_user and m.member_role='staff' and co.account_type='delivery_company')
+ order by
+  (6371*2*asin(sqrt(least(1,power(sin(radians(r.pickup_latitude-v_lat)/2),2)+cos(radians(v_lat))*cos(radians(r.pickup_latitude))*power(sin(radians(r.pickup_longitude-v_lng)/2),2))))),
+  r.created_at
+ limit 50;
+end; $$;
