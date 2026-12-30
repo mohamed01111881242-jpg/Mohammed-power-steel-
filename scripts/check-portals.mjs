@@ -25,7 +25,7 @@ const portals = [
     file: "admin.html",
     required: ["cloudAuthCard", "adminCourierMetrics", "adminCourierLiveMap", "platformStaffList"],
     patterns: [
-      [/<section\b(?=[^>]*\bid=["']cloudOrgBox["'])(?=[^>]*\bclass=["'][^"']*\bhidden\b)[^>]*>/i, "admin workspace hidden before authorization"],
+      [/<section\\b[^>]*\\bclass=["\'][^"\']*\\bhidden\\b[^"\']*["\'][^>]*\\bid=["\']cloudOrgBox["\']/i, "admin workspace hidden before authorization"],
       [/get_platform_subscription_dashboard/, "server-side platform owner authorization check"],
       [/admin_dispatch_restaurant_food_courier/, "guarded admin courier dispatch action"],
     ],
