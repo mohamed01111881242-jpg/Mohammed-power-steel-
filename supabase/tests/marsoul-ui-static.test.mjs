@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 const courier = fs.readFileSync('marsoul.html','utf8');
 const admin = fs.readFileSync('marsoul-admin.html','utf8');
+const customer = fs.readFileSync('marsoul-approval.html','utf8');
 
 for (const rpc of [
   'marsoul_get_my_profile','marsoul_register_courier','marsoul_set_presence',
@@ -23,5 +24,6 @@ assert.ok(!courier.includes("list_my_platform_delivery_tasks"), 'Marsoul portal 
 assert.ok(!admin.includes("platform_courier_"), 'Marsoul admin must not use direct Maaref courier tables/RPCs');
 assert.ok(courier.includes("signInWithPassword"), 'Courier login must use email/password');
 assert.ok(admin.includes("signInWithPassword"), 'Admin login must use email/password');
+assert.ok(customer.includes('marsoul_customer_list_pending_fees') && customer.includes('marsoul_customer_approve_fee'), 'Customer approval page must use the protected fee approval RPCs');
 
 console.log('Marsoul UI static contract passed.');
