@@ -597,14 +597,14 @@ $;
 create or replace function public.marsoul_admin_list_payouts()
 returns table(
   payout_id uuid,courier_user_id uuid,display_name text,amount_egp numeric,
-  payout_method text,destination_label text,status text,review_note text,created_at timestamptz
+  payout_method text,destination_label text,destination_reference text,status text,review_note text,created_at timestamptz
 ) language plpgsql stable security definer set search_path=''
 as $
 begin
   if not private.is_platform_admin() then raise exception 'Platform admin access required' using errcode='42501'; end if;
   return query
   select p.id,p.courier_user_id,c.display_name,p.amount_egp,p.payout_method,
-    p.destination_label,p.status,p.review_note,p.created_at
+    p.destination_label,p.destination_reference,p.status,p.review_note,p.created_at
   from public.marsoul_courier_payout_requests p
   join public.marsoul_courier_profiles c on c.user_id=p.courier_user_id
   order by case p.status when 'pending' then 0 when 'approved' then 1 else 2 end,p.created_at desc
