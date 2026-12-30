@@ -213,6 +213,17 @@ begin
 end;
 $$;
 
+create or replace function public.marsoul_get_my_profile()
+returns table(display_name text,phone text,vehicle_type text,service_cities text[],approval_status text,is_available boolean)
+language sql stable security definer set search_path=''
+as $
+  select p.display_name,p.phone,p.vehicle_type,p.service_cities,p.approval_status,
+    coalesce(s.is_available,false)
+  from public.marsoul_courier_profiles p
+  left join public.marsoul_courier_presence s on s.courier_user_id=p.user_id
+  where p.user_id=(select auth.uid());
+$;
+
 create or replace function public.marsoul_admin_review_courier(
   p_courier_user_id uuid,p_decision text,p_note text default ''
 ) returns void language plpgsql security definer set search_path=''
@@ -607,6 +618,7 @@ end;
 $$;
 
 revoke all on function public.marsoul_register_courier(text,text,text,text[]) from public,anon;
+revoke all on function public.marsoul_get_my_profile() from public,anon;
 revoke all on function public.marsoul_admin_review_courier(uuid,text,text) from public,anon;
 revoke all on function public.marsoul_set_presence(boolean,double precision,double precision,text,text) from public,anon;
 revoke all on function public.marsoul_admin_create_job(uuid,text,numeric,text,text,double precision,double precision,text,text,double precision,double precision) from public,anon;
@@ -626,6 +638,7 @@ revoke all on function public.marsoul_admin_list_payouts() from public,anon;
 revoke all on function public.marsoul_admin_post_courier_ledger_entry(uuid,text,text,numeric,text,text) from public,anon;
 
 grant execute on function public.marsoul_register_courier(text,text,text,text[]) to authenticated;
+grant execute on function public.marsoul_get_my_profile() to authenticated;
 grant execute on function public.marsoul_admin_review_courier(uuid,text,text) to authenticated;
 grant execute on function public.marsoul_set_presence(boolean,double precision,double precision,text,text) to authenticated;
 grant execute on function public.marsoul_admin_create_job(uuid,text,numeric,text,text,double precision,double precision,text,text,double precision,double precision) to authenticated;
