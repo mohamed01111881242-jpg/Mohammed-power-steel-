@@ -1,0 +1,42 @@
+name: Playwright Chromium portal checks
+
+on:
+  push:
+    branches:
+      - fix/maaref-three-portals-markup-2026-12-30
+  pull_request:
+    branches:
+      - feat/maaref-delivery-state-consistency
+
+permissions:
+  contents: read
+
+jobs:
+  chromium-portals:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start isolated static server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/maaref-static-server.log 2>&1 &
+          for attempt in {1..20}; do
+            if curl --fail --silent http://127.0.0.1:4173/customer.html > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/maaref-static-server.log
+          exit 1
+      - name: Test customer, courier and admin portals in Chromium
+        env:
+          MAAREF_TEST_BASE_URL: http://127.0.0.1:4173
+        run: node scripts/portal-browser-smoke.mjs
