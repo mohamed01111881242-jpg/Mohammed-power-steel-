@@ -241,13 +241,13 @@ assert.match(supportPermissionRecheckMigration, /revoke all on function public\.
 
 // Audit rows cannot be changed or removed, even through privileged API roles.
 assert.match(appendOnlyAuditMigration,
-  /create or replace function private\\.reject_platform_admin_audit_mutation\\(\\)[\\s\\S]*?raise exception 'platform_admin_audit_log is append-only'/i,
+  /create or replace function private\.reject_platform_admin_audit_mutation\(\)[\s\S]*?raise exception 'platform_admin_audit_log is append-only'/i,
   'audit mutation guard must reject attempts to alter the audit history');
 assert.match(appendOnlyAuditMigration,
-  /before update or delete on public\\.platform_admin_audit_log[\\s\\S]*?execute function private\\.reject_platform_admin_audit_mutation\\(\\)/i,
+  /before update or delete on public\.platform_admin_audit_log[\s\S]*?execute function private\.reject_platform_admin_audit_mutation\(\)/i,
   'audit updates and deletes must be blocked by a database trigger');
 assert.match(appendOnlyAuditMigration,
-  /before truncate on public\\.platform_admin_audit_log[\\s\\S]*?execute function private\\.reject_platform_admin_audit_mutation\\(\\)/i,
+  /before truncate on public\.platform_admin_audit_log[\s\S]*?execute function private\.reject_platform_admin_audit_mutation\(\)/i,
   'audit truncation must be blocked by a database trigger');
 
 // Platform audit records are owner-readable and have no client-side mutation path.
