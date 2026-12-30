@@ -34,5 +34,14 @@ assert.ok(courier.includes('data-pay-restaurant') && courier.includes('marsoul_c
 assert.ok(courier.includes('p_collected_cod_egp'), 'Courier delivery proof must record the approved food-order COD amount');
 assert.ok(owner.includes('./marsoul-admin.html'), 'Owner dashboard must link to the separate Marsoul admin console');
 assert.ok(restaurant.includes('marsoul_restaurant_list_pending_cod_remittances') && restaurant.includes('marsoul_restaurant_confirm_cod_remittance'), 'Restaurant workspace must list and confirm Marsoul COD remittances');
+assert.ok(restaurant.includes('marsoul_restaurant_create_job') && restaurant.includes('marsoul_restaurant_dispatch_job'), 'Restaurant workspace must create and dispatch Marsoul jobs itself');
+assert.ok(restaurant.includes('marsoul_restaurant_list_zone_tariffs'), 'Restaurant must choose an admin-defined zone tariff');
+assert.ok(restaurant.includes('marsoul_restaurant_review_price'), 'Restaurant must approve or reject courier price increases');
+assert.ok(restaurant.includes('restaurant_standalone'), 'Restaurant workspace must support standalone courier requests');
+assert.ok(restaurant.includes('اطلب مندوب دلوقتي'), 'Accepted restaurant orders must expose the request-courier action');
+assert.ok(!restaurant.includes('createRestaurantCourierTask(id,null)'), 'Restaurant must not silently dispatch to the legacy direct-courier lane when marking food ready');
+assert.ok(courier.includes('marsoul_courier_propose_price') && courier.includes('طلب سعر أعلى'), 'Courier must be able to request a higher price before heading to pickup');
+assert.ok(admin.includes('marsoul_admin_save_zone_tariff') && admin.includes('saveZoneTariff'), 'Platform admin must configure area-based tariffs');
+
 
 console.log('Marsoul UI static contract passed.');
