@@ -130,7 +130,7 @@ assert.match(supportMigration, /admin_check_platform_permission\('support\.manag
 
 // Department changes must immediately remove an agent's access to previously assigned cases.
 assert.match(supportDepartmentScopeMigration,
-  /create or replace function private\.is_support_agent_for_department[\s\S]*?s\.is_active[\s\S]*?'support\.read'=any\(s\.permissions\)[\s\S]*?support_departments[\s\S]*?p_department/i,
+  /create or replace function private\.is_support_agent_for_department[\s\S]*?s\.is_active[\s\S]*?'support\.read'=any\(s\.permissions\)[\s\S]*?s\.support_departments @> array\[p_department\]/i,
   'department access helper must require an active support.read agent in the current department');
 assert.match(supportDepartmentScopeMigration,
   /revoke all on function private\.is_support_agent_for_department\(uuid,text\)\s+from public, anon, authenticated/i,
