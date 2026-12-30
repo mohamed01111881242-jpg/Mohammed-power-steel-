@@ -4,7 +4,11 @@ create role authenticated nologin;
 create schema auth;
 create schema private;
 create table auth.users (id uuid primary key, email text);
-create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
+create function auth.uid() returns uuid
+language sql stable
+as $$
+  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+$$;
 create table public.platform_admins (user_id uuid primary key references auth.users(id), granted_at timestamptz default now(), note text);
 create table public.profiles (id uuid primary key references auth.users(id), full_name text, phone text);
 create table public.platform_admin_staff (
@@ -34,5 +38,13 @@ create table public.platform_admin_audit_log (
   details jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
-create function private.is_platform_admin() returns boolean language sql stable as $$ select false $$;
-create function public.admin_check_platform_permission(p_permission text) returns boolean language sql stable as $$ select false $$;
+create function private.is_platform_admin()
+returns boolean language sql stable
+as $$
+  select exists (
+    select 1 from public.platform_admins a where a.user_id = auth.uid()
+  )
+$$;
+create function public.admin_check_platform_permission(p_permission text)
+returns boolean language sql stable
+as $$ select false $$;
