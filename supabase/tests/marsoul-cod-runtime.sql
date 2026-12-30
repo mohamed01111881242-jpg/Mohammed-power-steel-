@@ -44,15 +44,13 @@ begin
   perform set_config('request.jwt.claims',jsonb_build_object('sub',v_restaurant_user,'role','authenticated')::text,true);
   insert into public.organizations(id,name,account_type,city,created_by)
   values(v_restaurant,'Marsoul COD Runtime Test Restaurant','restaurant','العبور',v_restaurant_user);
-  -- Bootstrap the test tenant membership without invoking the production subscription guard;
-  -- this is fixture setup only, inside a disposable database and a transaction that is rolled back.
-  alter table public.memberships disable trigger user;
+  -- The first owner membership is allowed by the real subscription guard for the organization creator.
   insert into public.memberships(organization_id,user_id,member_role)
   values(v_restaurant,v_restaurant_user,'owner') on conflict do nothing;
-  alter table public.memberships enable trigger user;
 
-  perform set_config('request.jwt.claim.sub',v_customer::text,true);
-  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_customer,'role','authenticated')::text,true);
+  -- Request fixtures are created in the restaurant tenant context so the live plan guard is exercised.
+  perform set_config('request.jwt.claim.sub',v_restaurant_user::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_restaurant_user,'role','authenticated')::text,true);
   insert into public.service_requests(id,organization_id,created_by,request_type,title,details,city,status,targeted_provider_organization_id)
   values(v_food_request,v_restaurant,v_customer,'food_order','طلب طعام للاختبار','COD runtime test','العبور','open',v_restaurant);
   insert into public.restaurant_order_items(
