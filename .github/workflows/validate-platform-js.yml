@@ -36,6 +36,8 @@ on:
       - "supabase/tests/platform-staff-legacy-permission-guard-static.test.mjs"
       - "supabase/migrations/20261230234000_restrict_platform_user_directory_to_owner.sql"
       - "supabase/migrations/20261230235000_restrict_courier_shift_admin_rpcs_to_owner.sql"
+      - "supabase/migrations/**"
+      - "supabase/tests/platform-staff-legacy-permission-inventory.mjs"
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
   pull_request:
@@ -93,5 +95,7 @@ jobs:
         run: node supabase/tests/support-department-scope-regression-static.test.mjs
       - name: Verify delegated staff permission and audit safeguards
         run: node supabase/tests/platform-staff-legacy-permission-guard-static.test.mjs
+      - name: Inventory legacy platform staff permission consumers
+        run: node supabase/tests/platform-staff-legacy-permission-inventory.mjs
       - name: Verify production deploy workflows require manual approval
         run: node supabase/tests/production-deploy-guard-static.test.mjs
