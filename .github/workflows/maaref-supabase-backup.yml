@@ -54,12 +54,17 @@ jobs:
           BACKUP_DIR: ${{ steps.work.outputs.dir }}
         run: |
           set -euo pipefail
-          supabase db dump --remote="$SUPABASE_DB_URL" -f "$BACKUP_DIR/database/roles.sql" --role-only
-          supabase db dump --remote="$SUPABASE_DB_URL" -f "$BACKUP_DIR/database/schema.sql"
-          supabase db dump --remote="$SUPABASE_DB_URL" -f "$BACKUP_DIR/database/data.sql" --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+          supabase db dump --db-url="$SUPABASE_DB_URL" -f "$BACKUP_DIR/database/roles.sql" --role-only
+          supabase db dump --db-url="$SUPABASE_DB_URL" -f "$BACKUP_DIR/database/schema.sql"
+          supabase db dump --db-url="$SUPABASE_DB_URL" -f "$BACKUP_DIR/database/data.sql" --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
           test -s "$BACKUP_DIR/database/roles.sql"
           test -s "$BACKUP_DIR/database/schema.sql"
           test -s "$BACKUP_DIR/database/data.sql"
+          # Preserve the CLI migration ledger separately so a recovery target can be reconciled.
+          supabase db dump --db-url="$SUPABASE_DB_URL" -f "$BACKUP_DIR/database/history_schema.sql" --schema supabase_migrations
+          supabase db dump --db-url="$SUPABASE_DB_URL" -f "$BACKUP_DIR/database/history_data.sql" --use-copy --data-only --schema supabase_migrations
+          test -s "$BACKUP_DIR/database/history_schema.sql"
+          test -s "$BACKUP_DIR/database/history_data.sql"
       - name: Export Storage objects and Auth user inventory (read-only)
         env:
           BACKUP_OUTPUT_DIR: ${{ steps.work.outputs.dir }}/platform
