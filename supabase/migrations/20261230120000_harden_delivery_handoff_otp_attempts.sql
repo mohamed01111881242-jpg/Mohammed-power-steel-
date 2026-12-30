@@ -11,7 +11,7 @@ alter table public.delivery_handoff_codes
 
 create or replace function public.request_delivery_handoff_code(p_assignment_id uuid,p_source text)
 returns jsonb language plpgsql security definer
-set search_path=public,auth,private,extensions,pg_temp as $$
+set search_path='' as $
 declare
  v_request uuid;v_courier uuid;v_status text;v_requester uuid;
  v_code text;v_hash text;v_expiry timestamptz;v_bytes bytea;v_rand bigint;v_old public.delivery_handoff_codes%rowtype;
@@ -65,7 +65,7 @@ create or replace function public.submit_delivery_handoff_proof(
  p_latitude double precision,p_longitude double precision,p_accuracy_m double precision,
  p_photo_url text default null,p_signature_text text default null,p_note text default null
 ) returns jsonb language plpgsql security definer
-set search_path=public,auth,private,extensions,storage,pg_temp as $$
+set search_path='' as $
 declare
  v_request uuid;v_parent_request uuid;v_courier uuid;v_status text;v_requester uuid;
  v_code public.delivery_handoff_codes%rowtype;v_proof uuid;v_signature jsonb;v_attempts integer;
