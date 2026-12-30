@@ -308,3 +308,29 @@
 - ADM-READ-04: خطأ شبكة/RPC → رسالة خطأ واضحة دون بيانات وهمية.
 - ADM-READ-05: البحث لا يغير البيانات ولا يكتب إلى قاعدة البيانات.
 - ADM-READ-06: تسجيل الخروج ينهي الجلسة ويعيد شاشة الدخول.
+
+
+## 13) تدقيق ACL إضافي — قرار عدم فتح الكتابة
+تم استخراج EXECUTE grants للدوال ذات البادئة `commercial_owner_%`:
+- لا توجد دالة من العينة تمنح `anon` EXECUTE.
+- أغلب دوال المالك لديها EXECUTE لـ `authenticated` وتظل محمية بفحص المالك داخل جسم الدالة؛ هذا ليس بديلًا عن اختبار JWT فعلي.
+- الاستثناء الملحوظ: `commercial_owner_issue_invoice(uuid,numeric,timestamptz)` لا يملك authenticated EXECUTE، بينما نسخة `commercial_owner_issue_invoice_for_period` لديها. لا يجوز استدعاء النسخة الأولى من الواجهة أو محاولة تجاوز ACL.
+- الجداول التجارية التي فُحصت لا يظهر لها GRANT مباشر لـ anon/authenticated في نتيجة role_table_grants؛ ظهرت صلاحيات postgres فقط. لذلك لا تستخدم واجهة المتصفح استعلامات مباشرة لهذه الجداول، واعتمد RPCs المحمية فقط.
+
+### بوابة أمان قبل أي mutation
+كل الدوال التالية موجودة لكن لم تُفعّل أزرارها في الواجهة:
+- create/update product, set product lifecycle.
+- create/update plan, set plan entitlement.
+- create reseller, set status, update contract, collection mode, financial terms.
+- grant/replace/revoke reseller product.
+- create direct tenant / issue license / update license.
+السبب: لم تُراجع بعد أجسام كل دالة بالتفصيل، ولم تُختبر عبر JWT حقيقي في بيئة معزولة. لا تنفذ استدعاء RPC كتابة حتى لو كان ACL يسمح به.
+
+### قائمة اختبار قبل فتح الإجراءات
+1. مراجعة جسم كل دالة وتحديد كل أثر جانبي والجداول والسجلات التي تكتبها.
+2. التأكد أن كل دالة تستدعي فحص مالك المنصة وتمنع أي user غير مخول.
+3. التأكد من وجود audit event لكل تغيير حساس.
+4. اختبار authenticated non-owner على بيئة اختبار: يجب رفض كل RPC مالك.
+5. اختبار owner على بيئة اختبار: إدخال صالح ينجح، إدخال غير صالح يفشل دون partial writes.
+6. اختبار idempotency / التكرار / التزامن / حدود الأسعار والخصومات وتواريخ العقود.
+7. مراجعة دوال الفواتير والتحصيل منفصلة؛ لا تختبر قبضًا أو تسوية مالية على الإنتاج.
