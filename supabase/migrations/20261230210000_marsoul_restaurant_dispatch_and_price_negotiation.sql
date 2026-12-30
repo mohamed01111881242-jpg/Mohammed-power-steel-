@@ -927,3 +927,51 @@ end;
 $$;
 revoke all on function public.marsoul_customer_issue_delivery_code(uuid) from public,anon;
 grant execute on function public.marsoul_customer_issue_delivery_code(uuid) to authenticated;
+
+
+-- Customer approval is the final dispatch gate. Once the customer approves the exact
+-- current quote, immediately create courier offers for either restaurant food orders
+-- or ordinary customer-created Marsoul jobs.
+create or replace function public.marsoul_customer_approve_fee(
+  p_job_id uuid,p_approved_fee_egp numeric
+) returns jsonb
+language plpgsql security definer set search_path=''
+as $$
+declare
+  v_job public.marsoul_jobs%rowtype;
+  v_user uuid:=(select auth.uid());
+  v_dispatch jsonb;
+begin
+  if v_user is null then
+    raise exception 'Authentication required' using errcode='42501';
+  end if;
+  select * into v_job from public.marsoul_jobs
+  where id=p_job_id and customer_user_id=v_user for update;
+  if v_job.id is null then
+    raise exception 'Delivery quote not found' using errcode='42501';
+  end if;
+  if v_job.status<>'awaiting_customer_approval' then
+    return jsonb_build_object('status',v_job.status);
+  end if;
+  if not v_job.quote_valid then
+    raise exception 'تم تغيير مسار التوصيل؛ انتظر إعادة احتساب السعر';
+  end if;
+  if p_approved_fee_egp is distinct from v_job.delivery_fee_egp then
+    raise exception 'يجب الموافقة على قيمة عرض التوصيل المعروض بالكامل';
+  end if;
+
+  update public.marsoul_jobs
+  set customer_approved_fee_egp=p_approved_fee_egp,status='ready',updated_at=now()
+  where id=p_job_id;
+  insert into public.marsoul_delivery_events(job_id,actor_user_id,event_type,details)
+  values(p_job_id,v_user,'customer_fee_approved',
+    jsonb_build_object('approved_fee_egp',p_approved_fee_egp));
+
+  if v_job.restaurant_organization_id is not null then
+    v_dispatch:=public.marsoul_restaurant_dispatch_job(p_job_id);
+  else
+    v_dispatch:=public.marsoul_auto_dispatch_approved_job(p_job_id);
+  end if;
+  return v_dispatch;
+end;
+$$;
