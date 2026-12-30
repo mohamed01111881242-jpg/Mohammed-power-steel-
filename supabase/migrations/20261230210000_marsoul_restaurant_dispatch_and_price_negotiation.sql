@@ -151,7 +151,7 @@ declare
   v_tariff public.marsoul_zone_tariffs%rowtype;
   v_rule public.marsoul_pricing_rules%rowtype;
   v_fee numeric(12,2);
-  v_food_total numeric(12,2):=0;
+  v_food_total numeric(12,2):=0;\n  v_existing_job uuid;
 begin
   if v_user is null or not private.has_org_role(p_restaurant_organization_id,array['owner','admin','manager'])
      or not exists(select 1 from public.organizations where id=p_restaurant_organization_id and account_type='restaurant') then
@@ -181,7 +181,7 @@ begin
       or not exists(select 1 from public.restaurant_order_items i where i.request_id=v_order.id and i.restaurant_organization_id=p_restaurant_organization_id) then
       raise exception 'لا يوجد طلب طعام مقبول لدى هذا المطعم';
     end if;
-    select * into v_handoff from public.delivery_handoff_details where request_id=v_order.id;
+    select id into v_existing_job from public.marsoul_jobs where food_order_request_id=v_order.id and status not in ('delivered','cancelled','failed') limit 1;\n    if v_existing_job is not null then return jsonb_build_object('job_id',v_existing_job,'status','already_exists'); end if;\n    select * into v_handoff from public.delivery_handoff_details where request_id=v_order.id;
     if v_handoff.request_id is null then raise exception 'بيانات عنوان العميل غير متاحة لهذا الطلب'; end if;
     v_customer:=v_order.created_by;
     p_dropoff_city:=coalesce(nullif(trim(v_handoff.dropoff_city),''),p_dropoff_city);
@@ -346,7 +346,7 @@ begin
     and a.status in ('offered','price_change_requested','accepted','heading_to_pickup','picked_up','heading_to_customer')
   left join public.marsoul_courier_profiles p on p.user_id=a.courier_user_id
   where j.restaurant_organization_id=p_restaurant_organization_id
-  order by j.created_at desc limit 100;
+  order by j.created_at desc,a.pickup_distance_km asc nulls last limit 100;
 end;
 $$;
 
@@ -375,14 +375,14 @@ begin
       restaurant_price_decision_at=now(),restaurant_price_decision_by=(select auth.uid()),updated_at=now()
     where id=v_a.id;
     update public.marsoul_delivery_assignments set status='expired',responded_at=now(),updated_at=now()
-    where job_id=v_j.id and id<>v_a.id and status='offered';
+    where job_id=v_j.id and id<>v_a.id and status in ('offered','price_change_requested');
     update public.marsoul_jobs set status='assigned',updated_at=now() where id=v_j.id;
   else
     update public.marsoul_delivery_assignments set status='declined',responded_at=now(),
       restaurant_price_decision_at=now(),restaurant_price_decision_by=(select auth.uid()),updated_at=now()
     where id=v_a.id;
     update public.marsoul_jobs set status=case when exists(select 1 from public.marsoul_delivery_assignments
-      where job_id=v_j.id and id<>v_a.id and status='offered' and expires_at>now())
+      where job_id=v_j.id and id<>v_a.id and status in ('offered','price_change_requested') and (status='price_change_requested' or expires_at>now()))
       then 'dispatching' else 'ready' end,updated_at=now() where id=v_j.id;
   end if;
   insert into public.marsoul_delivery_events(job_id,assignment_id,actor_user_id,event_type,details)
