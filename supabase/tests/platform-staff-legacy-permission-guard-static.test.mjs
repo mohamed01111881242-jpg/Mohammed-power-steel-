@@ -47,4 +47,22 @@ assert.ok(!directory.includes("has_platform_permission('users.read')"),
 assert.ok(directory.includes("using errcode='42501'"),
   'unauthorized directory access must fail with insufficient privilege');
 
-console.log('Delegated staff, append-only audit, and owner-only user directory safeguards OK.');
+
+const courierAdminPath = 'supabase/migrations/20261230235000_restrict_courier_shift_admin_rpcs_to_owner.sql';
+const courierAdminSql = readFileSync(courierAdminPath, 'utf8');
+for (const functionName of [
+  'admin_review_courier_shift_request',
+  'admin_list_courier_shift_requests',
+]) {
+  const functionStart = courierAdminSql.toLowerCase().indexOf(`create or replace function private.${functionName}`);
+  assert.notEqual(functionStart, -1, `owner-only ${functionName} implementation must exist`);
+  const functionEnd = courierAdminSql.indexOf('$function$;', functionStart);
+  assert.notEqual(functionEnd, -1, `${functionName} implementation must be complete`);
+  const functionBody = courierAdminSql.slice(functionStart, functionEnd);
+  assert.ok(functionBody.includes('private.is_platform_admin()'),
+    `${functionName} must require platform owner membership`);
+  assert.ok(!functionBody.includes('admin_check_platform_permission'),
+    `legacy delegated permissions must not authorize ${functionName}`);
+}
+
+console.log('Delegated staff, append-only audit, owner-only user directory, and courier shift admin safeguards OK.');
