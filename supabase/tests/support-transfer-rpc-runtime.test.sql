@@ -126,7 +126,7 @@ reset role;
 update public.platform_admin_staff set support_departments=array['restaurants']
 where user_id='00000000-0000-0000-0000-000000000002';
 set local role authenticated;
-do $ declare denied boolean; begin
+do $$ declare denied boolean; begin
  denied:=false;
  begin perform public.support_transfer_case('10000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000003','stale assignment');
  exception when insufficient_privilege then denied:=true; end;
