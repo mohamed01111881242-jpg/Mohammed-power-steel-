@@ -14,4 +14,6 @@ assert.match(source, /ds\.courier_distance_km/,
   'The order card must display courier distance when the trusted status RPC supplies it');
 assert.doesNotMatch(source, /if\(stage==='ready'\)\{try\{await createRestaurantCourierTask/,
   'Courier dispatch must no longer be triggered automatically only when food is marked ready');
+assert.match(source, /زمن الوصول على الطريق غير متاح حاليًا/,
+  'The UI must not imply a road ETA when the trusted status RPC has no ETA value');
 console.log('Restaurant on-demand courier UI safeguards OK.');
