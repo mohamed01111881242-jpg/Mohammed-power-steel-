@@ -88,6 +88,30 @@
 
 هذه اختبارات تصميم/قبول مطلوبة؛ لم يتم الادعاء بتنفيذها أو اجتيازها في هذا التغيير.
 
+## تدقيق تنفيذي إضافي لقَفلة من نسخة main الحالية
+
+تمت قراءة النسخة الحالية من:
+- `supabase/functions/qafla-execute-approved-action/index.ts`
+- `supabase/functions/qafla-send-message/index.ts`
+- `supabase/migrations/20261201210110_harden_maaref_ai_approval_rpc.sql`
+- `supabase/migrations/20261201210329_keep_ai_approval_rpc_invoker.sql`
+
+### نتائج دقيقة من مسار تنفيذ الموافقة
+1. الحجز ذري على مستوى صف الموافقة: التحديث مشروط بـ `status=approved` و`execution_status IN (pending, failed)`، ويجب أن يرجع صف واحد فقط.
+2. الوظيفة لا تسمح بتنفيذ approval من مستخدم غير `reviewed_by`، وتتحقق من عضوية tenant النشطة ودور owner/admin/manager قبل claim.
+3. الأخطاء التي تمر عبر helper `fail()` تعيد حالة التنفيذ إلى failed. لكن استدعاء `fetch(endpoint, ...)` غير محاط بمعالجة استثناء مستقلة؛ ففشل الشبكة/انقطاع الاتصال قد يترك الحالة executing.
+4. إذا أعادت Meta نجاحاً ثم فشل إدراج الرسالة، تحاول الوظيفة تحديث الموافقة إلى executed مع `execution_error` يوضح أن الإرسال تم لكن التسجيل المحلي فشل. هذا يمنع retry المعتاد، لكنه يحتاج reconciliation لسجل المحادثة.
+5. تحديث `conversations.last_message_at` لا يفحص خطأه. كذلك إذا فشل تحديث approval بعد الإرسال، تُسجل نتيجة `sent_but_status_update_failed` في سجل الإجراء، لكن لا توجد آلية تسوية مثبتة.
+6. إذا لم تُرجع Meta معرف رسالة، قد يُحفظ `provider_message_id=null`; يلزم اعتبار هذه الحالة نقص دليل في reconciliation وعدم التخمين.
+7. لا يظهر مفتاح idempotency موثق في payload أو request headers لطلبات Meta في الدالتين.
+8. migration الحالية في schema العام تخص `ai_action_approvals` و`ai_action_log`، بينما Edge Function الخاصة بقَفلة تعمل في schema `qafla` على `ai_approval_requests`. لذلك لا يجوز اعتبار migration العامة دليلاً على بنية جدول قَفلة أو قيوده؛ يلزم فحص migrations المنشئة لـ schema qafla والجدول نفسه قبل اقتراح تغيير.
+
+### قرار فني
+لا نضيف catch يعيد الحالة إلى failed لكل exception؛ لأن exception أثناء fetch قد تعني أن مزود الرسائل استلم الطلب بالفعل. لا نضيف lease يعيد تنفيذ executing تلقائياً. المطلوب أولاً: سجل محاولة منفصل/حالة نتيجة غير معروفة، وتحديد provider event أو سجل reconciliation موثوق، ثم اختبارات fault-injection على mock provider لا تتصل بـ Meta الحقيقية.
+
+### تغطية CI
+تم رصد أن فحص JavaScript للـ head الحالي نجح. إعادة تشغيل migrations لنسخة اختبار إثبات التسليم أُلغيت بعد بدء تشغيل أحدث، فلا تُحسب نجاحاً. يجب انتظار تشغيل إعادة التشغيل المرتبط بأحدث commit وعدم احتساب الإلغاء كنجاح.
+
 ## بوابات القبول
 1. فحص schema الفعلي لجدول qafla.ai_approval_requests وقيود execution_status وحقول timestamps.
 2. اختبار قطع اتصال Meta في المراحل قبل الإرسال وبعد الإرسال وقبل تسجيل الرد.
