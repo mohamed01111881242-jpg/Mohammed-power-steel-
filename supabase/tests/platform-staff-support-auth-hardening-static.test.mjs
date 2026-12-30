@@ -28,3 +28,11 @@ console.log('Platform staff/support authorization hardening static contract: PAS
 
 // Keep runtime catalog assertions aligned with PostgreSQL's empty search_path representation.
 assert.match(regression, /search_path=""/);
+
+const adminHtml = readFileSync('admin.html', 'utf8');
+assert.match(adminHtml, /value="support\.read"/, 'admin staff UI must expose support.read');
+assert.match(adminHtml, /value="support\.manage"/, 'admin staff UI must expose support.manage');
+assert.match(adminHtml, /نطاق أقسامه/, 'admin staff UI must explain server-enforced support department scope');
+assert.doesNotMatch(adminHtml, /الدعم والسلامة معطلة مؤقتًا/, 'support permissions must no longer be hidden from platform staff UI');
+
+console.log('Platform admin delegated support UI contract: PASS');
