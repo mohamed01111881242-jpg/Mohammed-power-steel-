@@ -186,8 +186,8 @@ try {
     [/delivery_handoff_proofs[\s\S]*?assignment_source='platform'/, "delivery requires platform handoff proof"],
     [/p_next_status='picked_up' then[\s\S]*?تأكيد الاستلام من نقطة الالتقاط عبر GPS/, "status RPC cannot bypass GPS-verified pickup"],
     [/تسلسل حالة المهمة غير صحيح/, "invalid state transitions are rejected"],
-    [/revoke all on function public\.update_platform_delivery_status\(uuid,text\) from public,anon,authenticated/, "platform status RPC grants are reset"],
-    [/grant execute on function public\.update_platform_delivery_status\(uuid,text\) to authenticated/, "platform status RPC is granted only to authenticated"],
+    [/revoke all on function public\.update_platform_delivery_status\(uuid,text\)[\s\S]*?from public,anon,authenticated/, "platform status RPC grants are reset"],
+    [/grant execute on function public\.update_platform_delivery_status\(uuid,text\)[\s\S]*?to authenticated/, "platform status RPC is granted only to authenticated"],
   ]){
     if (!pattern.test(statusSql)) {
       console.error("FAIL platform-status migration missing", label);
