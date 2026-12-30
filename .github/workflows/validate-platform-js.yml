@@ -92,6 +92,20 @@ jobs:
         run: node supabase/tests/restaurant-on-demand-courier-static.test.mjs
       - name: Verify standalone restaurant courier price negotiation safeguards
         run: node supabase/tests/restaurant-standalone-courier-negotiation-static.test.mjs
+      - name: Parse restaurant courier migration SQL
+        shell: bash
+        run: |
+          python3 -m pip install --disable-pip-version-check pglast
+          python3 - <<'PY'
+          from pathlib import Path
+          from pglast import parse_sql
+
+          migration = Path("supabase/migrations/20261230160000_restaurant_standalone_courier_price_negotiation.sql")
+          statements = parse_sql(migration.read_text(encoding="utf-8"))
+          if not statements:
+              raise SystemExit("Migration contains no SQL statements")
+          print(f"PostgreSQL SQL grammar OK: {len(statements)} statements parsed.")
+          PY
       - name: Verify customer, provider, and courier onboarding safeguards
         run: node supabase/tests/account-onboarding-static.test.mjs
       - name: Verify customer and admin paired request lifecycle safeguards
