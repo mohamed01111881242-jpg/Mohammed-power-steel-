@@ -30,6 +30,7 @@ assert.ok(courier.includes("signInWithPassword"), 'Courier login must use email/
 assert.ok(courier.includes("db.auth.signUp") && courier.includes('إنشاء حساب مندوب جديد'), 'Courier portal must expose a working new-account signup path');
 assert.ok(courier.includes('registerEmail') && courier.includes('registerPassword'), 'Courier signup must collect email and password before profile registration');
 assert.ok(courier.includes('sendPhoneOtp') && courier.includes('verifyPhoneOtp') && courier.includes("type:'phone_change'"), 'Courier signup must verify the phone using Supabase Auth OTP');
+assert.ok(courier.includes("phone').addEventListener('input'") && courier.includes('أعد إرسال كود التحقق'), 'Editing the phone number must invalidate a previously verified number');
 assert.ok(courier.includes('marsoul-courier-documents') && courier.includes('marsoul_submit_courier_application') && courier.includes('registrationConsent'), 'Courier signup must upload private documents and submit an explicit consent-backed application');
 assert.ok(onboardingMigration.includes('phone_confirmed_at') && onboardingMigration.includes('marsoul_courier_documents') && onboardingMigration.includes('public=false'), 'Server must require a confirmed phone and private document objects');
 assert.ok(onboardingMigration.includes('revoke all on function public.marsoul_register_courier'), 'Legacy profile-only registration RPC must be revoked to prevent bypassing the new onboarding checks');
