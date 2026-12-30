@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 
 const sql = readFileSync('supabase/migrations/20261230161000_restaurant_standalone_courier_price_negotiation.sql', 'utf8');
+const ratingsSql = readFileSync('supabase/migrations/20261206023001_courier_delivery_ratings.sql', 'utf8');
 const migrationFile = '20261230161000_restaurant_standalone_courier_price_negotiation.sql';
 const migrationVersion = migrationFile.split('_')[0];
 const matchingVersions = readdirSync('supabase/migrations').filter(name => name.startsWith(`${migrationVersion}_`));
@@ -10,11 +11,11 @@ assert.deepEqual(matchingVersions, [migrationFile],
 const restaurant = readFileSync('restaurant.html', 'utf8');
 const courier = readFileSync('courier.html', 'utf8');
 assert.match(sql, /create table if not exists public\.restaurant_courier_area_tariffs/);
-assert.ok(sql.includes('grant select on public.courier_delivery_ratings to authenticated'),
+assert.ok(ratingsSql.includes('grant select on public.courier_delivery_ratings to authenticated'),
   'The invoker rating-summary RPC needs SELECT access constrained by RLS');
-assert.ok(sql.includes('courier_ratings_customer_self_read'),
+assert.ok(ratingsSql.includes('courier_ratings_customer_self_read'),
   'Customer-visible rating summaries must be protected by a self-read RLS policy');
-assert.match(sql, /get_my_courier_rating_summary\\(\\)[\\s\\S]*?language sql stable set search_path=''/,
+assert.match(ratingsSql, /get_my_courier_rating_summary\\(\\)[\\s\\S]*?language sql stable set search_path=''/,
   'The rating-summary RPC must remain SECURITY INVOKER and respect table RLS');
 assert.match(sql, /create table if not exists public\.restaurant_courier_requests/);
 assert.match(sql, /destination_latitude double precision/);
