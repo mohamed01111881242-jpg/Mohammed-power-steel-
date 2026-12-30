@@ -113,7 +113,14 @@ jobs:
               if not sql.strip():
                   empty_files.append(migration.name)
                   continue
-              statements = parse_sql(sql)
+              try:
+                  statements = parse_sql(sql)
+              except Exception as error:
+                  position = getattr(error, "location", None)
+                  print(f"SQL parse failed in {migration}: {error}")
+                  if position is not None:
+                      print(sql[max(0, position - 160):position + 160])
+                  raise
               if not statements:
                   empty_files.append(migration.name)
                   continue
