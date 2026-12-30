@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/company-onboarding-draft-storage-2026-12-30
+      - feat/company-onboarding-review-workflow-2026-12-30
     paths:
       - "supabase/audits/replay_preflight.py"
       - "supabase/config.toml"
