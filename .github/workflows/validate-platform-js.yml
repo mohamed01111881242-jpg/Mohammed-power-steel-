@@ -23,6 +23,11 @@ on:
       - "*.js"
       - "maaref-temp-courier.js"
       - "supabase/tests/restaurant-delivery-partner-sla-ui-static.test.mjs"
+      - "supabase/tests/restaurant-on-demand-courier-static.test.mjs"
+      - "supabase/tests/restaurant-standalone-courier-negotiation-static.test.mjs"
+      - "supabase/migrations/20261230161000_restaurant_standalone_courier_price_negotiation.sql"
+      - "supabase/migrations/20261206023001_courier_delivery_ratings.sql"
+      - "supabase/migrations/20261206030001_courier_demand_insights.sql"
       - "supabase/tests/account-onboarding-static.test.mjs"
       - "supabase/tests/new-organization-platform-review-static.test.mjs"
       - "supabase/tests/company-app-provisioning-request-static.test.mjs"
@@ -41,7 +46,7 @@ on:
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
   pull_request:
-    branches: [main, recovery/admin-scope-restoration-2026-12-30, work/maaref-admin-control-center-preview-20261230, fix/new-organizations-pending-platform-review]
+    branches: [main, recovery/admin-scope-restoration-2026-12-30, work/maaref-admin-control-center-preview-20261230, fix/new-organizations-pending-platform-review, feat/company-app-provisioning-requests]
 
 permissions:
   contents: read
@@ -85,6 +90,45 @@ jobs:
           PY
       - name: Verify restaurant delivery partner SLA inbox safeguards
         run: node supabase/tests/restaurant-delivery-partner-sla-ui-static.test.mjs
+      - name: Verify restaurant on-demand courier request safeguards
+        run: node supabase/tests/restaurant-on-demand-courier-static.test.mjs
+      - name: Verify standalone restaurant courier price negotiation safeguards
+        run: node supabase/tests/restaurant-standalone-courier-negotiation-static.test.mjs
+      - name: Parse all Supabase migration SQL
+        shell: bash
+        run: |
+          python3 -m pip install --disable-pip-version-check pglast
+          python3 - <<'PY'
+          from pathlib import Path
+          from pglast import parse_sql
+
+          migrations = sorted(Path("supabase/migrations").glob("*.sql"))
+          if not migrations:
+              raise SystemExit("No Supabase migrations found")
+          total = 0
+          parsed_files = 0
+          empty_files = []
+          for migration in migrations:
+              sql = migration.read_text(encoding="utf-8")
+              if not sql.strip():
+                  empty_files.append(migration.name)
+                  continue
+              try:
+                  statements = parse_sql(sql)
+              except Exception as error:
+                  position = getattr(error, "location", None)
+                  print(f"SQL parse failed in {migration}: {error}")
+                  if position is not None:
+                      print(sql[max(0, position - 160):position + 160])
+                  raise
+              if not statements:
+                  empty_files.append(migration.name)
+                  continue
+              total += len(statements)
+              parsed_files += 1
+          print(f"PostgreSQL SQL grammar OK: {total} statements across {parsed_files} non-empty migration files.")
+          print(f"Empty placeholder migrations skipped: {len(empty_files)}.")
+          PY
       - name: Verify customer, provider, and courier onboarding safeguards
         run: node supabase/tests/account-onboarding-static.test.mjs
       - name: Verify customer and admin paired request lifecycle safeguards

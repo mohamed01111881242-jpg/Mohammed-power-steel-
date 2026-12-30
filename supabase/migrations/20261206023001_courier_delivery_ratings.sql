@@ -15,6 +15,20 @@ create table if not exists public.courier_delivery_ratings (
 create index if not exists courier_delivery_ratings_ratee_idx on public.courier_delivery_ratings(ratee_user_id,rater_role,created_at desc);
 alter table public.courier_delivery_ratings enable row level security;
 revoke all on public.courier_delivery_ratings from anon,authenticated;
+grant select on public.courier_delivery_ratings to authenticated;
+do $policy$
+begin
+ if not exists (
+  select 1 from pg_policies
+  where schemaname='public' and tablename='courier_delivery_ratings'
+   and policyname='courier_ratings_customer_self_read'
+ ) then
+  create policy courier_ratings_customer_self_read
+   on public.courier_delivery_ratings for select to authenticated
+   using (ratee_user_id=(select auth.uid()) and rater_role='customer');
+ end if;
+end;
+$policy$;
 
 create or replace function public.submit_courier_delivery_rating(
  p_assignment_id uuid,p_source text,p_rating smallint,p_comment text default ''
@@ -53,8 +67,8 @@ $$;
 
 create or replace function public.get_my_courier_rating_summary()
 returns jsonb
-language sql stable security definer set search_path=''
-as $$
+language sql stable set search_path=''
+as $summary$
  select jsonb_build_object(
   'average_rating',coalesce(round(avg(r.rating)::numeric,2),0),
   'rating_count',count(r.id),
@@ -62,7 +76,7 @@ as $$
  )
  from public.courier_delivery_ratings r
  where r.ratee_user_id=(select auth.uid()) and r.rater_role='customer';
-$$;
+$summary$;
 revoke all on function public.submit_courier_delivery_rating(uuid,text,smallint,text) from public,anon;
 revoke all on function public.get_my_courier_rating_summary() from public,anon;
 grant execute on function public.submit_courier_delivery_rating(uuid,text,smallint,text) to authenticated;
