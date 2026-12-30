@@ -14,6 +14,10 @@ on:
       - "marsoul-admin.html"
       - "marsoul-approval.html"
       - "supabase/tests/marsoul-ui-static.test.mjs"
+      - "scripts/backup-supabase-assets.mjs"
+      - ".github/workflows/maaref-supabase-backup.yml"
+      - "docs/MAAREF_BACKUP_DISASTER_RECOVERY.md"
+      - "supabase/tests/backup-workflow-static.test.mjs"
       - "business-tools.html"
       - "admin.html"
       - "bus-admin.html"
@@ -81,3 +85,7 @@ jobs:
         run: node supabase/tests/marsoul-ui-static.test.mjs
       - name: Verify production deploy workflows require manual approval
         run: node supabase/tests/production-deploy-guard-static.test.mjs
+      - name: Verify backup workflow is encrypted and read-only
+        run: node supabase/tests/backup-workflow-static.test.mjs
+      - name: Check backup exporter JavaScript syntax
+        run: node --check scripts/backup-supabase-assets.mjs
