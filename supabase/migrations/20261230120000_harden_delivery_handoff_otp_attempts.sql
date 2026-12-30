@@ -33,6 +33,9 @@ begin
  select * into v_old from public.delivery_handoff_codes
  where assignment_source=p_source and assignment_id=p_assignment_id for update;
  if found and v_old.used_at is not null then raise exception 'تم استخدام رمز التسليم بالفعل'; end if;
+ if found and v_old.locked_until is not null and v_old.locked_until>now() then
+  raise exception 'تم إيقاف محاولات الرمز مؤقتًا؛ انتظر انتهاء الحظر قبل طلب رمز جديد';
+ end if;
  if found and v_old.sent_at>now()-interval '90 seconds' then
   raise exception 'تم إرسال الرمز مؤخرًا؛ انتظر قليلًا قبل إعادة الإرسال';
  end if;
