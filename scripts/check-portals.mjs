@@ -68,6 +68,19 @@ for (const portal of portals) {
     }
   }
 
+  if (!html.includes('maaref-talabat-simulation.js')) {
+    console.error("FAIL", portal.file, "missing Talabat-style demo entry point");
+    failures++;
+  } else {
+    try {
+      const demoSource = readFileSync(resolve(process.cwd(), "maaref-talabat-simulation.js"), "utf8");
+      new vm.Script(demoSource, { filename: "maaref-talabat-simulation.js" });
+    } catch (error) {
+      console.error("FAIL", portal.file, "Talabat demo asset is missing or has invalid JavaScript:", error.message);
+      failures++;
+    }
+  }
+
   for (const [pattern, label] of portal.patterns || []) {
     if (!pattern.test(html)) {
       console.error("FAIL", portal.file, "missing", label);
