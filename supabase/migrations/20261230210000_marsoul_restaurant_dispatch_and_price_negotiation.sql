@@ -17,6 +17,10 @@ alter table public.marsoul_jobs
   add column if not exists zone_tariff_id uuid,
   add column if not exists dispatch_requested_at timestamptz;
 
+create unique index if not exists marsoul_one_active_food_order_job
+  on public.marsoul_jobs(food_order_request_id)
+  where food_order_request_id is not null and status not in ('delivered','cancelled','failed');
+
 alter table public.marsoul_jobs
   drop constraint if exists marsoul_jobs_road_distance_km_check;
 alter table public.marsoul_jobs
@@ -330,25 +334,44 @@ returns table(job_id uuid,source_request_id uuid,job_kind text,title text,pickup
   pickup_distance_km numeric,pickup_eta_minutes integer,courier_proposed_fee_egp numeric,courier_price_reason text,
   food_order_request_id uuid,created_at timestamptz)
 language plpgsql stable security definer set search_path=''
-as $$
+as $
+declare v_speed numeric;
 begin
   if not private.has_org_role(p_restaurant_organization_id,array['owner','admin','manager']) then
     raise exception 'Restaurant manager access required' using errcode='42501';
   end if;
+  select numeric_value into v_speed from public.marsoul_settings where setting_key='courier_eta_average_speed_kmh';
+  v_speed:=greatest(5,coalesce(v_speed,20));
   return query
   select j.id,j.source_request_id,j.job_kind,r.title,j.pickup_city,j.pickup_area,j.dropoff_city,j.dropoff_area,
     j.delivery_fee_egp,j.restaurant_approved_fee_egp,j.status,j.ready_at,a.id,p.display_name,a.status,
-    a.pickup_distance_km,a.pickup_eta_minutes,a.courier_proposed_fee_egp,a.courier_price_reason,
-    j.food_order_request_id,j.created_at
+    case when j.pickup_latitude is null or s.last_seen_at<=now()-interval '90 seconds' then null else
+      round((2*6371*asin(sqrt(least(1,
+        power(sin(radians((s.latitude-j.pickup_latitude)/2)),2)
+        +cos(radians(j.pickup_latitude))*cos(radians(s.latitude))
+        *power(sin(radians((s.longitude-j.pickup_longitude)/2)),2)
+      ))))::numeric,2) end,
+    case when j.pickup_latitude is null or s.last_seen_at<=now()-interval '90 seconds' then null else
+      greatest(1,ceil((2*6371*asin(sqrt(least(1,
+        power(sin(radians((s.latitude-j.pickup_latitude)/2)),2)
+        +cos(radians(j.pickup_latitude))*cos(radians(s.latitude))
+        *power(sin(radians((s.longitude-j.pickup_longitude)/2)),2)
+      ))))*1.3/v_speed*60)::integer) end,
+    a.courier_proposed_fee_egp,a.courier_price_reason,j.food_order_request_id,j.created_at
   from public.marsoul_jobs j
   join public.service_requests r on r.id=j.source_request_id
   left join public.marsoul_delivery_assignments a on a.job_id=j.id
     and a.status in ('offered','price_change_requested','accepted','heading_to_pickup','picked_up','heading_to_customer')
   left join public.marsoul_courier_profiles p on p.user_id=a.courier_user_id
+  left join public.marsoul_courier_presence s on s.courier_user_id=a.courier_user_id
   where j.restaurant_organization_id=p_restaurant_organization_id
-  order by j.created_at desc,a.pickup_distance_km asc nulls last limit 100;
+  order by j.created_at desc,
+    case when s.last_seen_at>now()-interval '90 seconds' and j.pickup_latitude is not null then
+      2*6371*asin(sqrt(least(1,power(sin(radians((s.latitude-j.pickup_latitude)/2)),2)
+      +cos(radians(j.pickup_latitude))*cos(radians(s.latitude))*power(sin(radians((s.longitude-j.pickup_longitude)/2)),2)))) end asc nulls last
+  limit 100;
 end;
-$$;
+$;
 
 create or replace function public.marsoul_restaurant_review_price(
   p_assignment_id uuid,p_approve boolean
