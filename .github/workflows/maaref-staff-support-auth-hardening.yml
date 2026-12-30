@@ -77,3 +77,8 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d maaref_test -f supabase/tests/platform-staff-support-auth-hardening-checks.sql
+
+      - name: Run disposable support department behavior checks
+        env:
+          PGPASSWORD: postgres
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d maaref_test -f supabase/tests/support-department-scope-runtime-checks.sql
