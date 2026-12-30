@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 const courier = fs.readFileSync('marsoul.html','utf8');
 const admin = fs.readFileSync('marsoul-admin.html','utf8');
 const customer = fs.readFileSync('marsoul-approval.html','utf8');
+const owner = fs.readFileSync('admin.html','utf8');
 
 for (const rpc of [
   'marsoul_get_my_profile','marsoul_register_courier','marsoul_set_presence',
@@ -26,5 +27,6 @@ assert.ok(courier.includes("signInWithPassword"), 'Courier login must use email/
 assert.ok(admin.includes("signInWithPassword"), 'Admin login must use email/password');
 assert.ok(customer.includes('marsoul_customer_list_pending_fees') && customer.includes('marsoul_customer_approve_fee'), 'Customer approval page must use the protected fee approval RPCs');
 assert.ok(customer.includes('route_change_delta_fee_egp') && customer.includes('pickup_address') && customer.includes('dropoff_address'), 'Customer must see route addresses and incremental price changes before approval');
+assert.ok(owner.includes('./marsoul-admin.html'), 'Owner dashboard must link to the separate Marsoul admin console');
 
 console.log('Marsoul UI static contract passed.');
