@@ -21,7 +21,7 @@ for (const required of [
   "postgresql-client",
   "gpg --batch",
   "--cipher-algo AES256",
-  "r2.cloudflarestorage.com",
+  "B2_ENDPOINT",
   "head-object",
   "if: always()"
 ]) assert.ok(workflow.includes(required), "Missing backup workflow safeguard: " + required);
@@ -48,4 +48,4 @@ for (const required of [
   "managed-schema-policies.json"
 ]) assert.ok(runbook.includes(required), "Missing restore-gate limitation: " + required);
 
-console.log("Backup workflow safeguards OK: scheduled/manual, encrypted, read-only, Storage-policy inventoried, and restore-gated.");
+console.log("Backup workflow safeguards OK: scheduled/manual, encrypted, read-only, B2-backed, Storage-policy inventoried, and restore-gated.");
