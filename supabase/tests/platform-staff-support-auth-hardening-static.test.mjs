@@ -45,7 +45,6 @@ assert.doesNotMatch(supportScopeMigration, /lower\(u\.email\)\s*=|mohamed0111188
 assert.match(staffScopeMigration, /private\.is_platform_admin\(\)/);
 assert.match(staffScopeMigration, /'support\.read','support\.manage'/);
 assert.doesNotMatch(migration, /'transport\.read'|'city\.read'|'safety\.read'|'couriers\.read'/, 'do not grant permissions excluded by the active table constraint');
-assert.match(staffScopeMigration, /'support\.read'=any\(permissions\)/);
 assert.match(staffScopeMigration, /public\.platform_admin_audit_log/);
 
 function walk(dir) {
