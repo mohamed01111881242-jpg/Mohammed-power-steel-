@@ -156,3 +156,97 @@
 - صفحات التشغيل المرتبطة: لم تُنفذ بعد.
 - اختبارات قبول فعلية: لم تُشغّل.
 - قاعدة الإنتاج: لم تتغير.
+
+
+## 9) نتائج جرد قاعدة البيانات الفعلية — 2026-12-30
+تم فحص مشروع Supabase `al-maaref-platform` (project ref: `llkxjglbxxsrhagjfhqx`) للقراءة فقط. حالة المشروع وقت الفحص: `ACTIVE_HEALTHY`، PostgreSQL 17.12. لم تُنفذ أي كتابة أو migration.
+
+### 9.1 مصادر الكتالوج التجاري المؤكدة
+المخطط `commercial` موجود، والجداول التالية موجودة وRLS مفعّل عليها:
+- `commercial.products`: كتالوج المنتجات/الوحدات، ويتضمن code, name, description, product_kind, lifecycle_status, owner_controlled, version.
+- `commercial.product_plans`: خطط كل منتج، السعر والعملة وفترة الفوترة والتفعيل وterms_snapshot.
+- `commercial.plan_entitlements`: صلاحيات/حدود الخطة كقيم JSON.
+- `commercial.tenant_licenses`: تراخيص الشركات، المنتج والخطة والموزع والحالة وفترة الصلاحية وسعر الشراء وطريقة التحصيل snapshot.
+- `commercial.license_entitlements`: صلاحيات الترخيص المشتقة (ظهر ضمن قيود العلاقات).
+- `commercial.license_events`: سجل أحداث الترخيص (ظهر ضمن جرد المخطط).
+- `commercial.audit_log`: سجل تدقيق المجال التجاري (تستخدمه دالة set entitlement).
+- `commercial.business_tenants`: سجل الشركات/المستأجرين مع source_type direct/reseller وربط reseller_id والحالة وmapped_organization_id.
+- `commercial.resellers`: الموزعون والمالك والحالة وطريقة التحصيل والعقد.
+- `commercial.reseller_product_grants`: المنتجات الممنوحة للموزع وحدود الشركات والخصومات والصلاحية والإلغاء.
+- `commercial.tenant_memberships`, `commercial.tenant_branches`, `commercial.tenant_organization_links`, `commercial.tenant_branding`: العضويات والفروع وربطها بالمنظمات وهوية الشركة.
+- توجد جداول تجارية أخرى للمالية والفواتير والتحصيل والدعم؛ لا تُستخدم في دفعة الكتالوج إلا بعد توثيق مساراتها.
+
+### 9.2 مصادر المنظمات/الشركات الموجودة في public
+- `public.organizations`: بيانات المنظمة/النشاط التقليدية، account_type, city, phone, specialties, service_areas, is_listed, is_verified.
+- `public.memberships`: عضويات الأفراد بالشركة وأدوار owner/admin/manager/staff.
+- `public.subscriptions` + `public.subscription_plans` + `public.subscription_payments`: نظام اشتراك قديم/موازٍ موجود بالفعل.
+- `public.platform_feature_controls`: مفاتيح تحكم عامة للميزات.
+- `public.platform_admin_audit_log`: تدقيق إجراءات مالك المنصة.
+- `public.marketplace_products`: منتجات سوق مرتبطة بمنظمة، وليست كتالوج منتجات/خطط المنصة التجارية. لا تخلط بين النوعين.
+- جميع الجداول المذكورة أعلاه عليها RLS.
+
+### 9.3 دوال موجودة بالفعل — لا تعِد إنشاءها
+**قراءة وإدارة الشركات:**
+- `public.admin_manage_organizations(p_action text, p_payload jsonb)`: إجراءات list/update_org/set_plan/cancel_plan/add_member/remove_member/set_member_role. تفحص `private.is_platform_admin()` وتسجل بعض الإجراءات في `platform_admin_audit_log`.
+- `public.create_organization_with_owner(...)`: إنشاء منظمة مع مالك، SECURITY INVOKER.
+- `public.commercial_owner_admin_directory()`: دليل إداري يعيد direct_companies وreseller_companies وresellers وproducts مع التراخيص.
+- `public.admin_set_organization_moderation(...)`: تعديل ظهور/توثيق المنظمة.
+**كتالوج تجاري/خطط/استحقاقات:**
+- `public.commercial_owner_create_product_plan(...)`
+- `public.commercial_owner_update_product_plan(...)`
+- `public.commercial_owner_set_plan_entitlement(...)`
+- `public.commercial_owner_plan_entitlements(p_plan_id uuid)`
+**الموزعون:**
+- `public.commercial_owner_create_reseller(...)`
+- `public.commercial_owner_create_reseller_for_email(...)`
+- `public.commercial_owner_set_reseller_status(...)`
+- `public.commercial_owner_update_reseller_contract(...)`
+- `public.commercial_owner_set_reseller_collection_mode(...)`
+- `public.commercial_owner_set_reseller_financial_terms(...)`
+- `public.commercial_owner_grant_reseller_product(...)`
+- `public.commercial_owner_replace_reseller_product_grant(...)`
+- `public.commercial_owner_revoke_reseller_product_grant(...)`
+**إنشاء الشركات التابعة/المرخصة بواسطة الموزع:**
+- `public.commercial_reseller_create_tenant_for_email(...)`
+- `public.commercial_reseller_create_tenant_with_license(...)`
+- `public.commercial_reseller_dashboard()` ونسخ unfiltered (لا تعرض unfiltered للعميل).
+**لوحة الاشتراكات التقليدية:**
+- `public.admin_get_platform_subscription_dashboard()`, `public.get_platform_subscription_dashboard()`, `public.get_organization_subscription_access(...)`.
+
+### 9.4 نتائج سياسات RLS الملحوظة
+- `organizations`: قراءة الأعضاء/مالك المنصة، وقراءة دليل الجهات المدرجة للعامة؛ التعديل يتطلب owner/admin على المنظمة.
+- `memberships`: المستخدم يرى عضويته، والمالك/المسؤول يرى فريق المنظمة؛ التعديل محكوم بعضوية owner/admin.
+- `subscription_plans`: قراءة الخطط النشطة للعامة، والإدارة لمالك المنصة.
+- `subscriptions` و`subscription_payments`: القراءة لمالك المنصة أو owner/admin للمنظمة؛ لم يظهر في السياسات التي جرى فحصها مسار كتابة مباشر.
+- `platform_feature_controls`: القراءة العامة للصفوف، والإدارة لمالك المنصة فقط.
+- `platform_admin_audit_log`: القراءة لمالك المنصة فقط.
+- `marketplace_products`: سياسات مستقلة للمنظمة ومالك المنصة والعرض العام للمنتجات النشطة والمتاحة. هذا ليس مصدر كتالوج المنصة التجارية.
+- جداول `commercial.*` التي جرى جردها عليها RLS؛ يجب تدقيق policies وGRANTs لكل جدول/دالة على حدة قبل بناء عمليات الكتابة.
+
+### 9.5 ملاحظات أمان مهمة من تعريف الدوال
+- دالة `admin_manage_organizations` SECURITY DEFINER وتفحص `private.is_platform_admin()`، وsearch_path فارغ؛ لكنها تتضمن `cancel_plan` يحذف سجل الاشتراك بدل الاحتفاظ به، لذلك لا تعرض هذا الإجراء كإيقاف/إلغاء عادي ولا تستدعه من الواجهة قبل مراجعة أثره المالي والتاريخي.
+- دالة `commercial_owner_admin_directory` SECURITY DEFINER وتفحص `private.is_platform_admin()`، وsearch_path فارغ؛ وهي مصدر القراءة الأنسب للوحة المالك للشركات المباشرة/التابعة والموزعين والمنتجات والتراخيص.
+- دوال إنشاء الموزعين والخطط والمنح تفحص `private.is_platform_admin()` داخليًا؛ لكن ما زال يلزم تدقيق EXECUTE grants والتدقيق audit والتعامل مع الأخطاء قبل تفعيل أزرارها.
+- `commercial_reseller_dashboard()` تحدد موزع المستخدم الحالي وتفلتر أقسامًا بحسب `private.commercial_scope_access_allowed`; لا تستخدم `commercial_reseller_dashboard_unfiltered()` في واجهة الموزع.
+- لا يُسمح بإظهار أي من دوال SECURITY DEFINER كآمنة لمجرد وجود check؛ يجب مراجعة جسم الدالة، ACL، والـ policies.
+
+### 9.6 قرارات الربط الأولية
+| صفحة لوحة المالك | مصدر القراءة المقترح | إجراءات موجودة | الحالة |
+|---|---|---|---|
+| كتالوج المنتجات | `commercial_owner_admin_directory()` (products) | إنشاء/تعديل خطط موجود | WIRED-UNVERIFIED |
+| تفاصيل المنتج والخطط | `commercial.products`, `commercial.product_plans`, `commercial.plan_entitlements` عبر دوال المالك | create/update plan, set entitlement | WIRED-UNVERIFIED |
+| الشركات المباشرة | `commercial_owner_admin_directory()` direct_companies | إنشاء tenant for email يحتاج مراجعة الدالة | PARTIAL |
+| الشركات التابعة | `commercial_owner_admin_directory()` reseller_companies | الإنشاء من حساب الموزع بدالة reseller | WIRED-UNVERIFIED |
+| الموزعون | `commercial_owner_admin_directory()` resellers | create/status/contract/collection mode/financial terms | WIRED-UNVERIFIED |
+| منح منتجات للموزعين | `commercial.reseller_product_grants` وdirectory | grant/replace/revoke | WIRED-UNVERIFIED |
+| إدارة المنظمات التقليدية | `admin_manage_organizations('list',...)` | update_org/members/plan | WIRED-UNVERIFIED |
+
+**تنبيه:** WIRED-UNVERIFIED هنا تعني وجود مصدر ودوال في قاعدة البيانات فقط، ولا تعني أن واجهة لوحة المعاينة تستدعيها أو أن المستخدم الحالي اجتاز اختبار صلاحية.
+
+### 9.7 ما بقي قبل ربط واجهة التشغيل
+1. استخراج سياسات RLS وGRANT/EXECUTE الخاصة بكل جدول commercial ودالة مستخدمة، مع مراجعة صلاحيات المالك والموزع.
+2. جرد الكود الحالي في فرع الاستعادة لمعرفة هل توجد استدعاءات لهذه الدوال في admin.html/لوحات الشركات والموزع، وعدم بناء عميل مكرر.
+3. التحقق من طريقة اتصال المعاينة الحالية بمشروع Supabase ومكان إدارة الجلسة، دون كشف أي secret.
+4. بناء طبقة قراءة فقط للكتالوج ودليل الشركات والموزعين، ثم اختبارها بجلسة مالك منصة معتمدة.
+5. اختبار رفض المستخدم غير الإداري، ورفض موزع A الوصول إلى بيانات موزع B، وعدم تسريب بيانات direct companies.
+6. مراجعة دوال التغيير الحساسة قبل استدعائها من الواجهة؛ لا اختبارات كتابة على الإنتاج.
