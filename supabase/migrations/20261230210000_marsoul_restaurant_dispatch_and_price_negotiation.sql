@@ -314,17 +314,37 @@ begin
     raise exception 'اختر تسعيرة معتمدة للمنطقة من القائمة';
   end if;
   v_fee:=v_tariff.fee_egp;
-  insert into public.service_requests(organization_id,created_by,request_type,title,details,city,status,is_public,parent_request_id)
-  values(p_restaurant_organization_id,v_user,'delivery',left(trim(p_title),150),
-    case when p_job_kind='food_order' then 'توصيل طلب طعام من المطعم عبر مرسول.' else 'طلب توصيل مستقل أنشأه المطعم عبر مرسول.' end,
-    v_city,'open',false,p_food_order_request_id)
-  returning id into v_request;
+  if p_job_kind='food_order' then
+    -- A food order may already have its one permitted delivery child from the legacy
+    -- restaurant handoff flow. Reuse it instead of violating the unique parent index.
+    select id into v_request from public.service_requests
+    where request_type='delivery' and parent_request_id=p_food_order_request_id
+    order by created_at desc limit 1 for update;
+  end if;
+  if v_request is null then
+    insert into public.service_requests(organization_id,created_by,request_type,title,details,city,status,is_public,parent_request_id)
+    values(p_restaurant_organization_id,v_user,'delivery',left(trim(p_title),150),
+      case when p_job_kind='food_order' then 'توصيل طلب طعام من المطعم عبر مرسول.' else 'طلب توصيل مستقل أنشأه المطعم عبر مرسول.' end,
+      v_city,'open',false,case when p_job_kind='food_order' then p_food_order_request_id else null end)
+    returning id into v_request;
+  else
+    update public.service_requests set organization_id=p_restaurant_organization_id,
+      title=left(trim(p_title),150),
+      details='توصيل طلب طعام من المطعم عبر مرسول.',city=v_city,status='open',is_public=false
+    where id=v_request;
+  end if;
   insert into public.delivery_route_details(
     delivery_request_id,created_by,trip_type,pickup_address,pickup_latitude,pickup_longitude,
     dropoff_address,dropoff_latitude,dropoff_longitude,dropoff_city
   ) values(v_request,v_user,case when v_trip='intra_city' then 'in_city' else 'intercity' end,
     trim(p_pickup_address),p_pickup_latitude,p_pickup_longitude,
-    trim(p_dropoff_address),p_dropoff_latitude,p_dropoff_longitude,trim(p_dropoff_city));
+    trim(p_dropoff_address),p_dropoff_latitude,p_dropoff_longitude,trim(p_dropoff_city))
+  on conflict(delivery_request_id) do update set
+    created_by=excluded.created_by,trip_type=excluded.trip_type,
+    pickup_address=excluded.pickup_address,pickup_latitude=excluded.pickup_latitude,
+    pickup_longitude=excluded.pickup_longitude,dropoff_address=excluded.dropoff_address,
+    dropoff_latitude=excluded.dropoff_latitude,dropoff_longitude=excluded.dropoff_longitude,
+    dropoff_city=excluded.dropoff_city;
   insert into public.marsoul_jobs(
     source_request_id,trip_type,road_distance_km,pricing_rule_id,delivery_fee_egp,customer_user_id,
     route_change_delta_fee_egp,quote_valid,customer_approved_fee_egp,
