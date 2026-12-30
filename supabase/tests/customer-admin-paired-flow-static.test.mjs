@@ -240,10 +240,10 @@ assert.match(supportPermissionRecheckMigration, /revoke all on function public\.
 
 
 assert.match(appendOnlyAuditMigration,
-  /revoke all on table public\\.platform_admin_audit_log from public, anon, authenticated/i,
+  /revoke all on table public\.platform_admin_audit_log from public, anon, authenticated/i,
   'public, anonymous, and authenticated roles must not receive direct audit mutation privileges');
 assert.match(appendOnlyAuditMigration,
-  /grant select on table public\\.platform_admin_audit_log to authenticated/i,
+  /grant select on table public\.platform_admin_audit_log to authenticated/i,
   'authenticated reads remain gated by the owner-only RLS policy');
 
 // Audit rows cannot be changed or removed, even through privileged API roles.
