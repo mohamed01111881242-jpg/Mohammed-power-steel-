@@ -56,16 +56,16 @@ assert.match(supportMigration, /admin_check_platform_permission\\('support\\.rea
   'support queue must enforce support.read on the server');
 assert.match(supportMigration, /admin_check_platform_permission\\('support\\.manage'\\)/,
   'support management actions must enforce support.manage on the server');
-assert.match(admin, /value="support\\.read"/,
-  'support.read must remain selectable in the staff editor');
-assert.match(admin, /value="support\\.manage"/,
-  'support.manage must remain selectable in the staff editor');
-assert.match(admin, /value="transport\\.read" disabled/,
-  'transport permissions must stay unavailable until server authorization is implemented');
-assert.match(admin, /if\\(!x\\.disabled\\)x\\.checked=perms\\.includes\\(x\\.value\\)/,
-  'applying a supported preset must preserve legacy disabled permissions when editing a staff record');
-assert.match(admin, /const platformStaffPresets=\\{[\\s\\S]*support_agent:[\\s\\S]*support_supervisor:[\\s\\S]*\\};/,
-  'only support staff presets should be available until other modules are delegated');
+
+// Staff permission UI stays fail-closed until the matching DB migration is applied.
+assert.match(admin, /value="support\\.read" disabled/,
+  'support.read must remain disabled until its database migration is applied');
+assert.match(admin, /value="support\\.manage" disabled/,
+  'support.manage must remain disabled until its database migration is applied');
+assert.match(admin, /يتطلب تطبيق ترحيل صلاحيات الدعم/,
+  'staff editor must explain why support permissions are disabled');
+assert.match(admin, /const platformStaffPresets=\\{\\};/,
+  'no staff preset should be actionable before the database migration');
 
 // Customer and admin must request the same notification bundle revision.
 const notificationVersion = 'maaref-notifications.js?v=20261230-sla-audio-unlock-1';
