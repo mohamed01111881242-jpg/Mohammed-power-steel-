@@ -8,6 +8,7 @@ on:
       - "supabase/migrations/20261230220000_harden_platform_staff_support_authorization.sql"
       - "supabase/tests/platform-staff-support-auth-hardening-checks.sql"
       - "supabase/tests/platform-staff-support-auth-hardening-static.test.mjs"
+      - "supabase/tests/platform-staff-support-auth-hardening-bootstrap.sql"
       - ".github/workflows/maaref-staff-support-auth-hardening.yml"
   pull_request:
     branches: [main, integration/maaref-release]
@@ -15,6 +16,7 @@ on:
       - "supabase/migrations/20261230220000_harden_platform_staff_support_authorization.sql"
       - "supabase/tests/platform-staff-support-auth-hardening-checks.sql"
       - "supabase/tests/platform-staff-support-auth-hardening-static.test.mjs"
+      - "supabase/tests/platform-staff-support-auth-hardening-bootstrap.sql"
       - ".github/workflows/maaref-staff-support-auth-hardening.yml"
 
 permissions:
@@ -30,3 +32,35 @@ jobs:
           node-version: 20
       - name: Check migration and regression contract
         run: node supabase/tests/platform-staff-support-auth-hardening-static.test.mjs
+
+  disposable-postgres-runtime:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: maaref_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d maaref_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Bootstrap isolated catalog harness
+        env:
+          PGPASSWORD: postgres
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d maaref_test -f supabase/tests/platform-staff-support-auth-hardening-bootstrap.sql
+      - name: Apply candidate migration to disposable PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d maaref_test -f supabase/migrations/20261230220000_harden_platform_staff_support_authorization.sql
+      - name: Run SQL catalog regression assertions
+        env:
+          PGPASSWORD: postgres
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d maaref_test -f supabase/tests/platform-staff-support-auth-hardening-checks.sql
