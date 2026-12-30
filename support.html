@@ -103,7 +103,11 @@ async function loadQueue(){
  $('cases').innerHTML=rows.map(c=>{
  const unassigned=!c.assigned_to,own=c.assigned_to===user.id,sla=slaByCase.get(c.case_id);
  let slaLabel='لم تحدد مهلة استجابة',slaTone='';
- if(sla?.sla_due_at){
+ if(sla?.sla_paused_at||(['waiting_requester','waiting_internal'].includes(c.status))){
+  const seconds=Number(sla?.sla_remaining_seconds||0),minutes=Math.ceil(seconds/60);
+  slaLabel='موقوف أثناء الانتظار · متبقٍ '+minutes+' دقيقة';
+  slaTone='color:#946200;font-weight:700';
+ }else if(sla?.sla_due_at){
   const delta=new Date(sla.sla_due_at).getTime()-Date.now(),minutes=Math.ceil(Math.abs(delta)/60000);
   slaLabel=delta<0?'متأخرة منذ '+minutes+' دقيقة':'متبقي '+minutes+' دقيقة';
   slaTone=delta<0?'color:#b42318;font-weight:700':'color:#176b4a;font-weight:700';
