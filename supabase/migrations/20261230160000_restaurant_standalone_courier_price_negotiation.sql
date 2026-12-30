@@ -746,6 +746,11 @@ begin
    values(p_request_id,v_offer.courier_user_id,'assigned')
    on conflict(request_id) do update set courier_user_id=excluded.courier_user_id,status='assigned',
     assigned_at=now(),heading_to_pickup_at=null,picked_up_at=null,heading_to_destination_at=null,delivered_at=null,updated_at=now();
+  perform private.queue_maaref_notification(v_offer.courier_user_id,
+   'restaurant-standalone-assignment:'||p_request_id::text,'delivery','تم إسناد مهمة توصيل مطعم إليك',
+   'وافق المطعم على عرض سعرك. افتح بوابة المندوب لمراجعة نقطة الاستلام والوجهة وبدء المهمة.',
+   'courier.html',jsonb_build_object('request_id',p_request_id,'assignment_id',
+    (select a.id from public.restaurant_courier_assignments a where a.request_id=p_request_id)));
   update public.platform_courier_presence set is_available=(v_active+1<2),updated_at=now()
    where user_id=v_offer.courier_user_id;
   return 'accepted_and_assigned';
