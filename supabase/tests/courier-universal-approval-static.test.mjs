@@ -67,7 +67,8 @@ assert.match(baseApproval, /create trigger company_courier_documents_required_fo
   'company courier approval is guarded by the required-document trigger');
 assert.match(documentReview, /create or replace function public\\.require_courier_application_documents_before_approval\\(\\)/,
   'document review migration preserves the approval guard when replacing its function body');
-\nconst allCouriers = readFileSync('supabase/migrations/20261230235960_enforce_all_courier_approval_states.sql', 'utf8');
+
+const allCouriers = readFileSync('supabase/migrations/20261230235960_enforce_all_courier_approval_states.sql', 'utf8');
 assert.match(allCouriers, /platform_courier_approval_assignment[\s\S]*?platform_delivery_assignments/,
   'independent courier assignments are protected by a database trigger');
 assert.match(allCouriers, /platform_courier_approval_presence[\s\S]*?platform_courier_presence/,
