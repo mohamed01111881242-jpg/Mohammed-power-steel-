@@ -24,10 +24,28 @@ on:
       - "maaref-temp-courier.js"
       - "supabase/tests/restaurant-delivery-partner-sla-ui-static.test.mjs"
       - "supabase/tests/account-onboarding-static.test.mjs"
+      - "supabase/tests/customer-admin-paired-flow-static.test.mjs"
+      - "supabase/migrations/20261212180000_service_request_timeline_audit.sql"
+      - "supabase/migrations/20261212171706_revoke_direct_execution_of_internal_timeline_triggers.sql"
+      - "supabase/migrations/20261230140000_enable_delegated_support_staff_permissions.sql"
+      - "supabase/migrations/20261230153000_revalidate_support_agent_permissions.sql"
+      - "supabase/migrations/20261230160000_enforce_support_department_scope.sql"
+      - "supabase/tests/support-assignment-owner-membership-static.test.mjs"
+      - "supabase/migrations/20261230234000_preserve_new_support_sla_deadline_when_pausing.sql"
+      - "supabase/tests/support-sla-pause-deadline-static.test.mjs"
+      - "supabase/tests/support-department-scope-regression-static.test.mjs"
+      - "supabase/migrations/20261230233000_reapply_support_department_scope_to_sla_queue.sql"
+      - "supabase/tests/platform-staff-legacy-permission-guard-static.test.mjs"
+      - "supabase/migrations/20261230234100_restrict_platform_user_directory_to_owner.sql"
+      - "supabase/migrations/20261230235000_restrict_courier_shift_admin_rpcs_to_owner.sql"
+      - "supabase/migrations/**"
+      - "supabase/tests/platform-staff-legacy-permission-inventory.mjs"
+      - "supabase/tests/support-scope-runtime.test.sql"
+      - "supabase/tests/courier-schedule-scope-runtime.test.sql"
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
   pull_request:
-    branches: [main]
+    branches: [main, recovery/admin-scope-restoration-2026-12-30, work/maaref-admin-control-center-preview-20261230, fix/support-assignment-owner-role-lookup]
 
 permissions:
   contents: read
@@ -73,5 +91,49 @@ jobs:
         run: node supabase/tests/restaurant-delivery-partner-sla-ui-static.test.mjs
       - name: Verify customer, provider, and courier onboarding safeguards
         run: node supabase/tests/account-onboarding-static.test.mjs
+      - name: Verify customer and admin paired request lifecycle safeguards
+        run: node supabase/tests/customer-admin-paired-flow-static.test.mjs
+      - name: Verify support assignment owner membership safeguards
+        run: node supabase/tests/support-assignment-owner-membership-static.test.mjs
+      - name: Verify support SLA pause/resume deadline safeguards
+        run: node supabase/tests/support-sla-pause-deadline-static.test.mjs
+      - name: Verify support department-scope safeguards
+        run: node supabase/tests/support-department-scope-regression-static.test.mjs
+      - name: Verify delegated staff permission and audit safeguards
+        run: node supabase/tests/platform-staff-legacy-permission-guard-static.test.mjs
+      - name: Inventory legacy platform staff permission consumers
+        run: node supabase/tests/platform-staff-legacy-permission-inventory.mjs
       - name: Verify production deploy workflows require manual approval
         run: node supabase/tests/production-deploy-guard-static.test.mjs
+
+  support-scope-runtime:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: maaref_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d maaref_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Run isolated support authorization integration tests
+        env:
+          PGPASSWORD: postgres
+        run: psql --host 127.0.0.1 --username postgres --dbname maaref_test --set ON_ERROR_STOP=1 --file supabase/tests/support-scope-runtime.test.sql
+      - name: Run isolated courier schedule authorization integration tests
+        env:
+          PGPASSWORD: postgres
+        run: psql --host 127.0.0.1 --username postgres --dbname maaref_test --set ON_ERROR_STOP=1 --file supabase/tests/courier-schedule-scope-runtime.test.sql
