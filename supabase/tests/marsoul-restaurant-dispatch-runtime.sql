@@ -15,6 +15,7 @@ declare
   v_fee numeric(12,2);
   v_eta integer;
   v_code text;
+  v_blocked boolean:=false;
 begin
   insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,
     raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
@@ -108,12 +109,10 @@ begin
   perform set_config('request.jwt.claims',jsonb_build_object('sub',v_outsider,'role','authenticated')::text,true);
   begin
     perform * from public.marsoul_restaurant_list_dispatches(v_org);
-    raise exception 'Unrelated user could list restaurant dispatches';
-  exception when insufficient_privilege then
-    null;
-  when others then
-    if sqlerrm='Unrelated user could list restaurant dispatches' then raise; end if;
+  exception when others then
+    v_blocked:=true;
   end;
+  if not v_blocked then raise exception 'Unrelated user could list restaurant dispatches'; end if;
 end;
 $test$;
 rollback;
