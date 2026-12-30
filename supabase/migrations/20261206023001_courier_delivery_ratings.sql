@@ -68,7 +68,7 @@ $$;
 create or replace function public.get_my_courier_rating_summary()
 returns jsonb
 language sql stable set search_path=''
-as $
+as $summary$
  select jsonb_build_object(
   'average_rating',coalesce(round(avg(r.rating)::numeric,2),0),
   'rating_count',count(r.id),
@@ -76,7 +76,7 @@ as $
  )
  from public.courier_delivery_ratings r
  where r.ratee_user_id=(select auth.uid()) and r.rater_role='customer';
-$$;
+$summary$;
 revoke all on function public.submit_courier_delivery_rating(uuid,text,smallint,text) from public,anon;
 revoke all on function public.get_my_courier_rating_summary() from public,anon;
 grant execute on function public.submit_courier_delivery_rating(uuid,text,smallint,text) to authenticated;
