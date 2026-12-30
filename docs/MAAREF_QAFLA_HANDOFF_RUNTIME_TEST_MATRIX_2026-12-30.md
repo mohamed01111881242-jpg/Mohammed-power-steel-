@@ -1,0 +1,98 @@
+# Maaref Qafla and Delivery Handoff Runtime Test Matrix — 2026-12-30
+
+## Purpose and safety boundary
+
+This document defines the next executable runtime test batch for Qafla approved actions and delivery handoff. It is a test specification only. It does not change application code, production data, secrets, external provider state, or production migrations.
+
+All scenarios must run against a disposable Supabase/PostgreSQL environment with synthetic users, tenants, requests, assignments, storage objects, and mocked notification/provider adapters. Do not run the scenarios against production.
+
+## Gate 0 — fixture and environment prerequisites
+
+Before running any scenario, the test harness must:
+
+1. Build the complete disposable schema from the exact migration chain and separately record any externally provisioned baseline objects. A test must fail closed if a required object is supplied only by an undocumented bootstrap.
+2. Create at least two tenants, two customer identities, two couriers, and two independent admin/reviewer identities. Keep tenant membership and role assignments explicit.
+3. Create synthetic service requests and delivery assignments for both `company` and `platform` sources. Include a child delivery request with a parent request.
+4. Create private `courier-handoff-proofs` storage objects using the exact expected path format: `<courier-user-id>/<assignment-id>/<filename>`.
+5. Provide deterministic test-only clock control or bounded expiry fixtures, and a notification adapter that can fail before enqueue, after enqueue, or on delivery.
+6. For Qafla, use a mocked Meta/provider adapter that can return accepted, rejected, timeout-before-acceptance, and timeout-after-acceptance outcomes. No real Meta requests are permitted.
+7. Capture SQLSTATE, returned JSON, affected row counts, audit events, notification queue rows, and mock provider call counts for every scenario.
+
+If any prerequisite is missing, mark the suite BLOCKED rather than synthesizing a production baseline.
+
+## Delivery handoff — runtime scenarios
+
+| ID | Setup / action | Required result |
+|---|---|---|
+| DH-01 | Authenticated assigned courier requests a code for an assignment in `heading_to_customer` | One active code record is created; only the requester is targeted by the mocked notification |
+| DH-02 | Unassigned courier requests a code | Rejected; no code or notification created |
+| DH-03 | Assigned courier requests a code while assignment is not `heading_to_customer` | Rejected; no code or notification created |
+| DH-04 | Valid six-digit code, valid private photo object, valid signature JSON, and valid GPS for company assignment | Exactly one proof is persisted; code is consumed; assignment and expected request records transition to delivered/completed; one event and one notification are queued |
+| DH-05 | Repeat DH-04 with platform assignment | Same invariants, using platform assignment/event tables |
+| DH-06 | Reuse a consumed code | Rejected; no second proof, event, status change, or notification |
+| DH-07 | Use expired code | Rejected; no proof or state change |
+| DH-08 | Use wrong code, wrong courier, wrong assignment, or mismatched requester | Rejected; no proof or state change |
+| DH-09 | Omit photo, use another courier's storage path, or reference a missing object | Rejected; no proof or state change |
+| DH-10 | Invalid/empty signature JSON, too-short signature text, invalid coordinates, or malformed code | Rejected; no proof or state change |
+| DH-11 | Two concurrent submissions using the same code and assignment | At most one succeeds; exactly one proof/event/notification; the other is rejected |
+| DH-12 | Notification enqueue fails after proof and assignment writes are attempted | Transactional behavior is explicit: either the whole transaction rolls back, or a durable outbox/reconciliation record exists. Never silently report success with missing notification state |
+| DH-13 | Request is `open` with no accepted offer, then valid proof is submitted | Record actual behavior and compare with `complete_service_request` contract; do not assume the two completion paths are equivalent |
+| DH-14 | Request is `in_progress` with accepted offer, then valid proof is submitted | Confirm expected completion and parent/child state transitions |
+| DH-15 | Parent and child requests have mixed states | Only the intended rows transition; unrelated or terminal states remain unchanged |
+| DH-16 | Cross-tenant courier attempts to submit proof against another tenant's assignment | Rejected with no information disclosure or mutation |
+
+### Delivery assertions
+
+- A successful call must have exactly one proof row for the assignment/source pair and exactly one delivered event.
+- A failed call must leave no partial proof, consumed code, assignment transition, request transition, or notification unless an explicitly designed durable outbox records the pending side effect.
+- Concurrent requests must be serialized by row locks and must not create duplicate proofs.
+- The test must specifically resolve the currently documented difference: `submit_delivery_handoff_proof` updates service requests in `open` or `in_progress`, while `complete_service_request` requires `in_progress`, an accepted offer, and an authorized customer organization role. Do not alter this behavior until DH-13 and DH-14 establish the actual runtime contract.
+
+## Qafla — approved-action runtime scenarios
+
+| ID | Setup / action | Required result |
+|---|---|---|
+| QA-01 | Unauthenticated caller attempts execution | Rejected; provider mock not called |
+| QA-02 | Authenticated user from another tenant attempts execution | Rejected; provider mock not called |
+| QA-03 | User without the required role attempts execution | Rejected; provider mock not called |
+| QA-04 | Request is not approved, has no reviewer, or tenant membership is inactive | Rejected; provider mock not called |
+| QA-05 | Valid approved request is executed | Atomic claim from approved to executing precedes exactly one provider call; result and provider reference are recorded |
+| QA-06 | Two workers concurrently execute the same approved request | Exactly one worker claims it; at most one provider call |
+| QA-07 | Mock provider rejects before accepting | Persist a distinguishable `failed_before_send` outcome; no automatic retry unless the provider contract proves safe idempotency |
+| QA-08 | Network fails before provider acceptance can be established | Persist `outcome_unknown`; no automatic retry |
+| QA-09 | Provider accepts, then client times out | Persist `outcome_unknown` pending read-only reconciliation; no second send |
+| QA-10 | Provider accepts but local result persistence fails | Preserve a reconciliation marker and provider attempt/reference where possible; never resend blindly |
+| QA-11 | Approval/audit update fails after provider acceptance | Preserve the external outcome and a repairable local audit gap; no resend |
+| QA-12 | Reconciliation sees provider acceptance | Mark executed using verified provider evidence, without calling the provider send endpoint again |
+| QA-13 | Reconciliation cannot determine provider outcome | Keep manual-review state; do not guess success/failure or retry |
+| QA-14 | Unrelated `public.ai_action_approvals` record exists but no matching Qafla approval exists | Reject; do not treat the two approval stores as interchangeable |
+
+### Qafla assertions
+
+- Provider mock call count is zero for all authorization failures.
+- The claim transition is atomic and occurs before the external side effect.
+- Each logical action has a stable attempt identifier and records any provider reference returned.
+- `failed_before_send`, `outcome_unknown`, and `executed` are distinguishable persisted outcomes.
+- No retry occurs for ambiguous outcomes because the provider may already have accepted the action and no documented provider idempotency guarantee is established.
+- Reconciliation is read-only with respect to the provider send operation; ambiguous outcomes remain manual-review cases.
+
+## Execution and evidence format
+
+For each test ID, attach:
+- disposable database identifier and schema/migration revision;
+- fixture IDs (synthetic only);
+- exact RPC/action invoked and sanitized arguments;
+- expected and actual result;
+- before/after row snapshots for affected records;
+- event, audit, outbox, and provider-mock call counts;
+- PASS / FAIL / BLOCKED with concise reason.
+
+The suite is acceptable only when all required scenarios pass in the disposable environment, no scenario uses live provider credentials, and no test relies on production-only objects that are absent from authoritative source history.
+
+## Explicitly out of scope
+
+- Applying migrations or schema changes to production.
+- Renaming historical production migrations.
+- Sending WhatsApp/Meta messages or any other external action.
+- Creating real customer/courier assignments.
+- Marking the platform production-ready based solely on static catalog checks.
