@@ -332,6 +332,9 @@ assert.match(supportMigration,
   'support claims must persist the claiming actor and new assignee');
 
 
+const supportSlaPolicyMigration = readFileSync(
+  'supabase/migrations/20261230210000_admin_managed_support_sla_policies.sql', 'utf8');
+const supportUi = readFileSync('support.html', 'utf8');
 const supportSlaConsistencyMigration = readFileSync(
   'supabase/migrations/20261230200000_normalize_support_case_sla_deadlines.sql', 'utf8');
 
@@ -357,5 +360,46 @@ assert.match(supportSlaConsistencyMigration,
 assert.match(supportSlaConsistencyMigration,
   /revoke all on function private\.normalize_support_case_sla_deadline\(\)\s*from public, anon, authenticated/i,
   'the internal SLA trigger function must not be directly callable through the Data API');
+
+// Admin-managed SLA policies must be protected, validated, and auditable.
+assert.match(supportSlaPolicyMigration,
+  /create table if not exists public\.support_sla_policies[\s\S]*?enable row level security/i,
+  'SLA policies must be stored in an RLS-protected table');
+assert.match(supportSlaPolicyMigration,
+  /revoke all on table public\.support_sla_policies from public, anon, authenticated/i,
+  'SLA policy rows must not be directly readable or writable through the Data API');
+assert.match(supportSlaPolicyMigration,
+  /response_minutes integer not null check \(response_minutes between 1 and 10080\)/i,
+  'SLA durations must be constrained to one minute through seven days');
+assert.match(supportSlaPolicyMigration,
+  /support_get_sla_policies\(\)[\s\S]*?admin_check_platform_permission\('support\.manage'\)/i,
+  'only support managers may read SLA policies');
+assert.match(supportSlaPolicyMigration,
+  /support_update_sla_policy\([\s\S]*?admin_check_platform_permission\('support\.manage'\)/i,
+  'only support managers may change SLA policies');
+assert.match(supportSlaPolicyMigration,
+  /p_response_minutes not between 1 and 10080/i,
+  'SLA update RPC must validate duration bounds');
+assert.match(supportSlaPolicyMigration,
+  /previous_response_minutes[\s\S]*?p_response_minutes/i,
+  'SLA policy changes must audit old and new response durations');
+assert.match(supportSlaPolicyMigration,
+  /support\.sla_policy\.update[\s\S]*?platform_admin_audit_log/i,
+  'SLA policy changes must be written to the central platform audit log');
+assert.match(supportSlaPolicyMigration,
+  /select p\.response_minutes into v_minutes[\s\S]*?support_sla_policies/i,
+  'ticket deadline calculation must use the current configured priority policy');
+assert.match(supportSlaPolicyMigration,
+  /grant execute on function public\.support_update_sla_policy\(text,integer\) to authenticated/i,
+  'authenticated users may invoke the guarded policy RPC, not bypass its authorization');
+assert.match(supportUi,
+  /id="slaPanel"[\s\S]*?id="slaPolicies"/i,
+  'support managers must have a dedicated SLA policy panel');
+assert.match(supportUi,
+  /support_get_sla_policies[\s\S]*?support_update_sla_policy/i,
+  'support SLA controls must load and save policies through guarded RPCs');
+assert.match(supportUi,
+  /data-save-sla[\s\S]*?10080/i,
+  'support SLA controls must validate the supported duration range');
 
 console.log('Customer/admin paired workflow static contract checks passed.');
