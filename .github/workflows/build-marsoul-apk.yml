@@ -116,8 +116,7 @@ jobs:
               @JavascriptInterface public void stopTracking() {
                 Intent i = new Intent(MainActivity.this, MarsoulLocationService.class);
                 i.setAction(MarsoulLocationService.ACTION_STOP);
-                if (Build.VERSION.SDK_INT >= 26) ContextCompat.startForegroundService(MainActivity.this, i);
-                else startService(i);
+                startService(i);
               }
               @JavascriptInterface public String startTracking(String accessToken,String refreshToken,String city,String userId) {
                 if (accessToken == null || accessToken.isEmpty()) return "auth_required";
