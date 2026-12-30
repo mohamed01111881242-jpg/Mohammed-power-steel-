@@ -26,6 +26,20 @@ assert.match(customer,
   /from\('negotiation_messages'\)[\s\S]{0,900}audience\.eq\.both,audience\.eq\.customer_only,sender_user_id\.eq\.'\+user\.id/,
   'customer negotiation thread must filter message audience');
 
+// Customer and platform owner must see the same persisted request lifecycle without exposing drop-off details.
+assert.match(customer, /from\('service_request_timeline'\)/,
+  'customer request cards must load persisted timeline events');
+assert.match(customer, /request_created:'تم إنشاء الطلب'/,
+  'customer timeline must translate known event types');
+assert.match(admin, /from\('service_request_timeline'\)/,
+  'platform admin must have a request timeline monitor');
+assert.match(admin, /id,title,request_type,city,organization_id/,
+  'admin timeline metadata query must omit customer delivery addresses');
+assert.match(admin, /loadPlatformRequestTimeline\];/,
+  'full admin refresh must include the customer request timeline');
+assert.match(admin, /id="refreshAdminRequestTimeline"/,
+  'admin timeline must have a manual refresh action');
+
 // Both customer and provider decisions must use the same server-side decision RPC.
 assert.match(customer, /rpc\('respond_to_offer',\s*\{p_offer_id:offerId,p_decision:decision\}\)/,
   'customer offer decisions must use respond_to_offer RPC');
