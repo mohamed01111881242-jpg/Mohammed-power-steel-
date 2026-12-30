@@ -117,7 +117,7 @@ assert.match(admin, /rpc\('support_list_queue'/,
 assert.match(staffPermissionsMigration, /'support\.read','support\.manage'/,
   'staff permission constraint and RPC allowlist must include support permissions');
 assert.match(staffPermissionsMigration,
-  /v_allowed constant text\\[\\] := array\\[\\s*'support\\.read','support\\.manage'\\s*\\]::text\\[\\]/,
+  /v_allowed constant text\[\] := array\[\s*'support\.read','support\.manage'\s*\]::text\[\]/,
   'the staff assignment RPC must reject every permission not enforced by support endpoints');
 assert.match(staffPermissionsMigration, /private\.is_platform_admin\(\)/,
   'only the immutable platform owner may grant staff permissions');
@@ -138,7 +138,7 @@ assert.match(admin, /const platformStaffPresets=\{\};/,
 
 assert.match(admin, /id="savePlatformStaff" disabled/,
   'staff permission saving must remain disabled until server enforcement is ready');
-assert.match(admin, /if\\(!enabledInputs\\.length\\)/,
+assert.match(admin, /if\(!enabledInputs\.length\)/,
   'staff permission saving must reject an empty or fully disabled permission set');
 
 // Customer and admin must request the same notification bundle revision.
