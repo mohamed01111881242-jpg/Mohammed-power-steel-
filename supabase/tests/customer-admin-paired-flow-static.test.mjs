@@ -48,23 +48,23 @@ assert.match(admin, /rpc\('support_list_queue'/,
 
 
  // Only delegated support permissions are currently active for platform staff.
-assert.match(staffPermissionsMigration, /'support\\.read','support\\.manage'/,
+assert.match(staffPermissionsMigration, /'support\.read','support\.manage'/,
   'staff permission constraint and RPC allowlist must include support permissions');
-assert.match(staffPermissionsMigration, /private\\.is_platform_admin\\(\\)/,
+assert.match(staffPermissionsMigration, /private\.is_platform_admin\(\)/,
   'only the immutable platform owner may grant staff permissions');
-assert.match(supportMigration, /admin_check_platform_permission\\('support\\.read'\\)/,
+assert.match(supportMigration, /admin_check_platform_permission\('support\.read'\)/,
   'support queue must enforce support.read on the server');
-assert.match(supportMigration, /admin_check_platform_permission\\('support\\.manage'\\)/,
+assert.match(supportMigration, /admin_check_platform_permission\('support\.manage'\)/,
   'support management actions must enforce support.manage on the server');
 
 // Staff permission UI stays fail-closed until the matching DB migration is applied.
-assert.match(admin, /value="support\\.read" disabled/,
+assert.match(admin, /value="support\.read" disabled/,
   'support.read must remain disabled until its database migration is applied');
-assert.match(admin, /value="support\\.manage" disabled/,
+assert.match(admin, /value="support\.manage" disabled/,
   'support.manage must remain disabled until its database migration is applied');
 assert.match(admin, /يتطلب تطبيق ترحيل صلاحيات الدعم/,
   'staff editor must explain why support permissions are disabled');
-assert.match(admin, /const platformStaffPresets=\\{\\};/,
+assert.match(admin, /const platformStaffPresets=\{\};/,
   'no staff preset should be actionable before the database migration');
 
 // Customer and admin must request the same notification bundle revision.
