@@ -177,7 +177,7 @@ begin
   from public.marsoul_customer_list_pending_fees() where job_id=v_food_job;
   if not found then raise exception 'Food customer cannot see the restaurant delivery quote'; end if;
   v_result:=public.marsoul_customer_approve_fee(v_food_job,20);
-  if v_result->>'status'<>'ready' then raise exception 'Customer approval did not unlock food dispatch: %',v_result; end if;
+  if v_result->>'status'<>'offers_sent' then raise exception 'Customer approval did not automatically dispatch the food order: %',v_result; end if;
 
   perform set_config('request.jwt.claim.sub',v_restaurant_user::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',v_restaurant_user,'role','authenticated')::text,true);
