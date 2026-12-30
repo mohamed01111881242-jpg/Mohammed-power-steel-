@@ -14,6 +14,8 @@ declare
   v_functions text[] := array[
     'public.marsoul_register_courier(text,text,text,text[])',
     'public.marsoul_get_my_profile()',
+    'public.marsoul_customer_list_pending_fees()',
+    'public.marsoul_customer_approve_fee(uuid,numeric)',
     'public.marsoul_admin_review_courier(uuid,text,text)',
     'public.marsoul_set_presence(boolean,double precision,double precision,text,text)',
     'public.marsoul_admin_create_job(uuid,text,numeric,text,text,double precision,double precision,text,text,double precision,double precision)',
