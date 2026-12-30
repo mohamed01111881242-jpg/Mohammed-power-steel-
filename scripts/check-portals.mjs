@@ -54,6 +54,13 @@ for (const portal of portals) {
     failures++;
   }
 
+  // Escaped newline text belongs in JavaScript strings, never in rendered HTML markup.
+  const markupOnly = html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "");
+  if (/\\n/.test(markupOnly)) {
+    console.error("FAIL", portal.file, "contains a literal \\n sequence in rendered HTML markup");
+    failures++;
+  }
+
   for (const id of portal.required) {
     if (!html.includes('id="' + id + '"') && !html.includes("id='" + id + "'")) {
       console.error("FAIL", portal.file, "missing required element #" + id);
