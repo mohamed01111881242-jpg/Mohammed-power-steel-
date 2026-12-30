@@ -34,6 +34,7 @@ begin
   select 1 from public.delivery_handoff_proofs p
   where p.assignment_source='platform'
    and p.assignment_id=p_assignment_id
+   and p.courier_user_id=v_user
  ) then
   raise exception 'يجب تأكيد التسليم برمز العميل وتسجيل إثبات التسليم أولًا';
  end if;
