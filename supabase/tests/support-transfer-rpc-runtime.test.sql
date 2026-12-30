@@ -1,6 +1,6 @@
 -- Full disposable PostgreSQL behavior test for support_transfer_case().
 -- Executes the actual candidate migration; never run against production.
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 begin;
 
 do $$ begin
@@ -61,7 +61,7 @@ begin
   return;
 end $$;
 
-\\ir ../migrations/20261230160000_enforce_support_department_scope.sql
+\ir ../migrations/20261230160000_enforce_support_department_scope.sql
 
 insert into auth.users(id,email) values
  ('00000000-0000-0000-0000-000000000001','owner@test.invalid'),
