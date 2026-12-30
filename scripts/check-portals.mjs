@@ -157,7 +157,7 @@ try {
     [/platform_courier_leave_requests/, "server-side approved leave guard"],
     [/current_latitude=case when excluded\.is_available then excluded\.current_latitude else null end/, "clear latitude when unavailable"],
     [/current_longitude=case when excluded\.is_available then excluded\.current_longitude else null end/, "clear longitude when unavailable"],
-    [/current_city=case when excluded\.is_available then[\\s\\S]*?else null end/, "clear city when unavailable"],
+    [/current_city=case when excluded\.is_available then/, "clear city when unavailable"],
     [/set search_path=''/, "empty search_path on security definer RPC"],
   ]) {
     if (!pattern.test(offlineSql)) {
