@@ -287,3 +287,19 @@ This closes the source gap for `platform_courier_operating_hours` and `platform_
 
 ### Expanded test assertions
 Add disposable fixtures for all seven weekdays; overnight shifts spanning midnight; off days; exact opening/closing boundaries; approved and rejected leave; leave overlap; attempts to activate availability outside schedule; active leave disabling availability; admin-only leave review; and dispatch exclusion for leave/schedule/company-staff conditions. Preserve the Cairo timezone semantics explicitly.
+
+
+## Final source-search pass for the two remaining courier relations
+
+A further repository-wide pass checked:
+- GitHub code search for the exact relation names and likely RPC/metric terms;
+- commit history for courier monitoring and response-metric work;
+- related courier UI/admin PRs (#21, #57) and the platform-courier archive PR (#72);
+- the main-replay fixture files for platform profile/task RPCs, operating hours/leave controls, and admin courier reads.
+
+The search surfaced historical commits describing live courier monitoring, geofence/connection monitoring, courier monitoring metrics refresh, free-courier availability, and admin courier movement/detail views. Those commit messages and UI changes are not CREATE TABLE evidence. The inspected PR #72 archive and PR #51 main-replay fixture do not contain authoritative CREATE TABLE definitions for `platform_courier_response_metrics` or `courier_monitoring_events`.
+
+**Disposition:** both relations remain unresolved at schema-source level. Do not synthesize their columns, constraints, RLS, indexes, triggers, or test fixtures from dashboard labels or query usage. Keep the runtime matrix blocked for these paths until one of the following is obtained: the original applied migration SQL, a verified hosted schema export/catalog snapshot, or a replay fixture explicitly documented as an exact source restoration.
+
+### Evidence boundary
+The historical monitoring commits prove that monitoring UI/features were developed, not that a particular table schema was deployed. No production schema query was executed during this pass, and no live monitoring or courier workflow was exercised.
