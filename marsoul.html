@@ -36,27 +36,20 @@ button.secondary,.linkbtn.secondary{background:#e8eef4;color:var(--navy)}button.
 <h2>طلب الانضمام إلى مرسول معارف</h2>
 <p class="muted">أربع خطوات آمنة. لن تستقبل مهامًا إلا بعد مراجعة الإدارة واعتماد طلبك.</p>
 <div class="tabs" id="registrationSteps" aria-label="خطوات التسجيل">
-<button type="button" data-reg-step="1" class="active">١. الحساب والهاتف</button>
+<button type="button" data-reg-step="1" class="active">١. الحساب والتحقق</button>
 <button type="button" data-reg-step="2">٢. البيانات</button>
 <button type="button" data-reg-step="3">٣. المستندات</button>
 <button type="button" data-reg-step="4">٤. المراجعة</button>
 </div>
 <section id="regStep1">
-<h3>الحساب والتحقق من الهاتف</h3>
+<h3>الحساب والتحقق من البريد الإلكتروني</h3>
 <div class="grid">
 <div id="accountEmailWrap"><label>البريد الإلكتروني</label><input id="registerEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" dir="ltr"></div>
 <div id="accountPasswordWrap"><label>كلمة المرور (8 أحرف على الأقل)</label><input id="registerPassword" type="password" autocomplete="new-password" minlength="8"></div>
 <div><label>رقم الهاتف المصري</label><input id="phone" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx"></div>
 </div>
-<div class="actions">
-<button id="createAccount" type="button">إنشاء حساب الدخول</button>
-<button id="sendPhoneOtp" type="button" class="secondary" disabled>إرسال كود التحقق</button>
-</div>
-<div class="grid">
-<div><label>كود التحقق المرسل للهاتف</label><input id="otpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="أدخل الكود"></div>
-<div class="actions" style="align-items:end"><button id="verifyPhoneOtp" type="button" disabled>تأكيد الهاتف</button></div>
-</div>
-<div id="phoneVerificationState" class="notice">يجب تسجيل الدخول أولًا، ثم تأكيد رقم الهاتف برسالة تحقق فعلية.</div>
+<div class="actions"><button id="createAccount" type="button">إنشاء حساب الدخول</button></div>
+<div id="phoneVerificationState" class="notice">تأكيد ملكية الحساب يتم عبر البريد الإلكتروني. رقم الهاتف للتواصل فقط ولا تُرسل إليه رسائل تحقق مدفوعة.</div>
 <div class="actions"><button type="button" data-reg-next="2">التالي: البيانات الشخصية</button><button id="backToLogin" class="secondary" type="button">العودة لتسجيل الدخول</button></div>
 </section>
 <section id="regStep2" class="hidden">
@@ -127,7 +120,7 @@ const msg=(id,t,bad=false)=>{$(id).textContent=t;$(id).className='notice '+(bad?
 const statusName=s=>({offered:'عرض جديد',accepted:'تم القبول',heading_to_pickup:'في الطريق للاستلام',picked_up:'تم الاستلام',heading_to_customer:'في الطريق للعميل',delivered:'تم التسليم',declined:'مرفوض',expired:'انتهى العرض'}[s]||s);
 function showApp(on){$('auth').classList.toggle('hidden',on||signupMode);$('app').classList.toggle('hidden',!on);$('register').classList.toggle('hidden',!(signupMode||(on&&!profile)));$('createAccount').classList.toggle('hidden',!!user);$('submitRegistration').classList.toggle('hidden',!user);$('backToLogin').classList.toggle('hidden',!!user);if($('accountEmailWrap'))$('accountEmailWrap').classList.toggle('hidden',!!user);if($('accountPasswordWrap'))$('accountPasswordWrap').classList.toggle('hidden',!!user);}
 function initMap(){if(map||!window.L)return;map=L.map('map').setView([30.15,31.47],12);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);}
-async function refreshProfile(){const {data,error}=await db.rpc('marsoul_get_my_profile');if(error)throw error;profile=data?.[0]||null;if(!profile){showApp(true);$('register').classList.remove('hidden');$('app').classList.add('hidden');if(user?.phone&&user?.phone_confirmed_at){verifiedPhone=normalizeEgyptPhone(user.phone);$('phone').value=verifiedPhone;msg('phoneVerificationState','رقم الهاتف مرتبط بالحساب ومؤكد بالفعل.',false);$('sendPhoneOtp').disabled=true;$('verifyPhoneOtp').disabled=true;}setRegistrationStep(1);return;}
+async function refreshProfile(){const {data,error}=await db.rpc('marsoul_get_my_profile');if(error)throw error;profile=data?.[0]||null;if(!profile){showApp(true);$('register').classList.remove('hidden');$('app').classList.add('hidden');verifiedEmail=user?.email_confirmed_at?normalizeAuthEmail(user.email):'';msg('phoneVerificationState',verifiedEmail?'تم تأكيد البريد الإلكتروني المرتبط بالحساب.':'يجب تأكيد البريد الإلكتروني قبل إرسال الطلب.',!verifiedEmail);setRegistrationStep(1);return;}
 showApp(true);$('welcome').textContent='أهلًا '+profile.display_name;$('approval').textContent='حالة الاعتماد: '+({pending:'بانتظار موافقة الإدارة',approved:'حساب معتمد',suspended:'الحساب موقوف',rejected:'الطلب مرفوض'}[profile.approval_status]||profile.approval_status);
 $('availability').textContent=profile.is_available?'متاح لاستقبال المهام':'غير متاح';$('availability').className='pill '+(profile.is_available?'green':'');$('toggleAvailability').textContent=profile.is_available?'إنهاء الوردية':'بدء الوردية';$('toggleAvailability').disabled=profile.approval_status!=='approved';
 $('profileInfo').innerHTML='<p><b>الاسم:</b> '+esc(profile.display_name)+'</p><p><b>الهاتف:</b> '+esc(profile.phone)+'</p><p><b>المركبة:</b> '+esc(profile.vehicle_type)+'</p><p><b>المدن:</b> '+esc((profile.service_cities||[]).join('، '))+'</p>';
@@ -172,7 +165,7 @@ async function logout(){if(profile?.is_available){try{await db.rpc('marsoul_set_
 $('login').onclick=login;$('logout').onclick=logout;
 $('showRegister').onclick=()=>{signupMode=true;showApp(false);msg('registerMessage','أنشئ الحساب بالبريد وكلمة المرور، ثم أكمل بيانات المندوب.',false);};
 $('backToLogin').onclick=()=>{signupMode=false;showApp(false);};
-let registrationStep=1,verifiedPhone='';
+let registrationStep=1,verifiedEmail='';
 function normalizeEgyptPhone(value){
  let digits=String(value||'').replace(/[^0-9]/g,'');
  if(digits.startsWith('00'))digits=digits.slice(2);
@@ -195,20 +188,20 @@ function setRegistrationStep(n){
   const b=document.querySelector('[data-reg-step="'+i+'"]');
   if(b)b.classList.toggle('active',i===n);
  });
- if(n===1){$('sendPhoneOtp').disabled=!user||!!verifiedPhone;$('verifyPhoneOtp').disabled=!user;}
+ if(n===1){verifiedEmail=user?.email_confirmed_at?normalizeAuthEmail(user.email):'';}
  if(n===3)document.querySelectorAll('.vehicleDoc').forEach(el=>el.classList.toggle('hidden',!['سيارة','دراجة نارية'].includes($('vehicle').value)));
  if(n===4){
   const docs=registrationFiles();
   const lines=docs.map(([type,id])=>{const f=$(id).files[0];return (f?'✓ ':'✗ ')+({id_front:'البطاقة الأمامية',id_back:'البطاقة الخلفية',personal_photo:'الصورة الشخصية',driving_license:'رخصة القيادة',vehicle_registration:'مستند المركبة'}[type])+(f?' — '+f.name:' — لم يتم الاختيار');});
-  $('registrationReview').innerHTML='<p><b>الاسم:</b> '+esc($('displayName').value)+'</p><p><b>الهاتف الموثق:</b> '+esc(verifiedPhone||'لم يتم التحقق')+'</p><p><b>المركبة:</b> '+esc($('vehicle').value)+'</p><p><b>مناطق العمل:</b> '+esc($('cities').value)+'</p><p><b>المستندات:</b></p><ul>'+lines.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
-  const valid=!!user&&!!verifiedPhone&&normalizeEgyptPhone($('phone').value)===verifiedPhone&&$('displayName').value.trim().length>=5&&!!$('vehicle').value&&$('cities').value.split(/[،,]/).map(x=>x.trim()).filter(Boolean).length>0&&docs.every(([t,id])=>$(id).files[0])&&$('registrationConsent').checked;
+  $('registrationReview').innerHTML='<p><b>الاسم:</b> '+esc($('displayName').value)+'</p><p><b>البريد المؤكد:</b> '+esc(verifiedEmail||'لم يتم التحقق')+'</p><p><b>المركبة:</b> '+esc($('vehicle').value)+'</p><p><b>مناطق العمل:</b> '+esc($('cities').value)+'</p><p><b>المستندات:</b></p><ul>'+lines.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+  const valid=!!user&&!!verifiedEmail&&$('displayName').value.trim().length>=5&&!!$('vehicle').value&&$('cities').value.split(/[،,]/).map(x=>x.trim()).filter(Boolean).length>0&&docs.every(([t,id])=>$(id).files[0])&&$('registrationConsent').checked;
   $('submitRegistration').disabled=!valid;
  }
 }
 document.querySelector('#registrationSteps').addEventListener('click',e=>{const b=e.target.closest('[data-reg-step]');if(b){const n=Number(b.dataset.regStep);if(n===1||n<=registrationStep)setRegistrationStep(n);}});
 document.querySelector('#register').addEventListener('click',e=>{
  const next=e.target.closest('[data-reg-next]'),prev=e.target.closest('[data-reg-prev]');
- if(next){const n=Number(next.dataset.regNext);if(n===2&&!user){msg('registerMessage','أنشئ حساب الدخول أو سجّل الدخول أولًا.',true);setRegistrationStep(1);return;}if(n===2&&!verifiedPhone){msg('registerMessage','أكد رقم هاتفك أولًا قبل استكمال الطلب.',true);setRegistrationStep(1);return;}if(n===3&&(!$('displayName').value.trim()||!$('vehicle').value||!$('cities').value.trim())){msg('registerMessage','أكمل الاسم ونوع المركبة ومناطق العمل.',true);return;}if(n===4&&registrationFiles().some(([t,id])=>!$(id).files[0])){msg('registerMessage','ارفع كل المستندات المطلوبة لنوع مركبتك.',true);return;}setRegistrationStep(n);}
+ if(next){const n=Number(next.dataset.regNext);if(n===2&&!user){msg('registerMessage','أنشئ حساب الدخول أو سجّل الدخول أولًا.',true);setRegistrationStep(1);return;}if(n===2&&(!user?.email_confirmed_at||!verifiedEmail)){msg('registerMessage','أكد بريدك الإلكتروني أولًا قبل استكمال الطلب.',true);setRegistrationStep(1);return;}if(n===3&&(!$('displayName').value.trim()||!$('vehicle').value||!$('cities').value.trim())){msg('registerMessage','أكمل الاسم ونوع المركبة ومناطق العمل.',true);return;}if(n===4&&registrationFiles().some(([t,id])=>!$(id).files[0])){msg('registerMessage','ارفع كل المستندات المطلوبة لنوع مركبتك.',true);return;}setRegistrationStep(n);}
  if(prev)setRegistrationStep(Number(prev.dataset.regPrev));
 });
 $('createAccount').onclick=async()=>{
@@ -217,36 +210,19 @@ $('createAccount').onclick=async()=>{
  const {data,error}=await db.auth.signUp({email,password,options:{data:{account_type:'marsoul_courier'}}});
  if(error){
   const duplicate=error.code==='user_already_exists'||/already registered|already exists/i.test(error.message||'');
-  if(duplicate){const existing=await db.auth.signInWithPassword({email,password});if(existing.error){msg('registerMessage','هذا البريد مرتبط بحساب موجود. سجّل الدخول من الشاشة الرئيسية بكلمة مرور الحساب الحالية.',true);return;}user=existing.data.user;signupMode=false;$('connectionState').textContent='متصل';$('accountEmailWrap').classList.add('hidden');$('accountPasswordWrap').classList.add('hidden');await loadSession();setRegistrationStep(1);msg('registerMessage','تم الدخول بالحساب الموجود؛ أكمل التحقق من الهاتف والبيانات دون إنشاء حساب جديد.');return;}
+  if(duplicate){const existing=await db.auth.signInWithPassword({email,password});if(existing.error){msg('registerMessage','هذا البريد مرتبط بحساب موجود. سجّل الدخول من الشاشة الرئيسية بكلمة مرور الحساب الحالية.',true);return;}user=existing.data.user;signupMode=false;$('connectionState').textContent='متصل';$('accountEmailWrap').classList.add('hidden');$('accountPasswordWrap').classList.add('hidden');await loadSession();setRegistrationStep(1);msg('registerMessage','تم الدخول بالحساب الموجود؛ أكمل بياناتك دون إنشاء حساب جديد.');return;}
   msg('registerMessage',error.message,true);return;
  }
- if(data.session&&data.user){user=data.user;signupMode=false;$('connectionState').textContent='متصل';$('accountEmailWrap').classList.add('hidden');$('accountPasswordWrap').classList.add('hidden');await loadSession();msg('registerMessage','تم إنشاء حساب الدخول. الخطوة التالية تأكيد رقم الهاتف.');}
+ if(data.session&&data.user){user=data.user;signupMode=false;$('connectionState').textContent='متصل';$('accountEmailWrap').classList.add('hidden');$('accountPasswordWrap').classList.add('hidden');await loadSession();verifiedEmail=user?.email_confirmed_at?normalizeAuthEmail(user.email):'';msg('registerMessage',verifiedEmail?'تم إنشاء الحساب والبريد مؤكد. يمكنك استكمال بياناتك.':'تم إنشاء الحساب. افتح رسالة تأكيد البريد الإلكتروني ثم سجّل الدخول لإكمال الطلب.',!verifiedEmail);}
  else{msg('registerMessage','تم إنشاء الحساب. أكد بريدك الإلكتروني أولًا، ثم سجّل الدخول بنفس الحساب لإكمال طلب المندوب.');}
 };
-$('sendPhoneOtp').onclick=async()=>{
- if(!user){msg('phoneVerificationState','سجّل الدخول أولًا.',true);return;}
- const phone=normalizeEgyptPhone($('phone').value);
- if(!/^\+20(10|11|12|15)\d{8}$/.test(phone)){msg('phoneVerificationState','أدخل رقم هاتف مصري صحيحًا يبدأ بـ 010 أو 011 أو 012 أو 015.',true);return;}
- const {error}=await db.auth.updateUser({phone});
- if(error){msg('phoneVerificationState','تعذر إرسال كود التحقق من مزود الرسائل الحالي: '+error.message+'. لم يتم اعتماد الهاتف.',true);return;}
- $('phone').value=phone;msg('phoneVerificationState','تم طلب كود التحقق من خدمة الرسائل المرتبطة بالحساب. أدخل الكود الذي وصلك.',false);$('verifyPhoneOtp').disabled=false;$('sendPhoneOtp').disabled=true;
-};
-$('phone').addEventListener('input',()=>{if(verifiedPhone&&normalizeEgyptPhone($('phone').value)!==verifiedPhone){verifiedPhone='';$('sendPhoneOtp').disabled=!user;$('verifyPhoneOtp').disabled=true;msg('phoneVerificationState','تم تغيير الرقم؛ أعد إرسال كود التحقق لتأكيد الرقم الجديد.',true);}});
-$('verifyPhoneOtp').onclick=async()=>{
- const phone=normalizeEgyptPhone($('phone').value),token=$('otpCode').value.trim();
- if(!token){msg('phoneVerificationState','أدخل كود التحقق أولًا.',true);return;}
- const {data,error}=await db.auth.verifyOtp({phone,token,type:'phone_change'});
- if(error){msg('phoneVerificationState','لم يتم تأكيد الهاتف: '+error.message,true);return;}
- user=data.user||user;verifiedPhone=normalizeEgyptPhone(user?.phone||phone);
- if(verifiedPhone!==phone){verifiedPhone='';msg('phoneVerificationState','رقم الهاتف المؤكد لا يطابق الرقم المدخل.',true);return;}
- msg('phoneVerificationState','تم تأكيد رقم الهاتف بنجاح من خدمة المصادقة.',false);$('sendPhoneOtp').disabled=true;$('verifyPhoneOtp').disabled=true;setRegistrationStep(2);
-};
+/* Paid phone SMS OTP flow removed; confirmed email is the account-verification factor. */
 $('vehicle').addEventListener('change',()=>{if(registrationStep===3)setRegistrationStep(3);if(registrationStep===4)setRegistrationStep(4);});
 ['displayName','cities','registrationConsent','docIdFront','docIdBack','docPersonal','docLicense','docVehicle'].forEach(id=>$(id).addEventListener('input',()=>{if(registrationStep===4)setRegistrationStep(4);}));
 $('registrationConsent').addEventListener('change',()=>{if(registrationStep===4)setRegistrationStep(4);});
 $('backToLogin').onclick=()=>{signupMode=false;showApp(false);};
 $('submitRegistration').onclick=async()=>{
- if(!user||!verifiedPhone||normalizeEgyptPhone($('phone').value)!==verifiedPhone){msg('registerMessage','تحقق الهاتف مطلوب قبل الإرسال.',true);setRegistrationStep(1);return;}
+ verifiedEmail=user?.email_confirmed_at?normalizeAuthEmail(user.email):'';if(!user||!verifiedEmail){msg('registerMessage','تحقق البريد الإلكتروني مطلوب قبل الإرسال.',true);setRegistrationStep(1);return;}
  if(!$('registrationConsent').checked){msg('registerMessage','يجب الموافقة على إقرار صحة البيانات قبل الإرسال.',true);return;}
  const docs=registrationFiles(),uploaded=[];
  $('submitRegistration').disabled=true;$('submitRegistration').textContent='جارٍ رفع المستندات...';
@@ -266,7 +242,7 @@ $('submitRegistration').onclick=async()=>{
   }
   $('submitRegistration').textContent='جارٍ إرسال الطلب للتحقق...';
   const {data,error}=await db.rpc('marsoul_submit_courier_application',{
-   p_display_name:$('displayName').value.trim(),p_phone:verifiedPhone,p_vehicle_type:$('vehicle').value,
+   p_display_name:$('displayName').value.trim(),p_phone:normalizeEgyptPhone($('phone').value),p_vehicle_type:$('vehicle').value,
    p_service_cities:$('cities').value.split(/[،,]/).map(x=>x.trim()).filter(Boolean),p_documents:payload
   });
   if(error)throw error;
