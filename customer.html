@@ -1139,6 +1139,29 @@ async function loadCustomerRequests(){
   const requests=data||[];
   if(!requests.length){host.innerHTML='<div class="empty">لا توجد طلبات منشورة حتى الآن. عندما تنشر طلبًا سيظهر هنا بتفاصيله وحالته.</div>';if(note)note.textContent='';return;}
   const ids=requests.map(x=>x.id);
+  const timelineByRequest=new Map();
+  const timelineResult=await db.from('service_request_timeline')
+   .select('request_id,event_type,old_status,new_status,created_at')
+   .in('request_id',ids.slice(0,100)).order('created_at',{ascending:false}).limit(300);
+  if(!timelineResult.error){
+   for(const event of timelineResult.data||[]){
+    if(!timelineByRequest.has(event.request_id))timelineByRequest.set(event.request_id,[]);
+    const events=timelineByRequest.get(event.request_id);
+    if(events.length<5)events.push(event);
+   }
+  }else console.warn('Customer request timeline is unavailable:',timelineResult.error.message);
+  const timelineEventLabels={
+   request_created:'تم إنشاء الطلب',
+   status_changed:'تغيرت حالة الطلب',
+   offer_submitted:'وصل عرض جديد من مقدم خدمة',
+   offer_status_changed:'تم تحديث حالة عرض',
+   agreement_created:'تم إعداد اتفاق',
+   agreement_updated:'تم تحديث الاتفاق أو الموافقات',
+   delivery_company_notified:'تم إشعار شركة التوصيل',
+   delivery_company_response:'وصل رد شركة التوصيل',
+   delivery_route_recorded:'تم تسجيل مسار التوصيل'
+  };
+  const timelineStatusLabels={open:'مفتوح',in_progress:'قيد التنفيذ',completed:'مكتمل',cancelled:'ملغي',submitted:'عرض جديد',accepted:'مقبول',rejected:'مرفوض',proposed:'بانتظار الموافقة',partially_approved:'موافقة طرف واحد',agreed:'اتفاق نهائي',awaiting_customer_approval:'بانتظار موافقتك',awaiting_provider_approval:'بانتظار موافقة مقدم الخدمة'};
   const acceptedResult=await db.from('offers').select('request_id').in('request_id',ids).eq('status','accepted');
   if(acceptedResult.error)throw acceptedResult.error;
   const acceptedIds=new Set((acceptedResult.data||[]).map(x=>x.request_id));
@@ -1190,7 +1213,9 @@ async function loadCustomerRequests(){
      restaurantReviewHtml='<form data-restaurant-review-form="'+esc(r.id)+'" data-restaurant-org="'+esc(progress.restaurant_organization_id)+'" style="margin-top:12px;padding:13px;border:1px solid #ead9a5;border-radius:12px;background:#fffaf0"><strong>⭐ قيّم تجربتك مع '+esc(progress.restaurant_name)+'</strong><div class="grid" style="margin-top:9px"><label class="field">تقييمك<select name="rating" required><option value="">اختار التقييم</option><option value="5">5 - ممتاز</option><option value="4">4 - جيد جدًا</option><option value="3">3 - جيد</option><option value="2">2 - مقبول</option><option value="1">1 - سيئ</option></select></label><label class="field">تعليقك<textarea name="review_text" maxlength="1200" placeholder="شاركنا رأيك في جودة الطعام والتجربة"></textarea></label></div><button type="submit">إرسال التقييم</button></form>';
     }
    }
-   return '<article class="card" style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><strong>'+esc(r.title||'طلب خدمة')+'</strong><span class="pill">'+esc(customerRequestStatusLabels[r.status]||r.status||'غير محددة')+'</span></div><p>'+esc(r.details||'لا توجد تفاصيل إضافية')+'</p><p class="muted">📍 '+esc(r.city||'لم تحدد المنطقة')+' · '+esc(new Date(r.created_at).toLocaleString('ar-EG'))+'</p>'+budget+foodProgressHtml+deliveryProgressHtml+restaurantReviewHtml+controls+'</article>';
+   const timelineEvents=timelineByRequest.get(r.id)||[];
+   const timelineHtml=timelineEvents.length?'<div style="margin:10px 0;padding:11px;border:1px solid #e5e9ef;border-radius:11px;background:#f8fafc"><strong style="font-size:13px">سجل مراحل الطلب</strong>'+timelineEvents.map(event=>'<div style="padding:7px 0;border-bottom:1px solid #e5e9ef"><strong style="font-size:12px">'+esc(timelineEventLabels[event.event_type]||'تم تحديث الطلب')+'</strong>'+(event.new_status?'<span class="muted"> · '+esc(timelineStatusLabels[event.new_status]||'تم التحديث')+'</span>':'')+'<p class="muted" style="margin:3px 0 0;font-size:11px">'+esc(new Date(event.created_at).toLocaleString('ar-EG'))+'</p></div>').join('')+'</div>':'';
+   return '<article class="card" style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><strong>'+esc(r.title||'طلب خدمة')+'</strong><span class="pill">'+esc(customerRequestStatusLabels[r.status]||r.status||'غير محددة')+'</span></div><p>'+esc(r.details||'لا توجد تفاصيل إضافية')+'</p><p class="muted">📍 '+esc(r.city||'لم تحدد المنطقة')+' · '+esc(new Date(r.created_at).toLocaleString('ar-EG'))+'</p>'+budget+timelineHtml+foodProgressHtml+deliveryProgressHtml+restaurantReviewHtml+controls+'</article>';
   }).join('');
   if(note)note.textContent='تم تحميل '+requests.length.toLocaleString('ar-EG')+' طلبات.';
  }catch(error){
