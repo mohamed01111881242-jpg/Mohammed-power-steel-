@@ -33,7 +33,10 @@ declare
     'public.marsoul_admin_list_unassigned_requests()',
     'public.marsoul_admin_list_couriers()',
     'public.marsoul_admin_list_payouts()',
-    'public.marsoul_admin_post_courier_ledger_entry(uuid,text,text,numeric,text,text)'
+    'public.marsoul_admin_post_courier_ledger_entry(uuid,text,text,numeric,text,text)',
+    'public.marsoul_customer_issue_delivery_code(uuid)',
+    'public.marsoul_customer_list_active_deliveries()',
+    'public.marsoul_courier_submit_delivery_proof(uuid,text,numeric)'
   ];
 begin
   foreach v_name in array v_expected loop
@@ -107,11 +110,19 @@ begin
   ) then raise exception 'Marsoul route-change invalidation trigger is missing'; end if;
 
   if not exists (
+    select 1 from information_schema.columns where table_schema='public' and table_name='marsoul_jobs' and column_name='delivery_proof_code_hash'
+  ) or not exists (
+    select 1 from information_schema.columns where table_schema='public' and table_name='marsoul_jobs' and column_name='customer_delivery_confirmed_at'
+  ) then raise exception 'Customer delivery proof fields are missing'; end if;
+  if not exists (
     select 1 from pg_indexes where schemaname='public' and indexname='marsoul_one_live_assignment_per_job'
   ) or not exists (
     select 1 from pg_indexes where schemaname='public' and indexname='marsoul_one_live_offer_per_job_courier'
   ) then
     raise exception 'Missing concurrency guard indexes';
+  end if;
+  if position('p_next_status=''delivered''' in pg_get_functiondef('public.marsoul_update_job_status(uuid,text)'::regprocedure))=0 then
+    raise exception 'Courier status RPC must block unverified direct delivery completion';
   end if;
 end;
 $test$;
