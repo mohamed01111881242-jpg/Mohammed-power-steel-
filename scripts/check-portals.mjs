@@ -54,6 +54,19 @@ for (const portal of portals) {
     failures++;
   }
 
+  const bodyClose = html.toLowerCase().lastIndexOf("</body>");
+  const htmlClose = html.toLowerCase().lastIndexOf("</html>");
+  if (bodyClose < 0 || htmlClose < bodyClose) {
+    console.error("FAIL", portal.file, "invalid document closing structure");
+    failures++;
+  } else if (/<\\s*(?:style|script)\\b/i.test(html.slice(htmlClose + 7))) {
+    console.error("FAIL", portal.file, "style/script blocks must stay inside the HTML document");
+    failures++;
+  }
+  if (portal.file === "courier.html" && html.includes("maaref-courier-map-only-v4")) {
+    console.error("FAIL", portal.file, "obsolete map-only full-screen override is forbidden");
+    failures++;
+  }
   // Escaped newline text belongs in JavaScript strings, never in rendered HTML markup.
   const markupOnly = html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "");
   if (/\\n/.test(markupOnly)) {
