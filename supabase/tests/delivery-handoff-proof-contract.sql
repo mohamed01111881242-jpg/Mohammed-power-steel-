@@ -65,10 +65,10 @@ begin
     if not v_complete_definer then
       raise exception 'complete_service_request must remain SECURITY DEFINER';
     end if;
-    if position("v_status <> 'in_progress'" in v_complete_src) = 0 then
+    if position('v_status <> ''in_progress''' in v_complete_src) = 0 then
       raise exception 'completion RPC must reject requests outside in_progress';
     end if;
-    if position("o.status = 'accepted'" in v_complete_src) = 0 then
+    if position('o.status = ''accepted''' in v_complete_src) = 0 then
       raise exception 'completion RPC must require an accepted offer';
     end if;
     if position("private.has_org_role" in v_complete_src) = 0 then
