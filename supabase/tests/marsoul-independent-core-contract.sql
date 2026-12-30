@@ -1,0 +1,96 @@
+-- Contract checks for the isolated Marsoul lane. Run only on disposable PostgreSQL.
+begin;
+
+do $test$
+declare
+  v_name text;
+  v_proc regprocedure;
+  v_expected text[] := array[
+    'marsoul_courier_profiles','marsoul_courier_presence','marsoul_pricing_rules',
+    'marsoul_settings','marsoul_jobs','marsoul_delivery_assignments',
+    'marsoul_delivery_events','marsoul_courier_wallet_ledger',
+    'marsoul_platform_wallet_ledger','marsoul_courier_payout_requests'
+  ];
+  v_functions text[] := array[
+    'public.marsoul_register_courier(text,text,text,text[])',
+    'public.marsoul_admin_review_courier(uuid,text,text)',
+    'public.marsoul_set_presence(boolean,double precision,double precision,text,text)',
+    'public.marsoul_admin_create_job(uuid,text,numeric,text,text,double precision,double precision,text,text,double precision,double precision)',
+    'public.marsoul_admin_save_pricing_rule(integer,text,numeric,numeric,numeric,timestamp with time zone)',
+    'public.marsoul_admin_set_incentive(numeric)',
+    'public.marsoul_admin_offer_job(uuid,uuid)',
+    'public.marsoul_list_my_offers()',
+    'public.marsoul_respond_to_offer(uuid,boolean)',
+    'public.marsoul_get_my_job_route(uuid)',
+    'public.marsoul_update_job_status(uuid,text)',
+    'public.marsoul_get_my_wallet_summary()',
+    'public.marsoul_request_payout(numeric,text,text,text)',
+    'public.marsoul_admin_review_payout(uuid,text,text)',
+    'public.marsoul_admin_list_jobs()',
+    'public.marsoul_admin_list_couriers()',
+    'public.marsoul_admin_list_payouts()',
+    'public.marsoul_admin_post_courier_ledger_entry(uuid,text,text,numeric,text,text)'
+  ];
+begin
+  foreach v_name in array v_expected loop
+    if to_regclass('public.'||v_name) is null then
+      raise exception 'Missing Marsoul table: %',v_name;
+    end if;
+    if not (select relrowsecurity from pg_class where oid=to_regclass('public.'||v_name)) then
+      raise exception 'RLS is not enabled on %',v_name;
+    end if;
+    if has_table_privilege('anon','public.'||v_name,'select') or
+       has_table_privilege('authenticated','public.'||v_name,'select') or
+       has_table_privilege('authenticated','public.'||v_name,'insert') or
+       has_table_privilege('authenticated','public.'||v_name,'update') or
+       has_table_privilege('authenticated','public.'||v_name,'delete') then
+      raise exception 'Direct table access must remain revoked for %',v_name;
+    end if;
+  end loop;
+
+  foreach v_name in array v_functions loop
+    v_proc:=to_regprocedure(v_name);
+    if v_proc is null then raise exception 'Missing Marsoul RPC: %',v_name; end if;
+    if not has_function_privilege('authenticated',v_proc,'execute') then
+      raise exception 'Authenticated role cannot execute expected RPC %',v_name;
+    end if;
+    if has_function_privilege('anon',v_proc,'execute') or has_function_privilege('public',v_proc,'execute') then
+      raise exception 'Anonymous or PUBLIC execution remains on %',v_name;
+    end if;
+  end loop;
+
+  if exists (
+    select 1 from pg_constraint c
+    join pg_class src on src.oid=c.conrelid
+    join pg_class dst on dst.oid=c.confrelid
+    join pg_namespace n on n.oid=src.relnamespace
+    where n.nspname='public' and src.relname like 'marsoul_%'
+      and dst.relname like 'platform_courier_%'
+  ) then
+    raise exception 'Marsoul must not reference platform courier tables';
+  end if;
+
+  if (select count(*) from public.marsoul_pricing_rules where is_active) <> 2 then
+    raise exception 'Expected exactly two active initial Marsoul tariffs';
+  end if;
+  if not exists(select 1 from public.marsoul_pricing_rules where trip_type='intra_city' and price_per_km_egp=8 and base_fee_egp=0) then
+    raise exception 'Initial intra-city tariff is not 8 EGP/km with zero base';
+  end if;
+  if not exists(select 1 from public.marsoul_pricing_rules where trip_type='inter_city' and price_per_km_egp=12 and base_fee_egp=0) then
+    raise exception 'Initial inter-city tariff is not 12 EGP/km with zero base';
+  end if;
+  if not exists(select 1 from public.marsoul_settings where setting_key='courier_incentive_per_delivered_order_egp' and numeric_value=4) then
+    raise exception 'Initial completion incentive must be 4 EGP';
+  end if;
+
+  if not exists (
+    select 1 from pg_indexes where schemaname='public' and indexname='marsoul_one_live_assignment_per_job'
+  ) or not exists (
+    select 1 from pg_indexes where schemaname='public' and indexname='marsoul_one_live_offer_per_job_courier'
+  ) then
+    raise exception 'Missing concurrency guard indexes';
+  end if;
+end;
+$test$;
+
+rollback;
