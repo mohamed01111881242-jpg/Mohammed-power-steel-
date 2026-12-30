@@ -123,3 +123,15 @@ The feature branch currently contains 39 commercial-named migration files:
 Therefore, even if the isolated commercial workflow passes, its current migration loop is not a complete replay of the 39-file commercial source set. In particular, the seven support-desk migrations are absent from that loop. The workflow also uses a hand-selected baseline and does not establish a verified byte-for-byte production history. Treat its scope as a focused branch/license test slice, not full commercial-chain acceptance.
 
 The safe remediation is to build a separate candidate workflow that explicitly enumerates the approved commercial migration set in dependency order, includes all seven support migrations and the two intermediate commercial deltas where appropriate, and fails closed if any expected file is missing. It must run only against disposable local Supabase. Do not silently broaden the existing feature workflow or run this candidate against production.
+
+
+## Separate full-chain preflight candidate (2026-12-30)
+
+A separate review branch, `audit/maaref-commercial-full-chain-preflight-20261230`, now contains:
+
+- `scripts/ci/verify-commercial-migration-inventory.mjs`: read-only Node inventory gate with an explicit ordered list of all 39 commercial-named source files. It fails if any expected file is missing, any unexpected commercial-named file is present, or the list is not ordered.
+- `.github/workflows/maaref-commercial-full-chain-preflight.yml`: manual-only candidate workflow. It checks out the audit gate and the commercial feature source separately, validates the 39-file inventory, then applies the 39 candidates only to disposable local Supabase and runs the existing commercial structural/runtime suites.
+
+Independent GitHub directory enumeration confirmed exactly 39 matching source files on `feature/maaref-commercial-platform`. The workflow was added for review but **was not dispatched or executed** in this session because no workflow-dispatch action is available. Therefore there is no replay result yet, and no claim that the candidate SQL chain succeeds.
+
+This candidate does not establish historical production byte provenance, does not modify the existing feature workflow, does not touch PR #124, and cannot be treated as approval to promote these files. Its first run must be reviewed as a disposable compatibility test only. Any failure should be diagnosed on the isolated branch/source set, not repaired by changing production history.
