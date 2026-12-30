@@ -180,7 +180,7 @@ GRANT EXECUTE ON FUNCTION private.record_platform_ad_event(uuid, text, uuid)
 
 ## 13) حصر وظائف Edge الحالية في مشروع معارف
 
-أظهر فحص المشروع 12 وظيفة نشطة:
+أظهر فحص المشروع 11 وظيفة نشطة في نتيجة القائمة المتاحة:
 - `maaref-courier-push-subscription`
 - `maaref-notification-dispatcher`
 - `delivery-route-quote`
@@ -192,7 +192,7 @@ GRANT EXECUTE ON FUNCTION private.record_platform_ad_event(uuid, text, uuid)
 - `qafla-ai-governor`
 - `qafla-inbox-webhook`
 - `whatsapp-webhook`
-- `(بقية الأسماء الواردة في لوحة المشروع ضمن نفس الحصر أعلاه)`
+- لا توجد وظيفة إعلانات مستقلة ظاهرة في القائمة الحالية.
 
 اثنتان من الوظائف الظاهرة تستخدمان `verify_jwt=false`: `qafla-inbox-webhook` و`whatsapp-webhook`. هذا قد يكون صحيحًا للـ webhooks الخارجية إذا كان الكود يتحقق من توقيع المزود/سر webhook بنفسه؛ لا تغيّر إعداداتهما ضمن عمل الإعلانات، ولا تخلط نطاق Qafla مع معارف الإعلانات.
 
@@ -204,3 +204,14 @@ GRANT EXECUTE ON FUNCTION private.record_platform_ad_event(uuid, text, uuid)
 - إبطال الاستدعاء المباشر غير الموثوق بعد الترحيل.
 - إثبات أن عدادات المشاهدات والنقرات لا تقبل UUIDs مصطنعة بلا حدود.
 - اختبار أوقات UTC والتخزين المؤقت ووسائط الحملات وروابط CTA.
+
+
+## 15) تفاصيل ملكية وصلاحيات الدوال
+
+تم التحقق من خصائص الدالتين:
+- `public.record_platform_ad_event(uuid,text,uuid)`: المالك postgres، و`SECURITY INVOKER` (ليست SECURITY DEFINER).
+- `private.record_platform_ad_event(uuid,text,uuid)`: المالك postgres، و`SECURITY DEFINER`.
+- schema `private` يمنح USAGE إلى authenticated وservice_role، ولا يمنحه إلى anon.
+- رغم ذلك، صلاحيات EXECUTE على الدالة الخاصة كانت تشمل PUBLIC وanon وauthenticated وpostgres؛ وهذا يتيح للمستخدم المصادق استدعاء الدالة الخاصة مباشرة عبر مسار RPC إذا كان schema مكشوفًا في إعدادات API، أو عبر أي سطح اتصال يسمح بذلك. لا يكفي كون schema اسمها private كضمان أمني.
+
+التصحيح المستقبلي يجب أن يقيد EXECUTE على الدالتين صراحةً، ويمنح المسار الخادمي فقط، بعد جرد المستهلكين. لا تسحب صلاحيات authenticated قبل التأكد من عدم اعتماد واجهة حالية عليها.
