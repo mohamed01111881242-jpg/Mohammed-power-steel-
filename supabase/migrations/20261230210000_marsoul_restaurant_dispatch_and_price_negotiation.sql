@@ -979,9 +979,10 @@ begin
       and a.restaurant_price_decision_at is not null
       and a.restaurant_price_decision_by is not null
     order by a.restaurant_price_decision_at desc
-    limit 1
-    for update;
+    limit 1;
     if v_assignment is not null then
+      perform 1 from public.marsoul_delivery_assignments
+      where id=v_assignment for update;
       update public.marsoul_delivery_assignments
       set status='accepted',accepted_at=now(),responded_at=now(),updated_at=now()
       where id=v_assignment;
