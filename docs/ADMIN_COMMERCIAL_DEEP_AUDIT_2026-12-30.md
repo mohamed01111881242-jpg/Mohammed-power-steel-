@@ -59,7 +59,7 @@ Existing Vercel deployment `dpl_CP1YSRSTTgDY31PM9KSQjibnZA7t` is READY and has n
 - No write RPCs have been invoked.
 - No end-to-end commercial lifecycle test (product → plan → direct company/reseller → license → invoice/settlement).
 - No remediation of advisor warnings.
-- Preview UI is read-only and does not yet render nested license detail or expose safe write actions.
+- The commercial owner workspace is wired to product/plan/reseller/grant/finance RPCs. The current release candidate also adds direct-company and reseller-company registry panels backed by `commercial_owner_admin_directory()`, including nested license state, plan, purchased-price snapshot, collection mode, and term dates. This remains WIRED-UNVERIFIED until an authorized owner JWT completes real end-to-end tests; do not label it LIVE-VERIFIED.
 
 ## Broader SECURITY DEFINER review (public schema)
 
