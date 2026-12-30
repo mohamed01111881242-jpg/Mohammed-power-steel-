@@ -267,6 +267,9 @@ begin
   if v_job.status not in ('ready','dispatching') or v_job.restaurant_approved_fee_egp is null then
     raise exception 'يجب اعتماد سعر التوصيل قبل الإرسال للمندوبين';
   end if;
+  update public.marsoul_delivery_assignments set status='expired',responded_at=now(),updated_at=now()
+  where job_id=p_job_id and status='offered' and expires_at<=now();
+
   if exists(select 1 from public.marsoul_delivery_assignments where job_id=p_job_id
     and status in ('accepted','heading_to_pickup','picked_up','heading_to_customer')) then
     return jsonb_build_object('status','already_assigned','job_id',p_job_id);
@@ -494,3 +497,22 @@ grant execute on function public.marsoul_admin_save_zone_tariff(integer,text,tex
 grant execute on function public.marsoul_restaurant_list_zone_tariffs(uuid,text,text,text) to authenticated;
 revoke all on function public.marsoul_admin_save_zone_tariff(integer,text,text,text,text,numeric) from public,anon;
 revoke all on function public.marsoul_restaurant_list_zone_tariffs(uuid,text,text,text) from public,anon;
+
+
+create or replace function public.marsoul_expire_other_offers_after_accept()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+begin
+  if new.status='accepted' and old.status is distinct from 'accepted' then
+    update public.marsoul_delivery_assignments
+      set status='expired',responded_at=now(),updated_at=now()
+    where job_id=new.job_id and id<>new.id and status in ('offered','price_change_requested');
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists marsoul_expire_other_offers_after_accept on public.marsoul_delivery_assignments;
+create trigger marsoul_expire_other_offers_after_accept
+after update of status on public.marsoul_delivery_assignments
+for each row execute function public.marsoul_expire_other_offers_after_accept();
+revoke all on function public.marsoul_expire_other_offers_after_accept() from public,anon,authenticated;
