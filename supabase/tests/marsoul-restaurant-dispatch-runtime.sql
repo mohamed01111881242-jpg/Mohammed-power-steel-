@@ -4,10 +4,14 @@ begin;
 do $test$
 declare
   v_restaurant_user uuid:=gen_random_uuid();
+  v_customer uuid:=gen_random_uuid();
   v_courier uuid:=gen_random_uuid();
   v_outsider uuid:=gen_random_uuid();
   v_org uuid:=gen_random_uuid();
   v_tariff uuid:=gen_random_uuid();
+  v_food_request uuid:=gen_random_uuid();
+  v_food_job uuid;
+  v_delivery_request uuid:=gen_random_uuid();
   v_job uuid;
   v_assignment uuid;
   v_result jsonb;
@@ -25,6 +29,9 @@ begin
     (v_restaurant_user,'authenticated','authenticated','marsoul-dispatch-restaurant-'||v_restaurant_user||'@example.test',
      extensions.crypt('test-password',extensions.gen_salt('bf')),now(),
      '{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"Dispatch Restaurant"}'::jsonb,now(),now()),
+    (v_customer,'authenticated','authenticated','marsoul-dispatch-customer-'||v_customer||'@example.test',
+     extensions.crypt('test-password',extensions.gen_salt('bf')),now(),
+     '{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"Dispatch Customer"}'::jsonb,now(),now()),
     (v_courier,'authenticated','authenticated','marsoul-dispatch-courier-'||v_courier||'@example.test',
      extensions.crypt('test-password',extensions.gen_salt('bf')),now(),
      '{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"Dispatch Courier"}'::jsonb,now(),now()),
@@ -132,6 +139,55 @@ begin
     v_blocked:=true;
   end;
   if not v_blocked then raise exception 'Unrelated user could list restaurant dispatches'; end if;
+
+  -- A food order requires the customer's explicit approval of the restaurant-selected zone tariff.
+  perform set_config('request.jwt.claim.sub',v_restaurant_user::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_restaurant_user,'role','authenticated')::text,true);
+  insert into public.service_requests(id,organization_id,created_by,request_type,title,details,city,status,targeted_provider_organization_id)
+  values(v_food_request,v_org,v_customer,'food_order','طلب طعام للاختبار','اختبار موافقة أجرة توصيل المطعم','العبور','open',v_org);
+  insert into public.restaurant_order_items(
+    request_id,restaurant_organization_id,item_name,variant_name,quantity,unit_price_egp,extras_total_egp,line_total_egp,addons
+  ) values(v_food_request,v_org,'وجبة اختبار','أساسي',1,100,0,100,'[]'::jsonb);
+  insert into public.delivery_handoff_details(
+    request_id,contact_name,contact_phone,dropoff_address,dropoff_latitude,dropoff_longitude,dropoff_city,updated_at
+  ) values(v_food_request,'عميل الاختبار','01000000004','عنوان العميل الاختباري',30.151,31.471,'العبور',now());
+
+  v_result:=public.marsoul_restaurant_create_job(
+    v_org,'food_order',v_food_request,'توصيل طلب طعام للاختبار',
+    'العبور','الحي الأول','عنوان المطعم الاختباري',30.149,31.469,
+    'العبور','الحي الثاني','سيتم استخدام عنوان العميل المحفوظ',null,null,
+    null,null,v_tariff,now()
+  );
+  v_food_job:=(v_result->>'job_id')::uuid;
+  if v_result->>'status'<>'awaiting_customer_approval'
+     or (select customer_approved_fee_egp from public.marsoul_jobs where id=v_food_job) is not null then
+    raise exception 'Food-order dispatch bypassed the initial customer fee approval';
+  end if;
+  v_blocked:=false;
+  begin
+    perform public.marsoul_restaurant_dispatch_job(v_food_job);
+  exception when others then
+    v_blocked:=true;
+  end;
+  if not v_blocked then raise exception 'Restaurant dispatched a food order before customer fee approval'; end if;
+
+  perform set_config('request.jwt.claim.sub',v_customer::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_customer,'role','authenticated')::text,true);
+  select courier_price_reason,courier_proposed_fee_egp into v_customer_reason,v_customer_fee
+  from public.marsoul_customer_list_pending_fees() where job_id=v_food_job;
+  if not found then raise exception 'Food customer cannot see the restaurant delivery quote'; end if;
+  v_result:=public.marsoul_customer_approve_fee(v_food_job,20);
+  if v_result->>'status'<>'ready' then raise exception 'Customer approval did not unlock food dispatch: %',v_result; end if;
+
+  perform set_config('request.jwt.claim.sub',v_restaurant_user::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_restaurant_user,'role','authenticated')::text,true);
+  v_result:=public.marsoul_restaurant_dispatch_job(v_food_job);
+  if v_result->>'status'<>'offers_sent' then raise exception 'Approved food order did not dispatch: %',v_result; end if;
+  perform public.marsoul_restaurant_dispatch_job(v_food_job);
+  select count(*) into v_rows from public.marsoul_delivery_assignments
+  where job_id=v_food_job and courier_user_id=v_courier and status='offered';
+  if v_rows<>1 then raise exception 'Repeated restaurant dispatch created duplicate courier offers'; end if;
+
 end;
 $test$;
 rollback;
