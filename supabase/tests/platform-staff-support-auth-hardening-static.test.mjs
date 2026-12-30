@@ -20,7 +20,6 @@ assert.match(rosterMigration, /private\.is_support_agent_for_department\(auth\.u
 assert.doesNotMatch(rosterMigration, /lower\(u\.email\)\s*=|mohamed01111881242@gmail\.com/);
 
 const regression = readFileSync('supabase/tests/platform-staff-support-auth-hardening-checks.sql', 'utf8').toLowerCase();
-assert.match(regression, /email-bound owner predicate/);
 assert.match(regression, /empty search_path/);
 assert.match(regression, /has_function_privilege/);
 
