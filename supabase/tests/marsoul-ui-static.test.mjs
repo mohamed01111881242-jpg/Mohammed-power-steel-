@@ -42,6 +42,10 @@ assert.ok(restaurant.includes('اطلب مندوب دلوقتي'), 'Accepted res
 assert.ok(!restaurant.includes('createRestaurantCourierTask(id,null)'), 'Restaurant must not silently dispatch to the legacy direct-courier lane when marking food ready');
 assert.ok(courier.includes('marsoul_courier_propose_price') && courier.includes('طلب سعر أعلى'), 'Courier must be able to request a higher price before heading to pickup');
 assert.ok(admin.includes('marsoul_admin_save_zone_tariff') && admin.includes('saveZoneTariff'), 'Platform admin must configure area-based tariffs');
+assert.ok(restaurant.includes('awaiting_customer_approval') && restaurant.includes('موافقة العميل النهائية'), 'Restaurant must not release a courier before customer approval of a price increase');
+assert.ok(restaurant.includes('marsoul-approval.html'), 'Restaurant must direct the customer to the final fee approval screen');
+assert.ok(courier.includes('pickup_eta_minutes') && courier.includes('ready_at'), 'Courier offer must include pickup GPS ETA and restaurant ready time');
+
 
 
 console.log('Marsoul UI static contract passed.');
