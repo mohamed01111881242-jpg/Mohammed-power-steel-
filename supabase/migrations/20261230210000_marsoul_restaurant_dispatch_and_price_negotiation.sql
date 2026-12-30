@@ -271,6 +271,8 @@ begin
   end if;
   update public.marsoul_delivery_assignments set status='expired',responded_at=now(),updated_at=now()
   where job_id=p_job_id and status='offered' and expires_at<=now();
+  select count(*) into v_count from public.marsoul_delivery_assignments
+    where job_id=p_job_id and status in ('offered','price_change_requested');
 
   if exists(select 1 from public.marsoul_delivery_assignments where job_id=p_job_id
     and status in ('accepted','heading_to_pickup','picked_up','heading_to_customer')) then
