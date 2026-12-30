@@ -9,7 +9,8 @@ declare
     'marsoul_courier_profiles','marsoul_courier_presence','marsoul_pricing_rules',
     'marsoul_settings','marsoul_jobs','marsoul_delivery_assignments',
     'marsoul_delivery_events','marsoul_courier_wallet_ledger',
-    'marsoul_platform_wallet_ledger','marsoul_courier_payout_requests','marsoul_courier_documents'
+    'marsoul_platform_wallet_ledger','marsoul_courier_payout_requests','marsoul_courier_documents',
+    'marsoul_partner_assists'
   ];
   v_functions text[] := array[
     'public.marsoul_submit_courier_application(text,text,text,text[],jsonb)',
@@ -41,7 +42,16 @@ declare
     'public.marsoul_courier_submit_delivery_proof(uuid,text,numeric,numeric)',
     'public.marsoul_courier_pay_restaurant(uuid)',
     'public.marsoul_restaurant_list_pending_cod_remittances()',
-    'public.marsoul_restaurant_confirm_cod_remittance(uuid)'
+    'public.marsoul_restaurant_confirm_cod_remittance(uuid)',
+    'public.marsoul_admin_create_partner_assist(uuid,uuid,numeric)',
+    'public.marsoul_customer_list_partner_assists()',
+    'public.marsoul_customer_review_partner_assist(uuid,text)',
+    'public.marsoul_partner_list_assists()',
+    'public.marsoul_partner_respond_to_assist(uuid,boolean)',
+    'public.marsoul_admin_confirm_partner_assist_payment(uuid,text)',
+    'public.marsoul_partner_get_assist_details(uuid)',
+    'public.marsoul_partner_complete_assist(uuid)',
+    'public.marsoul_admin_list_partner_assists()'
   ];
 begin
   foreach v_name in array v_expected loop
@@ -318,6 +328,45 @@ begin
     'public.marsoul_admin_review_courier_documents(uuid,text,text)'::regprocedure
   )))=0 then
     raise exception 'Document review RPCs must enforce platform-admin authorization';
+  end if;
+
+  -- Partner assistance is an independent helper workflow and never replaces the primary assignment.
+  if position('primary_assignment_id' in lower(pg_get_functiondef(
+    'public.marsoul_admin_create_partner_assist(uuid,uuid,numeric)'::regprocedure
+  )))=0 or position('status in (''accepted'',''heading_to_pickup'',''picked_up'',''heading_to_customer'')'
+    in lower(pg_get_functiondef('public.marsoul_admin_create_partner_assist(uuid,uuid,numeric)'::regprocedure)))=0 then
+    raise exception 'Partner assistance must be attached to an existing accepted primary courier assignment';
+  end if;
+  if position('customer_user_id=v_user' in lower(pg_get_functiondef(
+    'public.marsoul_customer_review_partner_assist(uuid,text)'::regprocedure
+  )))=0 then
+    raise exception 'Only the owning customer may approve or reject partner compensation';
+  end if;
+  if position('payment_required' in lower(pg_get_functiondef(
+    'public.marsoul_partner_respond_to_assist(uuid,boolean)'::regprocedure
+  )))=0 or position('addresses_hidden' in lower(pg_get_functiondef(
+    'public.marsoul_partner_respond_to_assist(uuid,boolean)'::regprocedure
+  )))=0 then
+    raise exception 'Partner acceptance must require a payment verification step before address release';
+  end if;
+  if position('payment_verified_at' in lower(pg_get_functiondef(
+    'public.marsoul_admin_confirm_partner_assist_payment(uuid,text)'::regprocedure
+  )))=0 or position('private.is_platform_admin' in lower(pg_get_functiondef(
+    'public.marsoul_admin_confirm_partner_assist_payment(uuid,text)'::regprocedure
+  )))=0 then
+    raise exception 'Partner payment release must require platform-admin verification';
+  end if;
+  if position('status=''active''' in lower(pg_get_functiondef(
+    'public.marsoul_partner_get_assist_details(uuid)'::regprocedure
+  )))=0 or position('payment_status<>''paid''' in lower(pg_get_functiondef(
+    'public.marsoul_partner_get_assist_details(uuid)'::regprocedure
+  )))=0 then
+    raise exception 'Partner addresses must remain hidden until verified payment';
+  end if;
+  if position('primary_assignment_unchanged' in lower(pg_get_functiondef(
+    'public.marsoul_partner_complete_assist(uuid)'::regprocedure
+  )))=0 then
+    raise exception 'Partner completion must not change the primary courier assignment';
   end if;
 
 end;
