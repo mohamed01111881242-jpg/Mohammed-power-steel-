@@ -124,6 +124,36 @@ begin
   if position('p_next_status=''delivered''' in pg_get_functiondef('public.marsoul_update_job_status(uuid,text)'::regprocedure))=0 then
     raise exception 'Courier status RPC must block unverified direct delivery completion';
   end if;
+
+  -- Inspect the critical proof/collection guards in the deployed function definitions.
+  -- These checks complement the migration replay; they do not replace runtime integration tests.
+  if position('customer_user_id = v_user' in lower(pg_get_functiondef(
+    'public.marsoul_customer_issue_delivery_code(uuid)'::regprocedure
+  )))=0 then
+    raise exception 'Customer delivery code must be restricted to the owning customer';
+  end if;
+
+  if position('interval ''10 minutes''' in lower(pg_get_functiondef(
+    'public.marsoul_courier_submit_delivery_proof(uuid,text,numeric)'::regprocedure
+  )))=0 or position('delivery_proof_attempts >= 5' in lower(pg_get_functiondef(
+    'public.marsoul_courier_submit_delivery_proof(uuid,text,numeric)'::regprocedure
+  )))=0 then
+    raise exception 'Delivery proof expiry or attempt limit is missing';
+  end if;
+
+  if position('p_collected_delivery_fee_egp > v_j.delivery_fee_egp' in lower(pg_get_functiondef(
+    'public.marsoul_courier_submit_delivery_proof(uuid,text,numeric)'::regprocedure
+  )))=0 then
+    raise exception 'Cash delivery-fee collection must not exceed the approved delivery fee';
+  end if;
+
+  if position('marsoul:job:' in lower(pg_get_functiondef(
+    'public.marsoul_courier_submit_delivery_proof(uuid,text,numeric)'::regprocedure
+  )))=0 or position('on conflict(idempotency_key) do nothing' in lower(pg_get_functiondef(
+    'public.marsoul_courier_submit_delivery_proof(uuid,text,numeric)'::regprocedure
+  )))=0 then
+    raise exception 'Delivery proof financial postings must remain idempotent';
+  end if;
 end;
 $test$;
 
