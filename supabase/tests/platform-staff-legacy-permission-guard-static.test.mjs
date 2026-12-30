@@ -65,4 +65,26 @@ for (const functionName of [
     `legacy delegated permissions must not authorize ${functionName}`);
 }
 
-console.log('Delegated staff, append-only audit, owner-only user directory, and courier shift admin safeguards OK.');
+
+const ownerGuardCases = [
+  ['supabase/migrations/20261203010000_admin_organization_moderation_and_audit.sql', 'admin_set_organization_moderation'],
+  ['supabase/migrations/20261201270000_delivery_finance_ledger_review.sql', 'review_platform_delivery_fee'],
+  ['supabase/migrations/20261201270000_delivery_finance_ledger_review.sql', 'list_pending_platform_delivery_fees'],
+  ['supabase/migrations/20261206002125_admin_courier_automatic_performance_scoring.sql', 'admin_get_courier_performance_score'],
+  ['supabase/migrations/20261206002207_admin_courier_live_operations_map.sql', 'admin_list_courier_live_map_points'],
+  ['supabase/migrations/20261206002303_admin_courier_repeated_delay_and_rejection_alerts.sql', 'admin_list_courier_reliability_alerts'],
+  ['supabase/migrations/20261204114500_admin_courier_control_center_tracking.sql', 'admin_get_courier_control_detail'],
+];
+for (const [sourcePath, functionName] of ownerGuardCases) {
+  const source = readFileSync(sourcePath, 'utf8');
+  const start = source.toLowerCase().indexOf(`create or replace function public.${functionName}`);
+  assert.notEqual(start, -1, `expected owner-guarded RPC ${functionName} must exist`);
+  const nextFunction = source.toLowerCase().indexOf('create or replace function ', start + 1);
+  const body = source.slice(start, nextFunction === -1 ? source.length : nextFunction);
+  assert.ok(body.includes('private.is_platform_admin()'),
+    `${functionName} must remain restricted to platform owner membership`);
+  assert.ok(!body.includes('admin_check_platform_permission'),
+    `${functionName} must not become accessible through legacy staff permission keys`);
+}
+
+console.log('Delegated staff, audit, user directory, courier shift, finance, organization, and courier admin guards OK.');
