@@ -27,7 +27,7 @@ assert.match(onboarding, /is_listed, is_verified/i);
 assert.match(admin, /data-page="appRequests"/);
 assert.match(admin, /admin_review_company_app_provisioning_request/);
 assert.match(admin, /loadCompanyAppRequests/);
-assert.match(admin, /const buttons=\\$\\$\\('\[data-app-request-id=/, 'review action disables every matching button');
+assert.ok(admin.includes("const buttons=$('[data-app-request-id=\"'+id+'\"]');"), 'review action disables every matching button');
 assert.match(customer, /id="companyAppRequestForm"/);
 assert.match(customer, /submit_company_app_provisioning_request/);
 assert.match(customer, /loadCustomerCompanyAppRequests/);
