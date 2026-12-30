@@ -153,7 +153,7 @@ begin
     join public.organizations o on o.id = m.organization_id
     where m.user_id = new.user_id
       and m.organization_id = new.organization_id
-      and m.member_role in ('owner','staff')
+      and m.member_role = 'staff'
     limit 1;
 
     if v_account_type = 'delivery_company' and v_approval is distinct from 'approved' then
@@ -171,7 +171,7 @@ begin
   join public.organizations o on o.id = m.organization_id
   where m.user_id = new.courier_user_id
     and o.account_type = 'delivery_company'
-    and m.member_role in ('owner','staff')
+    and m.member_role = 'staff'
   order by case m.courier_platform_approval_status when 'approved' then 0 else 1 end
   limit 1;
 
@@ -285,7 +285,7 @@ begin
   join auth.users u on u.id = m.user_id
   left join public.profiles p on p.id = m.user_id
   where o.account_type = 'delivery_company'
-    and m.member_role in ('owner','staff')
+    and m.member_role = 'staff'
   order by case m.courier_platform_approval_status when 'pending' then 0 when 'approved' then 1 else 2 end,
     m.created_at desc;
 end;
@@ -320,7 +320,7 @@ begin
     and m.user_id = p_user_id
     and m.organization_id = o.id
     and o.account_type = 'delivery_company'
-    and m.member_role in ('owner','staff');
+    and m.member_role = 'staff';
 
   if not found then
     raise exception 'Company courier membership not found' using errcode = 'P0002';
