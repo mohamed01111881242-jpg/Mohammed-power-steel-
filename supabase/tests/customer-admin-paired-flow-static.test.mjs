@@ -116,6 +116,9 @@ assert.match(admin, /rpc\('support_list_queue'/,
  // Only delegated support permissions are currently active for platform staff.
 assert.match(staffPermissionsMigration, /'support\.read','support\.manage'/,
   'staff permission constraint and RPC allowlist must include support permissions');
+assert.match(staffPermissionsMigration,
+  /v_allowed constant text\\[\\] := array\\[\\s*'support\\.read','support\\.manage'\\s*\\]::text\\[\\]/,
+  'the staff assignment RPC must reject every permission not enforced by support endpoints');
 assert.match(staffPermissionsMigration, /private\.is_platform_admin\(\)/,
   'only the immutable platform owner may grant staff permissions');
 assert.match(supportMigration, /admin_check_platform_permission\('support\.read'\)/,
@@ -132,6 +135,11 @@ assert.match(admin, /يتطلب تطبيق ترحيل صلاحيات الدعم/
   'staff editor must explain why support permissions are disabled');
 assert.match(admin, /const platformStaffPresets=\{\};/,
   'no staff preset should be actionable before the database migration');
+
+assert.match(admin, /id="savePlatformStaff" disabled/,
+  'staff permission saving must remain disabled until server enforcement is ready');
+assert.match(admin, /if\\(!enabledInputs\\.length\\)/,
+  'staff permission saving must reject an empty or fully disabled permission set');
 
 // Customer and admin must request the same notification bundle revision.
 const notificationVersion = 'maaref-notifications.js?v=20261230-sla-audio-unlock-1';
