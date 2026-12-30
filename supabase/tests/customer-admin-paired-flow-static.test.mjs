@@ -65,6 +65,16 @@ assert.doesNotMatch(admin.match(/from\('service_request_timeline'\)[\s\S]{0,220}
 // Both customer and provider decisions must use the same server-side decision RPC.
 assert.match(customer, /rpc\('respond_to_offer',\s*\{p_offer_id:offerId,p_decision:decision\}\)/,
   'customer offer decisions must use respond_to_offer RPC');
+assert.match(customer, /button\.disabled=true;button\.textContent='جارٍ التنفيذ\.\.\.'/,
+  'customer offer decisions must lock the action while the RPC is pending');
+assert.match(customer, /try\{const result=await db\.rpc\('respond_to_offer'[\s\S]*?catch\(error\)\{rpcError=error;\}/,
+  'customer offer decisions must recover from rejected network promises');
+assert.match(customer, /try\{const result=await db\.rpc\('customer_cancel_service_request'[\s\S]*?catch\(error\)\{rpcError=error;\}/,
+  'customer cancellation must recover from rejected network promises');
+assert.match(customer, /try\{const result=await db\.rpc\('customer_update_service_request'[\s\S]*?catch\(error\)\{rpcError=error;\}/,
+  'customer request edits must recover from rejected network promises');
+assert.match(customer, /Promise\.allSettled\(\[loadCustomerRequests\(\),loadCustomerReport\(\),loadCustomerOffers\(\)\]\)/,
+  'customer action refresh failures must not be reported as failed server mutations');
 assert.match(admin, /rpc\('respond_to_offer',\s*\{p_offer_id:offerId,p_decision:decision\}\)/,
   'provider offer decisions must use the same respond_to_offer RPC');
 
