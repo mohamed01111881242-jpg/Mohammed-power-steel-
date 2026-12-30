@@ -788,9 +788,14 @@ begin
   if v_job.delivery_proof_issued_at is not null and v_job.delivery_proof_issued_at > now()-interval '60 seconds' then
     raise exception 'انتظر دقيقة قبل إصدار رمز جديد';
   end if;
-  v_code:=lpad(floor(random()*1000000)::integer::text,6,'0');
+  v_code:=lpad((
+    (get_byte(extensions.gen_random_bytes(4),0)::bigint*16777216)
+    +(get_byte(extensions.gen_random_bytes(4),1)::bigint*65536)
+    +(get_byte(extensions.gen_random_bytes(4),2)::bigint*256)
+    +get_byte(extensions.gen_random_bytes(4),3)::bigint
+  )%1000000,6,'0');
   update public.marsoul_jobs
-    set delivery_proof_code_hash=md5(id::text||':'||v_code||':'||v_user::text),
+    set delivery_proof_code_hash=extensions.crypt(v_code,extensions.gen_salt('bf',10)),
         delivery_proof_issued_at=now(),delivery_proof_attempts=0,updated_at=now()
   where id=p_job_id;
   insert into public.marsoul_delivery_events(job_id,actor_user_id,event_type)
