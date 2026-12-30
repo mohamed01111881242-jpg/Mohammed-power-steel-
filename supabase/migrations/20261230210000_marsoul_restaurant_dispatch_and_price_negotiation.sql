@@ -941,6 +941,7 @@ declare
   v_job public.marsoul_jobs%rowtype;
   v_user uuid:=(select auth.uid());
   v_dispatch jsonb;
+  v_assignment uuid;
 begin
   if v_user is null then
     raise exception 'Authentication required' using errcode='42501';
@@ -968,13 +969,41 @@ begin
     jsonb_build_object('approved_fee_egp',p_approved_fee_egp));
 
   if v_job.restaurant_organization_id is not null then
+    -- If this approval completes a courier price negotiation, release that exact
+    -- courier instead of skipping their pending price-change assignment during redispatch.
+    select a.id into v_assignment
+    from public.marsoul_delivery_assignments a
+    where a.job_id=p_job_id
+      and a.status='price_change_requested'
+      and a.courier_proposed_fee_egp=p_approved_fee_egp
+      and a.restaurant_price_decision_at is not null
+      and a.restaurant_price_decision_by is not null
+    order by a.restaurant_price_decision_at desc
+    limit 1
+    for update;
+    if v_assignment is not null then
+      update public.marsoul_delivery_assignments
+      set status='accepted',accepted_at=now(),responded_at=now(),updated_at=now()
+      where id=v_assignment;
+      update public.marsoul_delivery_assignments
+      set status='expired',responded_at=now(),updated_at=now()
+      where job_id=p_job_id and id<>v_assignment
+        and status in ('offered','price_change_requested');
+      update public.marsoul_jobs set status='assigned',updated_at=now()
+      where id=p_job_id;
+      insert into public.marsoul_delivery_events(job_id,assignment_id,actor_user_id,event_type,details)
+      values(p_job_id,v_assignment,v_user,'customer_approved_courier_price',
+        jsonb_build_object('approved_fee_egp',p_approved_fee_egp));
+      return jsonb_build_object('status','assigned','fee_egp',p_approved_fee_egp,
+        'assignment_id',v_assignment,'customer_approval_required',false);
+    end if;
     v_dispatch:=public.marsoul_restaurant_dispatch_job(p_job_id);
   else
     v_dispatch:=public.marsoul_auto_dispatch_approved_job(p_job_id);
   end if;
   return v_dispatch;
 end;
-$$;
+$;
 
 
 -- Expose the pending courier price proposal to the customer approval screen.
