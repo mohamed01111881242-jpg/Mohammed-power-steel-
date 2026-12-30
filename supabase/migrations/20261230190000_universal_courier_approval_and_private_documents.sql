@@ -170,8 +170,9 @@ begin
   from public.memberships m
   join public.organizations o on o.id = m.organization_id
   where m.user_id = new.courier_user_id
-    and m.organization_id = new.provider_organization_id
+    and o.account_type = 'delivery_company'
     and m.member_role in ('owner','staff')
+  order by case m.courier_platform_approval_status when 'approved' then 0 else 1 end
   limit 1;
 
   if v_account_type = 'delivery_company'
