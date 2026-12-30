@@ -74,7 +74,7 @@ begin
     dropoff_address,dropoff_latitude,dropoff_longitude,road_distance_meters,road_duration_seconds,dropoff_city
   ) values (
     v_delivery_request,v_customer,'in_city','مطعم الاختبار',30.15,31.47,
-    'عنوان العميل للاختبار',30.16,31.48,1800,420,'العبور'
+    'عنوان العميل للاختبار',30.16,31.48,1800,420,'العبور')
     on conflict(delivery_request_id) do update set
     created_by=excluded.created_by,trip_type=excluded.trip_type,
     pickup_address=excluded.pickup_address,pickup_latitude=excluded.pickup_latitude,pickup_longitude=excluded.pickup_longitude,
