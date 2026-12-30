@@ -7,6 +7,9 @@ on:
     paths:
       - "supabase/migrations/20261230235940_harden_platform_staff_authorization.sql"
       - "supabase/migrations/20261230235930_scope_support_roster_and_case_context.sql"
+      - "supabase/migrations/20261230160000_enforce_support_department_scope.sql"
+      - "supabase/migrations/20261230140000_enable_delegated_support_staff_permissions.sql"
+      - "supabase/tests/support-department-scope-regression-static.test.mjs"
       - "supabase/tests/platform-staff-support-auth-hardening-checks.sql"
       - "supabase/tests/platform-staff-support-auth-hardening-static.test.mjs"
       - "admin.html"
@@ -34,7 +37,9 @@ jobs:
         with:
           node-version: 20
       - name: Check migration and regression contract
-        run: node supabase/tests/platform-staff-support-auth-hardening-static.test.mjs
+        run: |
+          node supabase/tests/platform-staff-support-auth-hardening-static.test.mjs
+          node supabase/tests/support-department-scope-regression-static.test.mjs
 
   disposable-postgres-runtime:
     runs-on: ubuntu-latest
