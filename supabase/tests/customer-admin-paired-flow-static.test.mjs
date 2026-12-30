@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const customer = readFileSync('customer.html', 'utf8');
+const deliveryHandoffMigration = readFileSync(
+  'supabase/migrations/20261201200000_secure_delivery_handoff_details.sql', 'utf8');
+const foodHandoffMigration = readFileSync(
+  'supabase/migrations/20261216170000_save_restaurant_food_order_handoff.sql', 'utf8');
 const admin = readFileSync('admin.html', 'utf8');
 const tempCourier = readFileSync('maaref-temp-courier.js', 'utf8');
 const supportWidget = readFileSync('maaref-support.js', 'utf8');
@@ -183,5 +187,33 @@ assert.match(customer, /لا تعِد نشر الطلب[\s\S]{0,100}created\.id/
   'post-create food order failures must warn against duplicate request creation');
 assert.match(customer, /لا تنشره مرة أخرى[\s\S]{0,100}created\.id/,
   'post-create delivery failures must preserve the original request ID and prevent blind resubmission');
+
+// Private handoff storage is inaccessible through direct table grants and anonymous RPC calls.
+assert.match(deliveryHandoffMigration, /alter table public\.delivery_handoff_details enable row level security/i,
+  'private delivery handoff storage must enforce RLS');
+assert.match(deliveryHandoffMigration, /revoke all on public\.delivery_handoff_details from public, anon, authenticated/i,
+  'private delivery handoff rows must not be directly readable or writable');
+assert.match(deliveryHandoffMigration, /private\.is_org_member\(v_org_id\)/,
+  'saving delivery handoff data must require customer organization membership');
+assert.match(deliveryHandoffMigration, /p_dropoff_latitude not between -90 and 90[\s\S]*?p_dropoff_longitude not between -180 and 180/,
+  'delivery handoff coordinates must be range-validated on the server');
+assert.match(deliveryHandoffMigration, /o\.status = 'accepted'[\s\S]*?private\.is_org_member\(o\.provider_organization_id\)/,
+  'only a delivery provider with an accepted offer may read private handoff details');
+assert.match(deliveryHandoffMigration, /revoke all on function public\.save_delivery_handoff\([\s\S]*?\) from public, anon/i,
+  'anonymous callers must not invoke the delivery handoff write RPC');
+assert.match(deliveryHandoffMigration, /grant execute on function public\.get_delivery_handoff\(uuid\) to authenticated/i,
+  'private handoff read RPC must be limited to authenticated callers');
+
+// Restaurant handoff writes are tied to the exact selected restaurant and authenticated customer.
+assert.match(foodHandoffMigration, /r\.targeted_provider_organization_id = p_restaurant_organization_id/,
+  'food handoff writes must target the restaurant selected for the request');
+assert.match(foodHandoffMigration, /v_request\.created_by is distinct from \(select auth\.uid\(\)\)[\s\S]*?private\.is_org_member\(v_request\.organization_id\)/,
+  'food handoff writes must verify the authenticated customer or their organization membership');
+assert.match(foodHandoffMigration, /o\.account_type = 'restaurant'/,
+  'food handoff writes must reject non-restaurant organizations');
+assert.match(foodHandoffMigration, /p_dropoff_latitude not between -90 and 90[\s\S]*?p_dropoff_longitude not between -180 and 180/,
+  'food handoff coordinates must be range-validated on the server');
+assert.match(foodHandoffMigration, /revoke all on function public\.save_food_order_handoff\([\s\S]*?\) from public, anon/i,
+  'anonymous callers must not invoke the food handoff write RPC');
 
 console.log('Customer/admin paired workflow static contract checks passed.');
