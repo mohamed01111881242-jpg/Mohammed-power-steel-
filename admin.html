@@ -955,7 +955,6 @@ async function reviewCompanyAppRequest(id,next){
  const buttons=$('[data-app-request-id="'+id+'"]');buttons.forEach(b=>b.disabled=true);
  const {data,error}=await cloud.rpc('admin_review_company_app_provisioning_request',{p_request_id:id,p_new_status:next,p_response_note:note});
  if(error){alert('تعذر تحديث الطلب: '+error.message);buttons.forEach(b=>b.disabled=false);return;}
- if(status){} 
  await loadCompanyAppRequests();
  const msg=$('#companyAppRequestAdminStatus');if(msg)msg.textContent='تم تحديث الحالة إلى: '+(companyAppRequestStatusLabels[next]||next);
 }
