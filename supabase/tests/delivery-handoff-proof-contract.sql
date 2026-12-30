@@ -71,7 +71,7 @@ begin
     if position('o.status = ''accepted''' in v_complete_src) = 0 then
       raise exception 'completion RPC must require an accepted offer';
     end if;
-    if position("private.has_org_role" in v_complete_src) = 0 then
+    if position('private.has_org_role' in v_complete_src) = 0 then
       raise exception 'completion RPC must enforce customer organization role';
     end if;
     if not has_function_privilege('authenticated',v_complete,'EXECUTE')
