@@ -173,7 +173,7 @@ async function loadQuality(){
  $('qualityPanel').style.display='block';
  const {data,error}=await db.rpc('support_get_quality_metrics',{p_since:new Date(Date.now()-30*86400000).toISOString()});
  if(error){$('qualityMetrics').textContent=error.message;return;}
- $('qualityMetrics').innerHTML=(data||[]).map(x=>'<article class="case"><strong>'+esc(names[x.sector]||x.sector)+'</strong><div class="muted">التذاكر: '+x.case_count+' · المحلولة: '+x.resolved_count+' · متوسط أول رد: '+(x.avg_first_response_minutes??'—')+' دقيقة · متوسط الحل: '+(x.avg_resolution_minutes??'—')+' دقيقة · التحويلات: '+x.transfer_count+'</div></article>').join('')||'<div class="empty">لا توجد بيانات خلال الفترة.</div>';
+ $('qualityMetrics').innerHTML=(data||[]).map(x=>'<article class="case"><strong>'+esc(names[x.sector]||x.sector)+'</strong><div class="muted">التذاكر: '+x.case_count+' · المحلولة: '+x.resolved_count+' · متوسط أول رد: '+(x.avg_first_response_minutes??'—')+' دقيقة · متوسط الحل الكلي: '+(x.avg_resolution_minutes??'—')+' دقيقة · متوسط وقت الانتظار: '+(x.total_wait_minutes??'—')+' دقيقة · متوسط وقت الحل الفعلي: '+(x.avg_active_resolution_minutes??'—')+' دقيقة · المتأخرة حاليًا: '+x.overdue_open_count+' · التحويلات: '+x.transfer_count+'</div></article>').join('')||'<div class="empty">لا توجد بيانات خلال الفترة.</div>';
 }
 $('refreshQuality')?.addEventListener('click',loadQuality);
 $('transfer').addEventListener('click',async()=>{
