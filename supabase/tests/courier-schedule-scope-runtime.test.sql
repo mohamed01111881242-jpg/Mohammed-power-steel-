@@ -76,6 +76,8 @@ insert into public.courier_shift_requests(
 ) values
  ('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000003',
   'extra_shift','approved',now()-interval '1 hour',now()+interval '1 hour','organization'),
+ ('20000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000005',
+  'extra_shift','approved',now()-interval '1 hour',now()+interval '1 hour','organization'),
  (null,'00000000-0000-0000-0000-000000000006',
   'extra_shift','approved',now()-interval '1 hour',now()+interval '1 hour','platform');
 
