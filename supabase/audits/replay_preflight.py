@@ -129,7 +129,7 @@ def main() -> int:
         blockers.append("One-time directory/profile bootstrap file is missing.")
 
     # Guard the company-draft migration against duplicated/trailing SQL.
-    company_draft = MIGRATIONS / "20261230120000_commercial_company_onboarding_drafts.sql"
+    company_draft = MIGRATIONS / "20261230150000_commercial_company_onboarding_drafts.sql"
     if company_draft.exists():
         draft_sql = company_draft.read_text(encoding="utf-8").rstrip()
         if len(re.findall(r"(?im)^commit\s*;", draft_sql)) != 1 or not draft_sql.endswith("commit;"):
