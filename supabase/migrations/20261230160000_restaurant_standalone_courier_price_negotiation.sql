@@ -263,3 +263,102 @@ grant execute on function public.counter_restaurant_courier_price(uuid,numeric,t
 grant execute on function public.list_restaurant_standalone_courier_requests(uuid) to authenticated;
 grant execute on function public.decide_restaurant_courier_counter_price(uuid,uuid,text) to authenticated;
 grant execute on function public.list_my_restaurant_courier_negotiations() to authenticated;
+
+
+-- A courier assignment is created atomically only after restaurant approval.
+create table if not exists public.restaurant_courier_assignments (
+ id uuid primary key default gen_random_uuid(),
+ request_id uuid not null unique references public.restaurant_courier_requests(id) on delete cascade,
+ courier_user_id uuid not null references auth.users(id) on delete restrict,
+ status text not null default 'assigned'
+  check(status in ('assigned','heading_to_pickup','picked_up','heading_to_destination','delivered','cancelled','failed')),
+ assigned_at timestamptz not null default now(),
+ heading_to_pickup_at timestamptz,
+ picked_up_at timestamptz,
+ heading_to_destination_at timestamptz,
+ delivered_at timestamptz,
+ updated_at timestamptz not null default now()
+);
+create index if not exists restaurant_courier_assignments_courier_idx
+ on public.restaurant_courier_assignments(courier_user_id,status,assigned_at desc);
+alter table public.restaurant_courier_assignments enable row level security;
+revoke all on public.restaurant_courier_assignments from public,anon,authenticated;
+
+create or replace function public.decide_restaurant_courier_counter_price(
+ p_request_id uuid,p_offer_id uuid,p_decision text
+) returns text language plpgsql security definer set search_path=''
+as $$
+declare v_offer public.restaurant_courier_price_offers%rowtype;v_restaurant uuid;
+begin
+ if p_decision not in ('accepted','rejected') then raise exception 'Decision must be accepted or rejected'; end if;
+ select restaurant_organization_id into v_restaurant from public.restaurant_courier_requests
+  where id=p_request_id for update;
+ if v_restaurant is null or not private.has_org_role(v_restaurant,array['owner','admin','manager']) then
+  raise exception 'Restaurant manager access required' using errcode='42501'; end if;
+ select * into v_offer from public.restaurant_courier_price_offers
+  where id=p_offer_id and request_id=p_request_id and status='pending' for update;
+ if v_offer.id is null then raise exception 'Counter-price is no longer pending'; end if;
+ if p_decision='accepted' then
+  update public.restaurant_courier_price_offers set status='accepted',decided_at=now() where id=v_offer.id;
+  update public.restaurant_courier_price_offers set status='superseded',decided_at=now()
+   where request_id=p_request_id and id<>v_offer.id and status='pending';
+  update public.restaurant_courier_requests set status='accepted',selected_courier_user_id=v_offer.courier_user_id,
+   agreed_price_egp=v_offer.proposed_price_egp,accepted_offer_id=v_offer.id,accepted_at=now(),updated_at=now()
+   where id=p_request_id;
+  insert into public.restaurant_courier_assignments(request_id,courier_user_id,status)
+   values(p_request_id,v_offer.courier_user_id,'assigned')
+   on conflict(request_id) do update set courier_user_id=excluded.courier_user_id,status='assigned',
+    assigned_at=now(),heading_to_pickup_at=null,picked_up_at=null,heading_to_destination_at=null,delivered_at=null,updated_at=now();
+  return 'accepted_and_assigned';
+ end if;
+ update public.restaurant_courier_price_offers set status='rejected',decided_at=now() where id=v_offer.id;
+ update public.restaurant_courier_requests set status='open',updated_at=now() where id=p_request_id
+  and not exists(select 1 from public.restaurant_courier_price_offers f where f.request_id=p_request_id and f.status='pending');
+ return 'rejected';
+end; $$;
+
+create or replace function public.list_my_restaurant_courier_assignments()
+returns table(assignment_id uuid,request_id uuid,title text,pickup_address text,pickup_latitude double precision,
+ pickup_longitude double precision,destination_city text,destination_area text,destination_address text,
+ destination_latitude double precision,destination_longitude double precision,agreed_price_egp numeric,
+ assignment_status text,assigned_at timestamptz)
+language sql stable security definer set search_path=''
+as $$
+ select a.id,r.id,r.title,r.pickup_address,r.pickup_latitude,r.pickup_longitude,
+  r.destination_city,r.destination_area,r.destination_address,r.destination_latitude,r.destination_longitude,
+  r.agreed_price_egp,a.status,a.assigned_at
+ from public.restaurant_courier_assignments a
+ join public.restaurant_courier_requests r on r.id=a.request_id
+ where a.courier_user_id=auth.uid()
+ order by a.assigned_at desc limit 100;
+$$;
+
+create or replace function public.update_my_restaurant_courier_assignment(
+ p_assignment_id uuid,p_next_status text
+) returns text language plpgsql security definer set search_path=''
+as $$
+declare v_assignment public.restaurant_courier_assignments%rowtype;
+begin
+ if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
+ select * into v_assignment from public.restaurant_courier_assignments
+  where id=p_assignment_id and courier_user_id=auth.uid() for update;
+ if v_assignment.id is null then raise exception 'Assignment not found' using errcode='42501'; end if;
+ if (v_assignment.status='assigned' and p_next_status='heading_to_pickup') then
+  update public.restaurant_courier_assignments set status=p_next_status,heading_to_pickup_at=now(),updated_at=now() where id=p_assignment_id;
+ elsif (v_assignment.status='heading_to_pickup' and p_next_status='picked_up') then
+  update public.restaurant_courier_assignments set status=p_next_status,picked_up_at=now(),updated_at=now() where id=p_assignment_id;
+ elsif (v_assignment.status='picked_up' and p_next_status='heading_to_destination') then
+  update public.restaurant_courier_assignments set status=p_next_status,heading_to_destination_at=now(),updated_at=now() where id=p_assignment_id;
+ elsif (v_assignment.status='heading_to_destination' and p_next_status='delivered') then
+  update public.restaurant_courier_assignments set status=p_next_status,delivered_at=now(),updated_at=now() where id=p_assignment_id;
+ else raise exception 'Invalid assignment status transition'; end if;
+ if p_next_status='delivered' then
+  update public.restaurant_courier_requests set status='completed',updated_at=now() where id=v_assignment.request_id;
+ end if;
+ return p_next_status;
+end; $$;
+
+revoke all on function public.list_my_restaurant_courier_assignments() from public,anon;
+revoke all on function public.update_my_restaurant_courier_assignment(uuid,text) from public,anon;
+grant execute on function public.list_my_restaurant_courier_assignments() to authenticated;
+grant execute on function public.update_my_restaurant_courier_assignment(uuid,text) to authenticated;
