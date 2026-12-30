@@ -64,7 +64,7 @@ for (const portal of portals) {
   if (bodyClose < 0 || htmlClose < bodyClose) {
     console.error("FAIL", portal.file, "invalid document closing structure");
     failures++;
-  } else if (/<\\s*(?:style|script)\\b/i.test(html.slice(htmlClose + 7))) {
+  } else if (/<\s*(?:style|script)\\b/i.test(html.slice(htmlClose + 7))) {
     console.error("FAIL", portal.file, "style/script blocks must stay inside the HTML document");
     failures++;
   }
@@ -136,7 +136,7 @@ try {
     [/interval '15 minutes'/, "temporary OTP lockout"],
     [/locked_until=null/, "OTP counter reset on reissue"],
     [/v_old\.locked_until>now\(\)/, "lockout cannot be bypassed by immediate reissue"],
-    [/status'\\s*,\\s*'invalid_code'/, "structured invalid-code result"],
+    [/status'\s*,\s*'invalid_code'/, "structured invalid-code result"],
   ]) {
     if (!pattern.test(otpSql)) {
       console.error("FAIL OTP migration draft missing", label);
