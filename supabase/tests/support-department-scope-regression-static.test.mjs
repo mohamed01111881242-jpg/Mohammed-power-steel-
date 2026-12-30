@@ -93,8 +93,9 @@ const transferRuntimePath = 'supabase/tests/support-transfer-rpc-runtime.test.sq
 const transferRuntime = readFileSync(transferRuntimePath, 'utf8');
 assert.doesNotMatch(transferRuntime,/^do \$ declare/m,
   'runtime SQL DO blocks must use a complete dollar quote delimiter');
-assert.equal((transferRuntime.match(/\bdo \$\$/g) || []).length,
-  (transferRuntime.match(/^end \$\$;/gm) || []).length,
-  'runtime SQL DO blocks must have matching dollar-quote terminators');
+assert.equal((transferRuntime.match(/\bdo \$\$/g) || []).length, 5,
+  'runtime SQL harness must retain all five DO behavior blocks');
+assert.doesNotMatch(transferRuntime, /^end \$;$/m,
+  'runtime SQL DO blocks must close with the complete dollar quote delimiter');
 
 console.log('Support roster and related case-context scope safeguards OK.');
