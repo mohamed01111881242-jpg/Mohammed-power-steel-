@@ -150,6 +150,7 @@ jobs:
           import android.app.*;
           import android.content.*;
           import android.content.pm.ServiceInfo;
+          import android.content.pm.PackageManager;
           import android.location.*;
           import android.media.*;
           import android.net.Uri;
