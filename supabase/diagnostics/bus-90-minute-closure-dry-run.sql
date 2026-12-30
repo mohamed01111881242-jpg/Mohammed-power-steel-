@@ -83,14 +83,14 @@ begin
   if ((v_start + interval '91 minutes') - v_start) < interval '90 minutes' then
     raise exception 'FAIL: 91m must be eligible';
   end if;
-  if case when 1 > 0 then 'BLOCKED_CONFIRMED_BOOKINGS'
-          when 0 > 0 then 'BLOCKED_BOARDED_PASSENGERS'
-          else 'ELIGIBLE_FOR_REVIEW_ONLY' end <> 'BLOCKED_CONFIRMED_BOOKINGS' then
+  if (case when 1 > 0 then 'BLOCKED_CONFIRMED_BOOKINGS'
+           when 0 > 0 then 'BLOCKED_BOARDED_PASSENGERS'
+           else 'ELIGIBLE_FOR_REVIEW_ONLY' end) <> 'BLOCKED_CONFIRMED_BOOKINGS' then
     raise exception 'FAIL: confirmed passengers must block closure';
   end if;
-  if case when 0 > 0 then 'BLOCKED_CONFIRMED_BOOKINGS'
-          when 1 > 0 then 'BLOCKED_BOARDED_PASSENGERS'
-          else 'ELIGIBLE_FOR_REVIEW_ONLY' end <> 'BLOCKED_BOARDED_PASSENGERS' then
+  if (case when 0 > 0 then 'BLOCKED_CONFIRMED_BOOKINGS'
+           when 1 > 0 then 'BLOCKED_BOARDED_PASSENGERS'
+           else 'ELIGIBLE_FOR_REVIEW_ONLY' end) <> 'BLOCKED_BOARDED_PASSENGERS' then
     raise exception 'FAIL: boarded passengers must block closure';
   end if;
 end $$;
