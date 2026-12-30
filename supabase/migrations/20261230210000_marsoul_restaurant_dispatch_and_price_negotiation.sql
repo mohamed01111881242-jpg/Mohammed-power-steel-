@@ -344,7 +344,7 @@ returns table(job_id uuid,source_request_id uuid,job_kind text,title text,pickup
   pickup_distance_km numeric,pickup_eta_minutes integer,courier_proposed_fee_egp numeric,courier_price_reason text,
   food_order_request_id uuid,created_at timestamptz)
 language plpgsql stable security definer set search_path=''
-as $
+as $$
 declare v_speed numeric;
 begin
   if not private.has_org_role(p_restaurant_organization_id,array['owner','admin','manager']) then
@@ -381,7 +381,7 @@ begin
       +cos(radians(j.pickup_latitude))*cos(radians(s.latitude))*power(sin(radians((s.longitude-j.pickup_longitude)/2)),2)))) end asc nulls last
   limit 100;
 end;
-$;
+$$;
 
 create or replace function public.marsoul_restaurant_review_price(
   p_assignment_id uuid,p_approve boolean
