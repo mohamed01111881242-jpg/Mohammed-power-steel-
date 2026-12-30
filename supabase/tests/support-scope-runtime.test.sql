@@ -152,7 +152,7 @@ set local role authenticated;
 
 -- A transport agent sees only active agents with an overlapping support scope.
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
-do $
+do $$
 declare v_count integer; v_missing_message text; v_denied_message text;
 begin
   select count(*) into v_count from public.support_list_agents();
