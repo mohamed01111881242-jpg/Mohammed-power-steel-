@@ -47,8 +47,8 @@ begin
   insert into public.memberships(organization_id,user_id,member_role)
   values(v_restaurant,v_restaurant_user,'manager');
 
-  insert into public.service_requests(id,organization_id,created_by,request_type,title,details,city,status)
-  values(v_food_request,v_restaurant,v_customer,'food_order','طلب طعام للاختبار','COD runtime test','العبور','open');
+  insert into public.service_requests(id,organization_id,created_by,request_type,title,details,city,status,targeted_provider_organization_id)
+  values(v_food_request,v_restaurant,v_customer,'food_order','طلب طعام للاختبار','COD runtime test','العبور','open',v_restaurant);
   insert into public.restaurant_order_items(
     request_id,restaurant_organization_id,item_name,variant_name,quantity,unit_price_egp,extras_total_egp,line_total_egp,addons
   ) values
@@ -71,7 +71,12 @@ begin
   ) values (
     v_delivery_request,v_customer,'in_city','مطعم الاختبار',30.15,31.47,
     'عنوان العميل للاختبار',30.16,31.48,1800,420,'العبور'
-  );
+    on conflict(delivery_request_id) do update set
+    created_by=excluded.created_by,trip_type=excluded.trip_type,
+    pickup_address=excluded.pickup_address,pickup_latitude=excluded.pickup_latitude,pickup_longitude=excluded.pickup_longitude,
+    dropoff_address=excluded.dropoff_address,dropoff_latitude=excluded.dropoff_latitude,dropoff_longitude=excluded.dropoff_longitude,
+    road_distance_meters=excluded.road_distance_meters,road_duration_seconds=excluded.road_duration_seconds,
+    dropoff_city=excluded.dropoff_city;
 
   insert into public.marsoul_courier_profiles(user_id,display_name,phone,service_cities,approval_status)
   values(v_courier,'مندوب اختبار COD','01000000002',array['العبور'],'approved');
