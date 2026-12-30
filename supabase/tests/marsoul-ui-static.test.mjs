@@ -34,6 +34,7 @@ assert.ok(courier.includes('marsoul-courier-documents') && courier.includes('mar
 assert.ok(onboardingMigration.includes('phone_confirmed_at') && onboardingMigration.includes('marsoul_courier_documents') && onboardingMigration.includes('public=false'), 'Server must require a confirmed phone and private document objects');
 assert.ok(onboardingMigration.includes('revoke all on function public.marsoul_register_courier'), 'Legacy profile-only registration RPC must be revoked to prevent bypassing the new onboarding checks');
 assert.ok(documentReviewMigration.includes('marsoul_admin_list_courier_documents') && documentReviewMigration.includes('private.is_platform_admin'), 'Only platform administrators may list courier document paths for review');
+assert.ok(documentReviewMigration.includes('private.marsoul_can_delete_courier_document') && documentReviewMigration.includes("review_status<>'pending'"), 'A courier cannot delete a document after it has been reviewed or approved');
 assert.ok(courier.includes('normalizeAuthEmail') && courier.includes('NFKC') && courier.includes('\\p{Cf}'), 'Courier auth must normalize hidden Unicode direction/zero-width characters in email input');
 assert.ok(courier.includes("test(email)"), 'Courier signup must reject malformed email before calling Supabase Auth');
 assert.ok(courier.includes('user_already_exists') && courier.includes('signInWithPassword({email,password})'), 'Existing Maaref Auth accounts must be reused for Marsoul courier profile registration instead of creating duplicate Auth users');
