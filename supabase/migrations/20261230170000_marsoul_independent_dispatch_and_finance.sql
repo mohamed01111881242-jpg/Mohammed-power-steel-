@@ -268,43 +268,92 @@ begin
 end;
 $$;
 
-create or replace function public.marsoul_admin_create_job(
-  p_source_request_id uuid,p_trip_type text,p_road_distance_km numeric,
-  p_pickup_city text,p_pickup_address text,p_pickup_latitude double precision,p_pickup_longitude double precision,
-  p_dropoff_city text,p_dropoff_address text,p_dropoff_latitude double precision,p_dropoff_longitude double precision
-) returns uuid language plpgsql security definer set search_path=''
-as $$
-declare v_rule public.marsoul_pricing_rules%rowtype; v_fee numeric(12,2); v_job uuid; v_customer_user_id uuid; v_request_type text; v_request_status text;
+create or replace function public.marsoul_admin_create_job(p_source_request_id uuid)
+returns jsonb language plpgsql security definer set search_path=''
+as $marsoul$
+declare
+  v_rule public.marsoul_pricing_rules%rowtype;
+  v_fee numeric(12,2);
+  v_job uuid;
+  v_customer_user_id uuid;
+  v_request_type text;
+  v_request_status text;
+  v_pickup_city text;
+  v_dropoff_city text;
+  v_trip_type text;
+  v_road_distance_km numeric(10,2);
+  v_pickup_address text;
+  v_pickup_latitude double precision;
+  v_pickup_longitude double precision;
+  v_dropoff_address text;
+  v_dropoff_latitude double precision;
+  v_dropoff_longitude double precision;
 begin
-  if not private.is_platform_admin() then raise exception 'Platform admin access required' using errcode='42501'; end if;
-  if p_trip_type not in ('intra_city','inter_city') or p_road_distance_km <= 0 then raise exception 'Invalid route'; end if;
-  select r.request_type,r.status,coalesce(parent.created_by,r.created_by)
-    into v_request_type,v_request_status,v_customer_user_id
-  from public.service_requests r left join public.service_requests parent on parent.id=r.parent_request_id
-  where r.id=p_source_request_id for update of r;
-  if v_request_type is distinct from 'delivery' or v_request_status is distinct from 'open' or v_customer_user_id is null then
-    raise exception 'Only an open delivery request with a customer owner can enter Marsoul';
+  if not private.is_platform_admin() then
+    raise exception 'Platform admin access required' using errcode='42501';
   end if;
+
+  -- Use the saved road route and private handoff record; never trust address or distance typed into an admin form.
+  select r.request_type,r.status,coalesce(parent.created_by,r.created_by),r.city,
+    d.dropoff_city,d.road_distance_meters,d.pickup_address,d.pickup_latitude,d.pickup_longitude,
+    d.dropoff_address,d.dropoff_latitude,d.dropoff_longitude
+  into v_request_type,v_request_status,v_customer_user_id,v_pickup_city,
+    v_dropoff_city,v_road_distance_km,v_pickup_address,v_pickup_latitude,v_pickup_longitude,
+    v_dropoff_address,v_dropoff_latitude,v_dropoff_longitude
+  from public.service_requests r
+  left join public.service_requests parent on parent.id=r.parent_request_id
+  join public.delivery_route_details d on d.delivery_request_id=r.id
+  where r.id=p_source_request_id
+  for update of r;
+
+  if v_request_type is distinct from 'delivery' or v_request_status is distinct from 'open'
+     or v_customer_user_id is null then
+    raise exception 'Only an open delivery request with an identified customer can enter Marsoul';
+  end if;
+  if nullif(trim(coalesce(v_pickup_city,'')),'') is null
+     or nullif(trim(coalesce(v_dropoff_city,'')),'') is null
+     or nullif(trim(coalesce(v_pickup_address,'')),'') is null
+     or nullif(trim(coalesce(v_dropoff_address,'')),'') is null
+     or v_pickup_latitude is null or v_pickup_longitude is null
+     or v_dropoff_latitude is null or v_dropoff_longitude is null
+     or v_road_distance_km is null or v_road_distance_km <= 0 then
+    raise exception 'Saved pickup, dropoff, GPS and road distance details are required';
+  end if;
+
+  v_road_distance_km:=round(v_road_distance_km::numeric/1000,2);
+  v_trip_type:=case
+    when private.normalize_maaref_city(v_pickup_city)=private.normalize_maaref_city(v_dropoff_city)
+      then 'intra_city'
+    else 'inter_city'
+  end;
+
   select * into v_rule from public.marsoul_pricing_rules
-   where trip_type=p_trip_type and is_active and effective_from <= now()
-     and (effective_until is null or effective_until > now())
-   order by version desc limit 1;
+  where trip_type=v_trip_type and is_active and effective_from<=now()
+    and (effective_until is null or effective_until>now())
+  order by version desc limit 1;
   if v_rule.id is null then raise exception 'No active Marsoul pricing rule'; end if;
-  v_fee:=greatest(v_rule.minimum_fee_egp,v_rule.base_fee_egp+(v_rule.price_per_km_egp*p_road_distance_km));
+
+  v_fee:=greatest(v_rule.minimum_fee_egp,v_rule.base_fee_egp+(v_rule.price_per_km_egp*v_road_distance_km));
+
   insert into public.marsoul_jobs(
     source_request_id,trip_type,road_distance_km,pricing_rule_id,delivery_fee_egp,customer_user_id,
     pickup_city,pickup_address,pickup_latitude,pickup_longitude,
     dropoff_city,dropoff_address,dropoff_latitude,dropoff_longitude,created_by,status
   ) values (
-    p_source_request_id,p_trip_type,p_road_distance_km,v_rule.id,v_fee,v_customer_user_id,
-    trim(p_pickup_city),trim(p_pickup_address),p_pickup_latitude,p_pickup_longitude,
-    trim(p_dropoff_city),trim(p_dropoff_address),p_dropoff_latitude,p_dropoff_longitude,(select auth.uid()),'awaiting_customer_approval'
+    p_source_request_id,v_trip_type,v_road_distance_km,v_rule.id,v_fee,v_customer_user_id,
+    trim(v_pickup_city),trim(v_pickup_address),v_pickup_latitude,v_pickup_longitude,
+    trim(v_dropoff_city),trim(v_dropoff_address),v_dropoff_latitude,v_dropoff_longitude,
+    (select auth.uid()),'awaiting_customer_approval'
   ) returning id into v_job;
+
   insert into public.marsoul_delivery_events(job_id,actor_user_id,event_type,details)
-  values(v_job,(select auth.uid()),'job_created',jsonb_build_object('pricing_rule_version',v_rule.version,'delivery_fee_egp',v_fee));
-  return v_job;
+  values(v_job,(select auth.uid()),'job_created',
+    jsonb_build_object('pricing_rule_version',v_rule.version,'road_distance_km',v_road_distance_km,'delivery_fee_egp',v_fee));
+
+  return jsonb_build_object('job_id',v_job,'trip_type',v_trip_type,
+    'road_distance_km',v_road_distance_km,'delivery_fee_egp',v_fee,'status','awaiting_customer_approval');
 end;
-$$;
+$marsoul$;
 
 create or replace function public.marsoul_customer_list_pending_fees()
 returns table(job_id uuid,source_request_id uuid,trip_type text,road_distance_km numeric,
@@ -677,7 +726,7 @@ revoke all on function public.marsoul_register_courier(text,text,text,text[]) fr
 revoke all on function public.marsoul_get_my_profile() from public,anon;
 revoke all on function public.marsoul_admin_review_courier(uuid,text,text) from public,anon;
 revoke all on function public.marsoul_set_presence(boolean,double precision,double precision,text,text) from public,anon;
-revoke all on function public.marsoul_admin_create_job(uuid,text,numeric,text,text,double precision,double precision,text,text,double precision,double precision) from public,anon;
+revoke all on function public.marsoul_admin_create_job(uuid) from public,anon;
 revoke all on function public.marsoul_customer_list_pending_fees() from public,anon;
 revoke all on function public.marsoul_customer_approve_fee(uuid,numeric) from public,anon;
 revoke all on function public.marsoul_admin_save_pricing_rule(integer,text,numeric,numeric,numeric,timestamptz) from public,anon;
@@ -700,7 +749,7 @@ grant execute on function public.marsoul_register_courier(text,text,text,text[])
 grant execute on function public.marsoul_get_my_profile() to authenticated;
 grant execute on function public.marsoul_admin_review_courier(uuid,text,text) to authenticated;
 grant execute on function public.marsoul_set_presence(boolean,double precision,double precision,text,text) to authenticated;
-grant execute on function public.marsoul_admin_create_job(uuid,text,numeric,text,text,double precision,double precision,text,text,double precision,double precision) to authenticated;
+grant execute on function public.marsoul_admin_create_job(uuid) to authenticated;
 grant execute on function public.marsoul_customer_list_pending_fees() to authenticated;
 grant execute on function public.marsoul_customer_approve_fee(uuid,numeric) to authenticated;
 grant execute on function public.marsoul_admin_save_pricing_rule(integer,text,numeric,numeric,numeric,timestamptz) to authenticated;
