@@ -59,6 +59,15 @@ assert.match(readFileSync('admin.html', 'utf8'), /data-courier-document-review[\
   'admin portal can approve or reject each uploaded document');
 assert.match(courier, /review_status,review_note[\s\S]*?بانتظار مراجعة إدارة معارف/,
   'courier portal displays the actual document review state');
+
+const baseApproval = readFileSync('supabase/migrations/20261230190000_universal_courier_approval_and_private_documents.sql', 'utf8');
+assert.match(baseApproval, /create trigger platform_courier_documents_required_for_approval[\s\S]*?on public\.platform_courier_profiles[\s\S]*?execute function public\.require_courier_application_documents_before_approval\(\)/,
+  'independent courier approval is guarded by the required-document trigger');
+assert.match(baseApproval, /create trigger company_courier_documents_required_for_approval[\s\S]*?on public\.memberships[\s\S]*?execute function public\.require_courier_application_documents_before_approval\(\)/,
+  'company courier approval is guarded by the required-document trigger');
+assert.match(documentReview, /create or replace function public\.require_courier_application_documents_before_approval\(\)/,
+  'document review migration preserves the approval guard when replacing its function body');
+
 const allCouriers = readFileSync('supabase/migrations/20261230235960_enforce_all_courier_approval_states.sql', 'utf8');
 assert.match(allCouriers, /platform_courier_approval_assignment[\s\S]*?platform_delivery_assignments/,
   'independent courier assignments are protected by a database trigger');
@@ -79,4 +88,50 @@ assert.match(taskVisibility, /p\.approval_status='approved'[\s\S]*?a\.status in 
   'independent courier task lists hide new offers from unapproved accounts but preserve active deliveries');
 assert.match(taskVisibility, /لا يمكن عرض مسار مهمة لم يتم قبولها/,
   'couriers cannot open routes for unaccepted offers');
+
+const runtime = readFileSync('supabase/tests/courier-approval-storage-and-rpc-runtime.test.sql', 'utf8');
+for (const required of [
+  "platform_courier_documents_required_for_approval",
+  "company_courier_documents_required_for_approval",
+  "platform_courier_profiles",
+  "memberships",
+  "courier_application_document_review_events",
+  "has_function_privilege('anon'",
+  "admin_review_courier_application_document",
+  "courier_application_documents_storage_insert",
+  "courier_application_documents_storage_read",
+  "courier_application_documents_storage_delete",
+  "not t.tgisdisabled",
+  "Required-document approval guards"
+]) assert.ok(runtime.includes(required), 'runtime catalog test is missing safeguard: ' + required);
+
+assert.ok(courier.includes("platformApproval!=='approved'") && courier.includes("$('#courierOperations').classList.add('hidden')"),
+  'company courier portal hides operational tasks until platform approval is verified');
+assert.ok(courier.includes("freeCourierProfile.approval_status!=='approved'"),
+  'independent courier portal hides availability until platform approval');
+assert.ok(courier.includes("file.size>10*1024*1024") && courier.includes("db.storage.from('courier-application-documents').upload("),
+  'courier portal enforces the 10 MiB limit before private document upload');
+assert.ok(readFileSync('admin.html', 'utf8').includes("createSignedUrl(d.object_path,120)"),
+  'admin document previews use short-lived signed URLs');
+assert.match(taskVisibility, /where a\.courier_user_id=\(select auth\.uid\(\)\)/,
+  'courier task lists are restricted to the authenticated assigned courier');
+assert.match(taskVisibility, /create or replace function public\.get_platform_courier_route\(p_delivery_request_id uuid\)[\s\S]*?a\.courier_user_id=\(select auth\.uid\(\)\)/,
+  'route lookup is restricted to the authenticated courier assigned to the request');
+assert.match(taskVisibility, /v_status not in \('accepted','heading_to_pickup','picked_up','heading_to_customer','delivered'\)/,
+  'route details cannot be opened for a merely offered task');
+assert.match(taskVisibility, /case when v_status in \('picked_up','heading_to_customer','delivered'\) then coalesce\(rd\.dropoff_address,h\.dropoff_address\) else null end/,
+  'customer destination is withheld until pickup has occurred');
+assert.match(taskVisibility, /create or replace function public\.list_my_platform_delivery_tasks\(\)[\s\S]*?p\.approval_status='approved'/,
+  'independent courier task feed checks current platform approval');
+
+assert.match(documentReview, /create or replace function public\.admin_review_courier_application_document\([\s\S]*?admin_check_platform_permission\('couriers\.manage'\)/,
+  'document review decisions require the platform couriers.manage permission');
+assert.match(documentReview, /create function public\.admin_list_courier_application_documents\([\s\S]*?admin_check_platform_permission\('couriers\.read'\)/,
+  'document listing requires the platform couriers.read permission');
+const adminPortal = readFileSync('admin.html', 'utf8');
+assert.match(adminPortal, /admin_list_courier_application_documents[\s\S]*?createSignedUrl\(d\.object_path,120\)/,
+  'the admin portal obtains document metadata through the authorized RPC before requesting short-lived previews');
+assert.match(adminPortal, /admin_review_courier_application_document[\s\S]*?admin_review_company_courier_approval/,
+  'the admin portal routes document and company approval decisions through dedicated server RPCs');
+
 console.log('Universal courier approval and private-document static safeguards passed.');

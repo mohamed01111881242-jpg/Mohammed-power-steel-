@@ -1,0 +1,48 @@
+name: Courier document approval guard checks
+
+on:
+  pull_request:
+    branches:
+      - release/maaref-clean-predeploy-20261230
+    paths:
+      - "supabase/tests/courier-universal-approval-static.test.mjs"
+      - "supabase/tests/courier-approval-storage-and-rpc-runtime.test.sql"
+      - "supabase/migrations/20261230190000_universal_courier_approval_and_private_documents.sql"
+      - "supabase/migrations/20261230235940_harden_company_courier_approval_scope.sql"
+      - "supabase/migrations/20261230235950_add_courier_document_review_workflow.sql"
+      - "supabase/migrations/20261230235960_enforce_all_courier_approval_states.sql"
+      - "supabase/migrations/20261230235970_hide_unapproved_courier_offers.sql"
+      - "courier.html"
+      - "admin.html"
+      - "supabase/migrations/20261230190000_universal_courier_approval_and_private_documents.sql"
+      - "supabase/migrations/20261230235950_add_courier_document_review_workflow.sql"
+      - "supabase/migrations/20261230235940_harden_company_courier_approval_scope.sql"
+      - "supabase/migrations/20261230235960_enforce_all_courier_approval_states.sql"
+      - "supabase/migrations/20261230235970_hide_unapproved_courier_offers.sql"
+      - "courier.html"
+      - "admin.html"
+      - ".github/workflows/courier-document-approval-guards.yml"
+  push:
+    branches:
+      - test/maaref-courier-document-guard-regression-20261230
+    paths:
+      - "supabase/tests/courier-universal-approval-static.test.mjs"
+      - "supabase/tests/courier-approval-storage-and-rpc-runtime.test.sql"
+      - ".github/workflows/courier-document-approval-guards.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  static-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verify courier document approval trigger bindings
+        run: node supabase/tests/courier-universal-approval-static.test.mjs
+
+# The SQL catalog test is intentionally not run against an incomplete schema.
+# It must be executed only after a complete, provenance-verified disposable migration replay.
