@@ -908,6 +908,22 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
 </form><div class="notice">بعد تسجيل الدخول يمكنك نشر طلبك مجانًا. لا يوجد دفع إلكتروني داخل المنصة؛ الاتفاق والدفع يكونان مباشرة مع مقدم الخدمة.</div><div id="requestStatus" class="muted" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></div>
 </div></section>
 <details class="customer-fold"><summary>👤 حسابي وتسجيل الدخول<span aria-hidden="true">＋</span></summary><section class="section" id="account"><h2>حساب العميل</h2><div class="formbox"><p class="muted">أنشئ حسابك أو ادخل بالبريد الإلكتروني وكلمة المرور. لا نطلب رقم هاتف ولا رمز OTP.</p><div class="formgrid"><div class="field"><label>البريد الإلكتروني</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@gmail.com" required></div><div class="field"><label>كلمة المرور</label><input id="authPassword" type="password" minlength="8" autocomplete="current-password" placeholder="8 أحرف على الأقل" required></div><div class="field"><button type="button" id="signUpEmailPassword">إنشاء حساب جديد</button></div><div class="field"><button type="button" class="light" id="signInEmailPassword">دخول للحساب</button></div></div><div id="authStatus" class="notice">أدخل بريدك وكلمة المرور، ثم اختر إنشاء حساب أو دخول.</div></div></section>
+</details><details class="customer-fold"><summary>🏢 اطلب تطبيقًا مستقلًا لشركتك<span aria-hidden="true">＋</span></summary><section class="section" id="companyAppRequest">
+<h2>طلب إنشاء أو استئجار تطبيق</h2>
+<p class="muted">قدّم طلبك لإدارة معارف. الطلب لا ينشئ التطبيق تلقائيًا؛ الإدارة تراجع التفاصيل وتجهز الهوية ثم تتواصل معك قبل التفعيل.</p>
+<div class="formbox">
+<form id="companyAppRequestForm" class="formgrid">
+<div class="field"><label for="companyAppCompanyName">اسم الشركة</label><input id="companyAppCompanyName" name="company_name" maxlength="160" required></div>
+<div class="field"><label for="companyAppName">اسم التطبيق المطلوب</label><input id="companyAppName" name="application_name" maxlength="160" required></div>
+<div class="field"><label for="companyAppKind">نوع التطبيق</label><select id="companyAppKind" name="application_kind" required><option value="marketplace">سوق وخدمات</option><option value="delivery">توصيل</option><option value="booking">حجوزات</option><option value="custom">تطبيق مخصص</option></select></div>
+<div class="field"><label for="companyAppMode">طريقة التعاقد المطلوبة</label><select id="companyAppMode" name="requested_mode" required><option value="license_purchase">شراء ترخيص</option><option value="subscription_rental">إيجار باشتراك</option></select></div>
+<div class="field full"><label for="companyAppBrand">تفاصيل الهوية التجارية</label><textarea id="companyAppBrand" name="brand_details" maxlength="3000" placeholder="الألوان، الشعار، النشاط، الصفحات أو الخصائص المطلوبة..."></textarea></div>
+<div class="field full"><label for="companyAppNote">ملاحظات إضافية</label><textarea id="companyAppNote" name="requester_note" maxlength="3000" placeholder="اكتب أي تفاصيل تساعد الإدارة في مراجعة طلبك."></textarea></div>
+<div class="field full"><button type="submit" id="companyAppRequestSubmit">إرسال طلب المراجعة</button></div>
+</form>
+<div id="companyAppRequestStatus" class="notice" role="status" aria-live="polite">سجّل الدخول لإرسال الطلب ومتابعة حالته.</div>
+<div id="customerCompanyAppRequests" class="list"></div>
+</div></section>
 </details><details class="customer-fold"><summary>🛡️ الثقة والأمان<span aria-hidden="true">＋</span></summary><section class="section" id="trust"><h2>الثقة والأمان</h2><div class="cards"><div class="card"><h3>هوية النشاط</h3><p class="muted">شارة «موثّق» تظهر فقط للأنشطة التي اعتمدتها إدارة المنصة.</p></div><div class="card"><h3>اختيار واعي</h3><p class="muted">راجع بيانات النشاط وتخصصه ومنطقته قبل الاتفاق.</p></div><div class="card"><h3>التقييمات</h3><p class="muted">لن نعرض نجومًا أو آراء غير حقيقية. التقييمات المعتمدة المرتبطة بطلبات مكتملة فقط هي التي تظهر للعملاء.</p></div></div></section>
 </details><dialog id="customerDeliveryRatingDialog" style="width:min(92vw,440px);border:0;border-radius:18px;padding:20px;box-shadow:0 18px 55px #0004">
  <form id="customerDeliveryRatingForm">
@@ -2103,6 +2119,48 @@ links.forEach(a=>{
 });
 window.addEventListener('hashchange',setActive);setActive();
 })();
+
+const companyAppCustomerStatusLabels={pending:'بانتظار مراجعة الإدارة',under_review:'تحت المراجعة',approved:'تمت الموافقة',rejected:'مرفوض',provisioning:'قيد التجهيز',active:'اكتمل إداريًا'};
+async function loadCustomerCompanyAppRequests(){
+ const host=$('#customerCompanyAppRequests'),status=$('#companyAppRequestStatus');
+ if(!host||!db)return;
+ if(!user){host.innerHTML='<div class="empty">سجّل الدخول لعرض طلبات تطبيقات شركتك.</div>';return;}
+ const {data,error}=await db.from('company_app_provisioning_requests')
+  .select('id,company_name,application_name,application_kind,requested_mode,status,response_note,created_at')
+  .eq('requester_user_id',user.id).order('created_at',{ascending:false}).limit(50);
+ if(error){host.innerHTML='<div class="empty">تعذر تحميل طلباتك: '+esc(error.message)+'</div>';return;}
+ const rows=data||[];
+ host.innerHTML=rows.length?rows.map(r=>'<article class="card"><h3>'+esc(r.application_name)+'</h3><span class="pill">'+esc(companyAppCustomerStatusLabels[r.status]||r.status)+'</span><p class="muted">'+esc(r.company_name)+' · '+(r.requested_mode==='license_purchase'?'شراء ترخيص':'إيجار باشتراك')+'</p>'+(r.response_note?'<p>'+esc(r.response_note)+'</p>':'')+'</article>').join(''):'<div class="empty">لم ترسل طلبات تطبيقات حتى الآن.</div>';
+}
+$('#companyAppRequestForm')?.addEventListener('submit',async event=>{
+ event.preventDefault();
+ const form=event.currentTarget,button=$('#companyAppRequestSubmit'),status=$('#companyAppRequestStatus');
+ if(!db){status.textContent='الاتصال بالخدمة غير متاح حاليًا.';return;}
+ if(!user){status.textContent='سجّل الدخول أولًا ثم أعد إرسال الطلب.';$('#account')?.scrollIntoView({behavior:'smooth'});return;}
+ if(button.disabled)return;
+ const values=Object.fromEntries(new FormData(form));
+ let brand={};
+ try{brand={brief:String(values.brand_details||'').trim()};}catch{}
+ button.disabled=true;button.textContent='جارٍ إرسال الطلب...';status.textContent='جارٍ إرسال طلبك إلى إدارة معارف...';
+ try{
+  const {data,error}=await db.rpc('submit_company_app_provisioning_request',{
+   p_company_name:String(values.company_name||'').trim(),
+   p_application_name:String(values.application_name||'').trim(),
+   p_application_kind:values.application_kind,
+   p_requested_mode:values.requested_mode,
+   p_organization_id:null,
+   p_brand_details:brand,
+   p_requester_note:String(values.requester_note||'').trim()
+  });
+  if(error)throw error;
+  if(!data)throw new Error('لم يتم استلام رقم الطلب.');
+  form.reset();
+  status.textContent='تم إرسال طلبك بنجاح. رقم الطلب: '+data+' — ستظهر تحديثات المراجعة هنا.';
+  await loadCustomerCompanyAppRequests();
+ }catch(error){status.textContent='تعذر إرسال الطلب: '+(error.message||String(error));}
+ finally{button.disabled=false;button.textContent='إرسال طلب المراجعة';}
+});
+
 </script>
 
 
