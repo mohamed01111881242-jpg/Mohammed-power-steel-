@@ -17,7 +17,7 @@ $('resellerList').innerHTML=rs.length?rs.map(r=>'<article class="reseller"><div 
 function renderCompanies(){
  const direct=directoryData?.direct_companies||[],resellerCompanies=directoryData?.reseller_companies||[];
  const statusLabel={pending:'بانتظار التفعيل',active:'نشط',suspended:'موقوف',closed:'مغلق',trialing:'تجريبي',grace:'فترة سماح',expired:'منتهي',cancelled:'ملغي'};
- const dateValue=v=>v?new Date(v).toISOString().slice(0,10):'';
+ const dateValue=v=>{if(!v)return '';const d=new Date(v);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
  const renderLicense=l=>{
   const terminal=['cancelled','expired'].includes(l.license_status);
   const options=['pending','trialing','active','grace','suspended','expired','cancelled'].filter(s=>!terminal||s===l.license_status);
