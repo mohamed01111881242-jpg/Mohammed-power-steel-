@@ -114,7 +114,12 @@ begin
   where is_active and lower(trim(destination_city))=lower(trim(p_destination_city))
    and lower(trim(destination_area))=lower(trim(p_destination_area))
   order by updated_at desc limit 1;
- if v_tariff.id is null then raise exception 'No active tariff is configured for this destination area'; end if;
+ if p_destination_latitude is null and v_tariff.id is null then
+  raise exception 'No active tariff is configured for this destination area';
+ end if;
+ if v_tariff.id is null and (p_initial_price_egp is null or p_initial_price_egp<=0) then
+  raise exception 'Enter a positive initial price when no destination tariff is configured';
+ end if;
  v_price:=coalesce(p_initial_price_egp,v_tariff.base_fee_egp);
  if v_price<=0 then raise exception 'Initial delivery price must be positive'; end if;
  insert into public.restaurant_courier_requests(
