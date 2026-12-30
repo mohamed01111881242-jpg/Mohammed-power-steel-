@@ -518,3 +518,51 @@ create trigger marsoul_expire_other_offers_after_accept
 after update of status on public.marsoul_delivery_assignments
 for each row execute function public.marsoul_expire_other_offers_after_accept();
 revoke all on function public.marsoul_expire_other_offers_after_accept() from public,anon,authenticated;
+
+
+-- Preserve the restaurant owner for standalone delivery requests; the COD snapshot trigger
+-- must clear food-order COD only, not the restaurant tenant that owns the standalone task.
+create or replace function public.marsoul_capture_cod_snapshot()
+returns trigger
+language plpgsql
+security definer
+set search_path=''
+as $$
+declare
+  v_food_request_id uuid;
+  v_restaurant_count integer;
+  v_restaurant_id uuid;
+  v_total numeric(12,2);
+begin
+  select case when parent.request_type='food_order' then parent.id else null end
+    into v_food_request_id
+  from public.service_requests delivery
+  left join public.service_requests parent on parent.id=delivery.parent_request_id
+  where delivery.id=new.source_request_id;
+
+  if v_food_request_id is null then
+    new.food_order_request_id:=null;
+    new.cod_order_total_egp:=0;
+    new.cod_snapshot_at:=null;
+    return new;
+  end if;
+
+  select count(distinct restaurant_organization_id),
+         (array_agg(distinct restaurant_organization_id))[1],
+         coalesce(sum(line_total_egp),0)::numeric(12,2)
+    into v_restaurant_count,v_restaurant_id,v_total
+  from public.restaurant_order_items
+  where request_id=v_food_request_id;
+
+  if v_restaurant_count<>1 or v_total<=0 then
+    raise exception 'طلب الطعام غير مكتمل أو مرتبط بأكثر من مطعم؛ لا يمكن إنشاء تحصيل COD';
+  end if;
+
+  new.food_order_request_id:=v_food_request_id;
+  new.restaurant_organization_id:=v_restaurant_id;
+  new.cod_order_total_egp:=v_total;
+  new.cod_snapshot_at:=now();
+  return new;
+end;
+$$;
+revoke all on function public.marsoul_capture_cod_snapshot() from public,anon,authenticated;
