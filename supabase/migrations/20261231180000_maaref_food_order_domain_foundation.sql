@@ -550,7 +550,8 @@ begin
   where op.request_id = p_request_id
     and r.request_type = 'food_order'
     and r.created_by = v_user_id
-  for update of op;
+    and r.status = 'open'
+  for update of op, r;
 
   if v_restaurant_organization_id is null then
     raise exception 'Food order not found' using errcode = 'P0002';
