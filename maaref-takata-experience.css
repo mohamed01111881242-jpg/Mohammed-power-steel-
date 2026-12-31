@@ -108,3 +108,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .market-promo-card .promo-contact:focus-visible{outline:3px solid #ffb25b;outline-offset:3px}
 @media(max-width:560px){.maaref-deal-note{font-size:11px;padding:9px 10px}.market-promo-partner,.promo-saving{font-size:9px}}
 .market-promo-featured{display:inline-flex;align-items:center;padding:3px 8px;border-radius:20px;background:#fff0e8;color:#a83c00;font-size:10px;font-weight:900}
+
+/* Platform-owned Maaref deals */
+.maaref-platform-deal{overflow:hidden;border:1px solid #d9e9df}
+.maaref-platform-deal .market-promo-content{display:grid;gap:9px}
+.maaref-deal-components{margin:0;padding:0 20px;display:grid;gap:4px}
+.maaref-deal-partners{display:grid;gap:5px;padding:10px;border-radius:12px;background:#f0f8f3}
+.maaref-deal-partners span{font-size:13px}
+.maaref-platform-deal .promo-countdown{font-weight:800;color:#a24b00;font-variant-numeric:tabular-nums}
+#platformDealAdminForm .full{grid-column:1/-1}
