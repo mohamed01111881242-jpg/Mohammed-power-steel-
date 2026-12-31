@@ -1733,7 +1733,20 @@ function restaurantMatchesType(p){
  const words={grills:['مشويات','مشوي'],eastern:['شرقي','شرقية','مصري','مأكولات شرقية'],pizza:['بيتزا','pizzeria'],fast_food:['وجبات سريعة','فاست فود','برجر','سندوتش'],seafood:['بحري','أسماك','مأكولات بحرية'],desserts:['حلويات','مخبوزات','حلواني']};
  return tags.some(tag=>(words[restaurantTypeFilter]||[]).some(word=>tag.includes(word)));
 }
-let selectedRestaurantId='';
+const restaurantMenuParams=new URLSearchParams(window.location.search);
+let selectedRestaurantId=restaurantMenuParams.get('restaurant')||'';
+let restaurantDeepLinkScrolled=false;
+let restaurantShareBusy=false;
+function syncRestaurantMenuUrl(restaurantId){
+ const url=new URL(window.location.href);
+ if(restaurantId)url.searchParams.set('restaurant',restaurantId);
+ else url.searchParams.delete('restaurant');
+ window.history.replaceState({},'',url.pathname+url.search+url.hash);
+}
+if(selectedRestaurantId){
+ const restaurantFold=document.querySelector('#restaurantCatalog')?.closest('details.customer-fold');
+ if(restaurantFold)restaurantFold.open=true;
+}
 let restaurantSearchQuery='';
 function drawRestaurantMenus(){
  const allRestaurants=providers.filter(p=>p.account_type==='restaurant'&&restaurantMatchesType(p));
@@ -1754,7 +1767,11 @@ function drawRestaurantMenus(){
    return '<div class="item menu-item-card">'+photo+'<div class="menu-item-body"><div class="menu-item-title"><strong>'+esc(x.name)+'</strong><span class="pill">'+esc(x.category||'عام')+'</span></div>'+variantControl+(x.description?'<p class="muted">'+esc(x.description)+'</p>':'')+addons+'<div class="menu-item-buy"><label class="muted">الكمية <input type="number" min="1" max="50" value="1" data-item-quantity></label><button type="button" data-order-item="'+esc(x.id)+'" data-restaurant="'+esc(selected.id)+'">أضف للسلة</button></div></div></div>';
   }).join('')+'</div></section>').join(''):'<div class="empty">المطعم لم يضف أصنافًا متاحة للطلب حتى الآن.</div>';
   const logo=selected.logo_url||selected.image_url,avatar=logo?'<img class="restaurant-avatar" src="'+esc(logo)+'" alt="" loading="lazy">':'<span class="restaurant-avatar restaurant-avatar-fallback">🍴</span>';
-  $('#restaurantMenuList').innerHTML='<button type="button" class="restaurant-detail-back" id="restaurantBackToList">← رجوع لكل المطاعم</button><article class="card restaurant-store-card"><div class="restaurant-store-head">'+avatar+'<div><h3>'+esc(selected.name)+'</h3><span class="pill">🍽️ مطعم</span><p class="muted">📍 '+esc(selected.city||'')+' · '+esc((selected.specialties||[]).join('، '))+'</p></div></div>'+menu+'</article>';
+  $('#restaurantMenuList').innerHTML='<button type="button" class="restaurant-detail-back" id="restaurantBackToList">← رجوع لكل المطاعم</button> <button type="button" class="light" id="restaurantShareMenu">مشاركة رابط المنيو</button><article class="card restaurant-store-card"><div class="restaurant-store-head">'+avatar+'<div><h3>'+esc(selected.name)+'</h3><span class="pill">🍽️ مطعم</span><p class="muted">📍 '+esc(selected.city||'')+' · '+esc((selected.specialties||[]).join('، '))+'</p></div></div>'+menu+'</article>';
+  if(restaurantMenuParams.has('restaurant')&&!restaurantDeepLinkScrolled){
+   restaurantDeepLinkScrolled=true;
+   setTimeout(()=>document.querySelector('#restaurantCatalog')?.scrollIntoView({behavior:'smooth',block:'start'}),120);
+  }
   return;
  }
  const cards=rows.map(p=>{
@@ -1786,12 +1803,26 @@ async function loadRestaurantMenus(){
   $('#retryRestaurantMenus')?.addEventListener('click',loadRestaurantMenus);
  }
 }
-$('#cuisineFilters').addEventListener('click',e=>{const b=e.target.closest('[data-cuisine]');if(!b)return;restaurantTypeFilter=b.dataset.cuisine;selectedRestaurantId='';drawCuisineFilters();drawRestaurantMenus();drawPlatformAds();});
-$('#restaurantSearch').addEventListener('input',e=>{restaurantSearchQuery=e.target.value;selectedRestaurantId='';drawRestaurantMenus();});
-$('#restaurantShowAll').addEventListener('click',()=>{restaurantSearchQuery='';$('#restaurantSearch').value='';restaurantTypeFilter='all';selectedRestaurantId='';drawCuisineFilters();drawRestaurantMenus();});
-$('#restaurantMenuList').addEventListener('click',e=>{
- const back=e.target.closest('#restaurantBackToList');if(back){selectedRestaurantId='';drawRestaurantMenus();return;}
- const open=e.target.closest('[data-open-restaurant]');if(open){selectedRestaurantId=open.dataset.openRestaurant;drawRestaurantMenus();return;}
+$('#cuisineFilters').addEventListener('click',e=>{const b=e.target.closest('[data-cuisine]');if(!b)return;restaurantTypeFilter=b.dataset.cuisine;selectedRestaurantId='';syncRestaurantMenuUrl('');drawCuisineFilters();drawRestaurantMenus();drawPlatformAds();});
+$('#restaurantSearch').addEventListener('input',e=>{restaurantSearchQuery=e.target.value;selectedRestaurantId='';syncRestaurantMenuUrl('');drawRestaurantMenus();});
+$('#restaurantShowAll').addEventListener('click',()=>{restaurantSearchQuery='';$('#restaurantSearch').value='';restaurantTypeFilter='all';selectedRestaurantId='';syncRestaurantMenuUrl('');drawCuisineFilters();drawRestaurantMenus();});
+$('#restaurantMenuList').addEventListener('click',async e=>{
+ const share=e.target.closest('#restaurantShareMenu');
+ if(share){
+  if(restaurantShareBusy)return;
+  restaurantShareBusy=true;
+  const restaurant=providers.find(x=>x.id===selectedRestaurantId);
+  const shareUrl=window.location.href;
+  try{
+   if(navigator.share)await navigator.share({title:'منيو '+(restaurant?.name||'المطعم')+' | معارف',text:'تصفح المنيو واطلب من '+(restaurant?.name||'المطعم'),url:shareUrl});
+   else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(shareUrl);alert('تم نسخ رابط المنيو. يمكنك إرساله للعميل أو تحويله إلى QR.');}
+   else window.prompt('انسخ رابط المنيو وشاركه مع عملائك:',shareUrl);
+  }catch(error){if(error?.name!=='AbortError')alert('تعذر مشاركة الرابط تلقائيًا. يمكنك نسخ الرابط من شريط العنوان.');}
+  finally{restaurantShareBusy=false;}
+  return;
+ }
+ const back=e.target.closest('#restaurantBackToList');if(back){selectedRestaurantId='';syncRestaurantMenuUrl('');drawRestaurantMenus();return;}
+ const open=e.target.closest('[data-open-restaurant]');if(open){selectedRestaurantId=open.dataset.openRestaurant;syncRestaurantMenuUrl(selectedRestaurantId);const fold=document.querySelector('#restaurantCatalog')?.closest('details.customer-fold');if(fold)fold.open=true;drawRestaurantMenus();return;}
  const b=e.target.closest('[data-order-item]');if(!b)return;
  const item=restaurantMenuCache.find(x=>x.id===b.dataset.orderItem),restaurant=providers.find(x=>x.id===b.dataset.restaurant);if(!item||!restaurant)return;
  if(restaurantCartRestaurantId&&restaurantCartRestaurantId!==restaurant.id){
