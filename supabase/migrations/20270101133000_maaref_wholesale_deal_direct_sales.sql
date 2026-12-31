@@ -345,6 +345,8 @@ begin
   raise exception 'Invalid Maaref fulfillment status'; end if;
  if p_courier_source is not null and p_courier_source not in ('maaref_direct','marsoul_free','delivery_company') then
   raise exception 'Invalid courier source'; end if;
+ if p_status='out_for_delivery' and (p_delivery_task_id is null or p_courier_source is null) then
+  raise exception 'A linked Maaref delivery task and courier source are required before dispatch'; end if;
  select status into v_old from public.platform_deal_orders where id=p_order_id for update;
  if not found then raise exception 'Maaref order not found'; end if;
  if not (
