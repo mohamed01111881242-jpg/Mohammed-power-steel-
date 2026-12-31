@@ -134,5 +134,18 @@ assert.match(customer, /maaref_food_order_payload_fingerprint/, 'customer retrie
 assert.match(checkout, /maaref_food_order_payload_fingerprint/, 'checkout retries must bind idempotency to the order payload');
 assert.match(customer, /ATOMIC_FOOD_ORDER_ENABLED=false/, 'customer food checkout must remain closed until staging database tests pass');
 assert.match(customer, /restaurant_status==='pending'/, 'customer must see the restaurant acceptance-pending state');
+const liveTrackingMigration = readFileSync('supabase/migrations/20261231190000_maaref_customer_live_delivery_tracking.sql', 'utf8');
+assert.match(customer, /list_customer_food_order_delivery_progress_v2/, 'customer tracking must use the owner-scoped live tracking RPC');
+assert.match(customer, /courier_location_updated_at/, 'customer must display the timestamp of the latest courier location');
+assert.match(customer, /عرض موقع المندوب على الخريطة/, 'customer must have a real map link when a fresh courier position exists');
+assert.match(customer, /يتجدد تلقائيًا أثناء فتح الصفحة/, 'customer must disclose automatic refresh of courier position');
+assert.match(liveTrackingMigration, /r\.created_by = \(select auth\.uid\(\)\)/, 'live courier location must be restricted to the food-order owner');
+assert.match(liveTrackingMigration, /interval '2 minutes'/, 'live courier location must expire when stale');
+assert.match(liveTrackingMigration, /d\.status not in \('completed','cancelled'\)/, 'live courier location must stop after terminal delivery states');
+assert.match(liveTrackingMigration, /a\.assignment_status in \('accepted','heading_to_pickup','picked_up','heading_to_customer'\)/, 'courier location must not be exposed before the courier accepts the assignment');
+assert.match(liveTrackingMigration, /platform_courier_presence/, 'free Maaref courier tracking must use its own presence source');
+assert.match(liveTrackingMigration, /delivery_courier_presence/, 'delivery-company courier tracking must use its separate presence source');
+assert.match(liveTrackingMigration, /grant execute on function public\.list_customer_food_order_delivery_progress_v2\(uuid\[\]\) to authenticated/, 'live tracking RPC must be authenticated-only');
+
 
 console.log('Maaref customer, restaurant and courier domain checks passed.');
