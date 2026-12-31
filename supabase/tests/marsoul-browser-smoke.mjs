@@ -49,7 +49,7 @@ try {
   await page.locator('#createAccount').click();
   assert.match(await page.locator('#registerMessage').textContent(), /صيغة البريد الإلكتروني غير صحيحة/, 'Malformed email must show an email-specific validation message');
   assert.equal(await page.evaluate(() => window.__signupCalls), 0, 'Malformed email must not call Supabase Auth');
-  await page.locator('#registerEmail').fill('driver@example.com\\u200f');
+  await page.locator('#registerEmail').fill('driver@example.com\u200f');
   await page.locator('#registerPassword').fill('1234567');
   await page.locator('#createAccount').click();
   assert.match(await page.locator('#registerMessage').textContent(), /كلمة المرور يجب ألا تقل عن 8 أحرف/, 'Short password must show a password-specific validation message');
