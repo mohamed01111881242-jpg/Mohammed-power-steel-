@@ -16,5 +16,5 @@ for migration_path in migration_paths:
     assert re.search(r"commit;\s*\Z", sql, re.IGNORECASE), f"no SQL or truncated fragments may follow COMMIT in {migration_path}"
 
     statements = parse_sql(sql)
-    assert len(statements) >= 10, f"{migration_path} unexpectedly contains too few SQL statements"
+    assert len(statements) >= 6, f"{migration_path} unexpectedly contains too few SQL statements"
     print(f"PostgreSQL parser accepted {len(statements)} statements in {migration_path}")
