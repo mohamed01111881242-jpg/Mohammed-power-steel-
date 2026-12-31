@@ -124,6 +124,8 @@ assert.match(foodOrderDeliveryQuoteMigration, /Customer delivery quote approval 
 assert.match(foodOrderDeliveryQuoteMigration, /private\.create_restaurant_food_order_delivery_request/, 'restaurant ready flow must create a delivery task without bypassing the quote gate');
 assert.match(deliveryRouteQuoteFunction, /isFoodOrderCustomer/, 'food-order owner must be allowed to request the delivery route quote');
 assert.match(deliveryRouteQuoteFunction, /road_distance_meters: Math\.round\(road\.distance\)/, 'route quote must persist the server-calculated road distance');
+assert.ok(deliveryRouteQuoteFunction.indexOf('update(routeSnapshot)') >= 0 && deliveryRouteQuoteFunction.indexOf('update(quoteSnapshot)') > deliveryRouteQuoteFunction.indexOf('update(routeSnapshot)'), 'new quote metadata must be written only after route-change invalidation has run');
+assert.match(deliveryRouteQuoteFunction, /save_customer_food_delivery_route_quote/, 'food delivery quote must use a one-time customer approval token');
 assert.match(customer, /data-food-delivery-quote/, 'customer must be able to request the delivery fee quote');
 assert.match(customer, /data-food-delivery-approve/, 'customer must explicitly approve the delivery fee before dispatch');
 assert.match(liveTrackingMigration, /awaiting_customer_quote/, 'customer tracking must show the pending delivery quote state');
