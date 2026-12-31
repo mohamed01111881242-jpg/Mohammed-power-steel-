@@ -600,6 +600,77 @@ begin
  end;
 end $block$;
 
+-- A ready food order must remain undispatched until the customer approves a server route quote.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+do $block$
+declare v_order uuid; v_metrics record;
+begin
+ v_order:=public.test_food_order_request_id('10000000-0000-4000-8000-000000000005');
+ select * into v_metrics from public.test_food_delivery_quote_metrics(v_order);
+ if v_metrics.delivery_fee is not null or v_metrics.dispatch_count<>0 then
+  raise exception 'Food delivery dispatched or charged before customer quote approval';
+ end if;
+end $block$;
+
+-- Simulate a trusted server route quote (OSRM distance x approved 8 EGP/km tariff).
+reset role;
+insert into public.delivery_route_quotes(
+ id,delivery_request_id,organization_id,pricing_rule_id,road_distance_km,delivery_fee_egp,quote_expires_at
+)
+select '20000000-0000-4000-8000-000000000001',d.id,null,
+ '30000000-0000-4000-8000-000000000001',3.5,28,now()+interval '15 minutes'
+from public.service_requests d
+where d.parent_request_id=public.test_food_order_request_id('10000000-0000-4000-8000-000000000005')
+ and d.request_type='delivery';
+update public.delivery_route_details rd
+set road_distance_meters=3500,road_duration_seconds=600,route_provider='osrm',
+ route_geometry='{"type":"LineString","coordinates":[]}'::jsonb,
+ quoted_delivery_fee_egp=28,pricing_rule_id='30000000-0000-4000-8000-000000000001',
+ quote_created_at=now(),quote_expires_at=now()+interval '15 minutes'
+where rd.delivery_request_id=(select d.id from public.service_requests d
+ where d.parent_request_id=public.test_food_order_request_id('10000000-0000-4000-8000-000000000005')
+  and d.request_type='delivery' limit 1);
+
+-- A different customer cannot approve this quote.
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+do $block$
+declare v_order uuid;
+begin
+ v_order:=public.test_food_order_request_id('10000000-0000-4000-8000-000000000005');
+ begin
+  perform public.approve_restaurant_food_order_delivery_quote_v2(v_order,'20000000-0000-4000-8000-000000000001');
+  raise exception 'Another customer approved a food delivery quote';
+ exception when others then
+  if sqlerrm='Another customer approved a food delivery quote' then raise; end if;
+ end;
+end $block$;
+
+-- The order owner approves once; retries reuse the same approved quote and dispatch task.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+do $block$
+declare v_order uuid; v_result jsonb; v_metrics record;
+begin
+ v_order:=public.test_food_order_request_id('10000000-0000-4000-8000-000000000005');
+ v_result:=public.approve_restaurant_food_order_delivery_quote_v2(v_order,'20000000-0000-4000-8000-000000000001');
+ if coalesce((v_result->>'success')::boolean,false) is not true then
+  raise exception 'Customer quote approval did not succeed';
+ end if;
+ select * into v_metrics from public.test_food_delivery_quote_metrics(v_order);
+ if v_metrics.delivery_fee<>28 then raise exception 'Approved road fee was not saved: %',v_metrics.delivery_fee; end if;
+ if v_metrics.approved_quote_id<>'20000000-0000-4000-8000-000000000001' then
+  raise exception 'Approved quote identity was not persisted';
+ end if;
+ if v_metrics.dispatch_count<>1 then raise exception 'Courier dispatch did not start exactly once'; end if;
+ perform public.approve_restaurant_food_order_delivery_quote_v2(v_order,'20000000-0000-4000-8000-000000000001');
+ select * into v_metrics from public.test_food_delivery_quote_metrics(v_order);
+ if v_metrics.dispatch_count<>1 then raise exception 'Quote approval retry duplicated courier dispatch'; end if;
+end $block$;
+
 -- A pending order rejected by the restaurant restores its inventory and records a reason.
 reset role;
 set role authenticated;
