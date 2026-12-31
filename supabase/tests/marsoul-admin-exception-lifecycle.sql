@@ -12,8 +12,10 @@ begin
   if not (select relrowsecurity from pg_class where oid=v_table) then
     raise exception 'Exception table must have RLS enabled';
   end if;
-  if has_table_privilege('anon',v_table,'select,insert,update,delete')
-     or has_table_privilege('authenticated',v_table,'select,insert,update,delete') then
+  if has_table_privilege('anon',v_table,'select') or has_table_privilege('anon',v_table,'insert')
+     or has_table_privilege('anon',v_table,'update') or has_table_privilege('anon',v_table,'delete')
+     or has_table_privilege('authenticated',v_table,'select') or has_table_privilege('authenticated',v_table,'insert')
+     or has_table_privilege('authenticated',v_table,'update') or has_table_privilege('authenticated',v_table,'delete') then
     raise exception 'Exception table must not be directly accessible to API roles';
   end if;
 
