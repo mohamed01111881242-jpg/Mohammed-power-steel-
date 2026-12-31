@@ -242,16 +242,17 @@ async function loadMenu(){
   db.from('restaurant_menu_item_inventory').select('menu_item_id,restaurant_organization_id,variant_name,track_inventory,quantity_on_hand,is_available').eq('restaurant_organization_id',current.organization_id)
  ]);
  if(menuResult.error){$('#menuList').innerHTML='<div class="notice">تعذر تحميل المنيو: '+esc(menuResult.error.message)+'</div>';return;}
- if(inventoryResult.error){inventoryRows=[];console.warn('Restaurant inventory unavailable:',inventoryResult.error.message);}
+ const inventoryReady=!inventoryResult.error;
+ if(!inventoryReady){inventoryRows=[];console.warn('Restaurant inventory unavailable:',inventoryResult.error.message);}
  else inventoryRows=inventoryResult.data||[];
  menuRows=menuResult.data||[];
  $('#menuList').innerHTML=menuRows.map(x=>{
   const variants=Array.isArray(x.price_options)&&x.price_options.length?x.price_options:[{name:'السعر الأساسي',price:x.price_egp}];
-  const stockControls=variants.map(v=>{
+  const stockControls=inventoryReady?variants.map(v=>{
    const variantName=v.name||'السعر الأساسي';
    const stock=inventoryRows.find(i=>i.menu_item_id===x.id&&i.variant_name===variantName)||{};
    return '<div class="line" data-inventory-row><div><strong>'+esc(variantName)+'</strong><div class="grid"><label class="muted"><input type="checkbox" data-stock-track '+(stock.track_inventory?'checked':'')+'> تتبع الكمية</label><label class="muted">المتاح <input type="number" min="0" max="100000" step="1" data-stock-quantity value="'+Number(stock.quantity_on_hand||0)+'"></label><label class="muted"><input type="checkbox" data-stock-available '+(stock.is_available!==false?'checked':'')+'> متاح للبيع</label></div></div><button type="button" class="light" data-stock-save="'+esc(x.id)+'" data-stock-variant="'+esc(variantName)+'">حفظ المخزون</button></div>';
-  }).join('');
+  }).join(''):'<p class="notice">إدارة المخزون ستظهر بعد تطبيق ترحيل قاعدة البيانات الخاص بالمخزون. لم يتم حفظ أي تغيير.</p>';
   return '<article class="menu-item"><div class="order-top"><div><strong>'+esc(x.name)+'</strong><div class="muted">'+esc(x.category)+' · '+Number(x.price_egp).toFixed(2)+' جنيه</div></div><span class="pill '+(x.is_available?'green':'red')+'">'+(x.is_available?'متاح للطلب':'متوقف مؤقتًا')+'</span></div><p class="muted">'+esc(x.description||'')+'</p>'+(x.image_url?'<img src="'+esc(x.image_url)+'" alt="" style="width:90px;height:70px;object-fit:cover;border-radius:9px">':'')+'<div class="muted">الأحجام: '+(x.price_options||[]).map(o=>esc(o.name)+' '+Number(o.price)+' ج').join(' · ')+'<br>الإضافات: '+(x.addons||[]).map(a=>esc(a.name)+' '+Number(a.price)+' ج').join(' · ')+'</div><section class="panel"><strong>المخزون والتوفر حسب الحجم</strong><p class="muted">عند تفعيل تتبع الكمية، يمنع النظام بيع كمية أكبر من الرصيد داخل معاملة إنشاء الطلب.</p>'+stockControls+'</section><div class="actions"><button class="light" data-edit="'+esc(x.id)+'">تعديل</button><button class="light" data-toggle="'+esc(x.id)+'">'+(x.is_available?'إيقاف مؤقت':'إتاحة الصنف')+'</button><button class="danger" data-delete="'+esc(x.id)+'">حذف</button></div></article>';
  }).join('')||'<div class="empty">لم تتم إضافة أصناف بعد. ابدأ بإضافة أول صنف.</div>';
 }
