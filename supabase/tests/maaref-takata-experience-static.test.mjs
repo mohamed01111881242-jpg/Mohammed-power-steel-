@@ -280,3 +280,8 @@ assert.match(customer, /platform_deal_server_now/, 'customer countdown must use 
 assert.match(platformDealsMigration, /admin_review_platform_deal_participation/, 'platform admin must explicitly review restaurant participation');
 assert.match(admin, /id="platformDealParticipationList"/, 'owner dashboard must review deal partner applications');
 assert.match(admin, /admin_review_platform_deal_participation/, 'owner moderation must use the permission-checked review RPC');
+
+assert.match(platformDealsMigration, /minimum_order_quantity integer not null default 1/, 'wholesale deal must support a minimum order quantity');
+assert.match(platformDealsMigration, /wholesale_unit_price_egp numeric/, 'platform deals must support a wholesale unit price');
+assert.match(admin, /name="minimum_order_quantity"/, 'owner deal form must configure minimum quantity');
+assert.match(restaurant, /سعر الجملة للمطعم/, 'restaurant app must show the wholesale price context');
