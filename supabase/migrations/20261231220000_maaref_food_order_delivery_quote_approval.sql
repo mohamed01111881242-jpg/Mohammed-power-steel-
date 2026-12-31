@@ -331,9 +331,13 @@ begin
  select * into v_route
  from public.delivery_route_details where delivery_request_id=v_delivery.id for update;
  v_approved_quote_id:=v_route.customer_approved_quote_id;
+ select * into v_quote from public.delivery_route_quotes q
+ where q.delivery_request_id=v_delivery.id and q.organization_id is null
+ for update;
 
  if v_delivery.delivery_fee_egp is not null then
-  if v_approved_quote_id is distinct from p_quote_id then
+  if v_approved_quote_id is distinct from v_quote.id
+   or v_quote.approval_token is distinct from p_quote_token then
    raise exception 'A different delivery quote was already approved';
   end if;
   v_dispatch:=private.dispatch_ready_restaurant_food_order(v_delivery.id);
