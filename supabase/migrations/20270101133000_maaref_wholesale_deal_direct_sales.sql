@@ -285,7 +285,10 @@ begin
        and o.quantity=p_quantity and o.contact_name=btrim(p_contact_name)
        and o.contact_phone=btrim(p_contact_phone)
        and o.delivery_address=btrim(p_delivery_address)
-       and o.delivery_city=btrim(p_delivery_city)) then
+       and o.delivery_city=btrim(p_delivery_city)
+       and o.delivery_latitude is not distinct from p_delivery_latitude
+       and o.delivery_longitude is not distinct from p_delivery_longitude
+       and o.order_note=left(coalesce(p_order_note,''),1000)) then
      raise exception 'Idempotency key was already used with different deal order data';
    end if;
    return v_order_id;
@@ -326,6 +329,33 @@ end;
 $function$;
 revoke all on function public.create_maaref_deal_order_atomic_v2(uuid,uuid,text,uuid,integer,text,text,text,text,double precision,double precision,text) from public,anon;
 grant execute on function public.create_maaref_deal_order_atomic_v2(uuid,uuid,text,uuid,integer,text,text,text,text,double precision,double precision,text) to authenticated;
+
+create or replace function public.admin_list_maaref_deal_orders_v1()
+returns table(
+ id uuid,deal_title text,buyer_type text,buyer_organization_id uuid,
+ quantity integer,unit_price_egp numeric,total_egp numeric,status text,
+ contact_name text,contact_phone text,delivery_address text,delivery_city text,
+ created_at timestamptz,invoice_number text,fulfillment_status text
+)
+language plpgsql security definer set search_path=''
+as $function$
+begin
+ if (select auth.uid()) is null or not private.is_platform_admin() then
+  raise exception 'Platform administrator access required' using errcode='42501';
+ end if;
+ return query
+ select o.id,d.title,o.buyer_type,o.buyer_organization_id,o.quantity,
+  o.unit_price_egp,o.total_egp,o.status,o.contact_name,o.contact_phone,
+  o.delivery_address,o.delivery_city,o.created_at,i.invoice_number,f.status
+ from public.platform_deal_orders o
+ join public.platform_deals d on d.id=o.deal_id
+ left join public.platform_deal_invoices i on i.order_id=o.id
+ left join public.platform_deal_fulfillment f on f.order_id=o.id
+ order by o.created_at desc limit 100;
+end;
+$function$;
+revoke all on function public.admin_list_maaref_deal_orders_v1() from public,anon;
+grant execute on function public.admin_list_maaref_deal_orders_v1() to authenticated;
 
 create or replace function public.admin_update_maaref_deal_fulfillment_v2(
  p_order_id uuid,
