@@ -299,3 +299,6 @@ assert.match(platformDealsMigration, /platform_deal_orders/, 'food orders must r
 assert.match(platformDealsMigration, /parent_request_id=v_request_id and request_type='delivery'/, 'deal identity must be copied to the courier delivery request');
 assert.match(customer, /create_food_order_from_platform_deal_atomic_v1/, 'customer checkout must use the deal-aware order RPC when entering from a deal');
 assert.match(courier, /request_details/, 'courier task cards must show the deal context carried by the delivery request');
+
+assert.match(platformDealsPostgresTest, /deal checkout did not create its order relationship/, 'PostgreSQL tests must prove the meal deal is linked to the atomic food order');
+assert.match(platformDealsPostgresTest, /deal identity was not carried into the courier delivery request/, 'PostgreSQL tests must prove the deal label reaches the courier request');
