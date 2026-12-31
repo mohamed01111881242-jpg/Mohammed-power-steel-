@@ -127,7 +127,7 @@ assert.match(foodOrderDeliveryQuoteMigration, /private\.create_restaurant_food_o
 assert.match(deliveryRouteQuoteFunction, /isFoodOrderCustomer/, 'food-order owner must be allowed to request the delivery route quote');
 assert.match(deliveryRouteQuoteFunction, /road_distance_meters: Math\.round\(road\.distance\)/, 'route quote must persist the server-calculated road distance');
 assert.match(deliveryRouteQuoteFunction, /save_delivery_route_quote_atomic/, 'route and quote persistence must use one database transaction');
-assert.doesNotMatch(deliveryRouteQuoteFunction, /update\(routeSnapshot\)|update\(quoteSnapshot\)|save_customer_food_delivery_route_quote|save_delivery_route_quote/, 'edge function must not persist route and quote state through separate writes');
+assert.doesNotMatch(deliveryRouteQuoteFunction, /update\(routeSnapshot\)|update\(quoteSnapshot\)|save_customer_food_delivery_route_quote|save_delivery_route_quote(?!_atomic)/, 'edge function must not persist route and quote state through separate writes');
 assert.match(deliveryRouteQuoteFunction, /p_expected_route_updated_at: route\.updated_at/, 'atomic quote save must reject a route changed while OSRM was calculating');
 assert.match(atomicDeliveryQuoteMigration, /for update/, 'atomic quote persistence must lock the request and route rows');
 assert.match(atomicDeliveryQuoteMigration, /calculate_delivery_price/, 'authoritative tariff selection and calculation must occur inside the transaction');
