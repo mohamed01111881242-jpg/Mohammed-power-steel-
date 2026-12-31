@@ -254,7 +254,7 @@ assert.match(weeklyCourierSchedulePostgresTest, /resubmission did not reset prio
 
 const platformDealsMigration = readFileSync('supabase/migrations/20270101120000_maaref_platform_deals_and_restaurant_participation.sql', 'utf8');
 assert.match(platformDealsMigration, /create table if not exists public\.platform_deals/, 'Maaref deals must be platform-owned records');
-assert.match(platformDealsMigration, /ends_at timestamptz generated always as/, 'deal expiry must be calculated by the database');
+assert.match(platformDealsMigration, /create trigger platform_deals_set_expiry/, 'deal expiry must be calculated by the database');
 assert.match(platformDealsMigration, /duration_hours between 1 and 720/, 'deal duration must be bounded');
 assert.match(platformDealsMigration, /create table if not exists public\.platform_deal_participations/, 'multiple restaurants must be able to participate in one deal');
 assert.match(platformDealsMigration, /private\.has_org_role\(p_organization_id/, 'only restaurant managers may submit participation');
