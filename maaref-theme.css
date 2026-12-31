@@ -52,7 +52,7 @@ html{accent-color:var(--maaref-orange)}
 body{background-color:var(--maaref-page);color:var(--maaref-ink)}
 a:not(.button):not(.btn){color:var(--maaref-charcoal);text-decoration-color:var(--maaref-orange)}
 a:not(.button):not(.btn):hover{color:var(--maaref-charcoal);text-decoration-color:var(--maaref-orange)}
-button:not(.secondary):not(.danger):not(.cancel):not(.ghost):not(.outline):not(.success) :not(.btn-success):not(.btn-danger):not(.error):not(.warning):not(.btn-warning):not([data-tone="success"]){
+button:not(.secondary):not(.danger):not(.cancel):not(.ghost):not(.outline):not(.success):not(.btn-success):not(.btn-danger):not(.error):not(.warning):not(.btn-warning):not([data-tone="success"]){
   background-color:var(--maaref-orange);
   border-color:var(--maaref-orange);
   color:var(--maaref-charcoal);
