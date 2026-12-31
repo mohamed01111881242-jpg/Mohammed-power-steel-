@@ -219,19 +219,25 @@ $('checkoutForm').addEventListener('submit',async e=>{
   const {data:session,error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;
   const user=session.session?.user||activeUser;if(!user)throw new Error('انتهت جلسة الدخول. سجّل الدخول مرة أخرى.');
   const orgId=await ensureCustomerOrg(user),total=cartTotal();
-  // Keep the same idempotency key across ambiguous network retries.
-  let idempotencyKey=sessionStorage.getItem('maaref_food_order_idempotency_key');
-  if(!idempotencyKey){
-   if(!globalThis.crypto?.randomUUID)throw new Error('هذا المتصفح لا يدعم مفتاح حماية الطلب. حدّث المتصفح ثم حاول مرة أخرى.');
-   idempotencyKey=crypto.randomUUID();
-   sessionStorage.setItem('maaref_food_order_idempotency_key',idempotencyKey);
-  }
   const rpcItems=cartState.items.map(x=>({
    menu_item_id:x.itemId||null,
    quantity:Number(x.quantity||0),
    variant_name:x.variantName||'السعر الأساسي',
    addons:(x.addons||[]).map(a=>String(a.name||''))
   }));
+  const orderPayload={customer_organization_id:orgId,restaurant_organization_id:cartState.restaurantId,
+   contact_name:$('contactName').value.trim(),contact_phone:phone,dropoff_address:fullDropoffAddress,
+   dropoff_latitude:lat,dropoff_longitude:lng,dropoff_city:$('dropoffCity').value.trim(),
+   items:rpcItems,order_note:$('orderNote').value.trim()||null};
+  const payloadFingerprint=JSON.stringify(orderPayload);
+  let idempotencyKey=sessionStorage.getItem('maaref_food_order_idempotency_key');
+  const priorFingerprint=sessionStorage.getItem('maaref_food_order_payload_fingerprint');
+  if(!idempotencyKey||priorFingerprint!==payloadFingerprint){
+   if(!globalThis.crypto?.randomUUID)throw new Error('هذا المتصفح لا يدعم مفتاح حماية الطلب. حدّث المتصفح ثم حاول مرة أخرى.');
+   idempotencyKey=crypto.randomUUID();
+   sessionStorage.setItem('maaref_food_order_idempotency_key',idempotencyKey);
+   sessionStorage.setItem('maaref_food_order_payload_fingerprint',payloadFingerprint);
+  }
   const {data:created,error:atomicError}=await db.rpc('create_food_order_atomic_v2',{
    p_idempotency_key:idempotencyKey,
    p_customer_organization_id:orgId,
@@ -250,7 +256,7 @@ $('checkoutForm').addEventListener('submit',async e=>{
   orderCreatedId=created;
   orderFinalized=true;
   sessionStorage.removeItem('maaref_restaurant_checkout_cart');
-  sessionStorage.removeItem('maaref_food_order_idempotency_key');
+  sessionStorage.removeItem('maaref_food_order_idempotency_key');sessionStorage.removeItem('maaref_food_order_payload_fingerprint');
   $('checkoutForm').classList.add('hidden');$('doneCard').classList.remove('hidden');
   $('doneText').textContent='تم إرسال طلبك إلى '+(cartState.restaurantName||'المطعم')+'. رقم الطلب: '+orderCreatedId+'. يمكنك متابعة حالة الطلب من صفحة طلباتي.';
   setStatus($('orderStatus'),'تم تأكيد الطلب بنجاح.','success');
