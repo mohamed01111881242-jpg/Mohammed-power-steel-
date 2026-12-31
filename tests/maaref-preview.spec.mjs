@@ -88,6 +88,33 @@ test('modern charcoal and orange brand is consistent across all main workspaces'
   }
 });
 
+
+test('unified app navigation opens city, bus, Qafla and support sections safely', async ({ page }) => {
+  const writes = await openReadOnly(page, '/app.html');
+  const views = [
+    ['bus', './bus.html'],
+    ['city', './obour.html'],
+    ['qafla', './qafla.html'],
+    ['support', './customer.html#customerInsights']
+  ];
+  for (const [view, target] of views) {
+    await page.locator('[data-view="' + view + '"]').click();
+    await expect(page.locator('#serviceFrame')).toHaveAttribute('src', target);
+    await expect(page.frameLocator('#serviceFrame').locator('body')).toBeVisible();
+    await expect(page.frameLocator('#serviceFrame').locator('html')).toHaveAttribute('dir', 'rtl');
+  }
+  expect(writes).toEqual([]);
+});
+
+test('restaurant business tools remain behind their own login gate', async ({ page }) => {
+  const writes = await openReadOnly(page, '/business-tools.html');
+  await expect(page.locator('#authCard')).toBeVisible();
+  await expect(page.locator('#app')).toBeHidden();
+  await expect(page.locator('#restaurantPanel')).toBeHidden();
+  await expect(page.locator('#restaurantMenuPanel')).toBeHidden();
+  expect(writes).toEqual([]);
+});
+
 test('customer and restaurant layouts fit a mobile viewport', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   try {
