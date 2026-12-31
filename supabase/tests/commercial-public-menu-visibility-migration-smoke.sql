@@ -1,10 +1,7 @@
--- Smoke-test the public menu visibility migration against the real functions
--- created by the isolated commercial migration replay. Do not replace production-shaped
--- function signatures with disposable stubs: PostgreSQL preserves input argument names
--- on CREATE OR REPLACE and would reject a stub with unnamed parameters.
+-- Verify the public menu visibility migration result after the isolated replay.
+-- The migration is intentionally not re-run here: it is a one-time source patch that
+-- raises if its expected pre-patch predicates are absent on an already-patched function.
 \\set ON_ERROR_STOP on
-
-\\ir ../migrations/20261223120000_commercial_public_menu_unit_visibility_fix.sql
 
 DO $assert$
 DECLARE
