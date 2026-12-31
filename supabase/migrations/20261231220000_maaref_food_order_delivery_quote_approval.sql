@@ -454,7 +454,8 @@ begin
   select d.delivery_fee_egp into v_fee
   from public.service_requests d
   where d.id=new.delivery_request_id and d.request_type='delivery'
-    and d.parent_request_id is not null\n    and exists(select 1 from public.service_requests p where p.id=d.parent_request_id and p.request_type='food_order');
+    and d.parent_request_id is not null
+    and exists(select 1 from public.service_requests p where p.id=d.parent_request_id and p.request_type='food_order');
   if v_fee is null then
    raise exception 'Customer delivery quote approval is required before dispatch';
   end if;
