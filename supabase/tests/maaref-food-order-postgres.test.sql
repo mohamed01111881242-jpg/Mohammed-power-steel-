@@ -9,7 +9,9 @@ create schema private;
 create table auth.users (id uuid primary key);
 create or replace function auth.uid()
 returns uuid language sql stable
-as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+as $ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $;
+grant usage on schema auth to anon, authenticated;
+grant execute on function auth.uid() to public;
 
 create table public.organizations (
   id uuid primary key,
@@ -258,6 +260,38 @@ begin
  where menu_item_id='00000000-0000-4000-8000-000000000301' and variant_name='كبير';
  if v_stock<>8 then raise exception 'Invalid order payload changed inventory'; end if;
 end $$;
+
+-- Stock exhaustion must reject the order without leaving parent rows or a reservation.
+reset role;
+update public.restaurant_menu_item_inventory
+set quantity_on_hand=1
+where menu_item_id='00000000-0000-4000-8000-000000000301' and variant_name='كبير';
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+do $
+declare v_before integer; v_after integer;
+begin
+ select count(*) into v_before from public.service_requests where request_type='food_order';
+ begin
+  perform public.create_food_order_atomic_v2(
+   '10000000-0000-4000-8000-000000000005',
+   '00000000-0000-4000-8000-000000000101','00000000-0000-4000-8000-000000000201',
+   'عميل الاختبار','01012345678','عنوان',30,31,'العبور',
+   '[{"menu_item_id":"00000000-0000-4000-8000-000000000301","quantity":2,"variant_name":"كبير"}]'::jsonb,null);
+  raise exception 'Insufficient stock unexpectedly accepted';
+ exception when others then
+  if sqlerrm='Insufficient stock unexpectedly accepted' then raise; end if;
+  if position('Insufficient stock' in sqlerrm)=0 then raise; end if;
+ end;
+ select count(*) into v_after from public.service_requests where request_type='food_order';
+ if v_after<>v_before then raise exception 'Insufficient stock left a partial order'; end if;
+end $;
+reset role;
+update public.restaurant_menu_item_inventory
+set quantity_on_hand=10
+where menu_item_id='00000000-0000-4000-8000-000000000301' and variant_name='كبير';
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 
 -- Customer cancels before acceptance: inventory is restored exactly once.
 do $$
