@@ -1218,7 +1218,7 @@ async function loadCustomerRequests(){
    const progress=foodProgressById.get(r.id),delivery=deliveryProgressById.get(r.id);
    const canManage=r.status==='open'&&!acceptedIds.has(r.id)&&(r.request_type!=='food_order'||progress?.restaurant_status==='pending');
    const budget=(r.budget_min!=null||r.budget_max!=null)?'<p class="muted">الميزانية: '+(r.budget_min!=null?Number(r.budget_min).toLocaleString('ar-EG'):'—')+' إلى '+(r.budget_max!=null?Number(r.budget_max).toLocaleString('ar-EG'):'—')+' جنيه</p>':'';
-   const controls=canManage?'<div class="actions"><button type="button" class="light" data-customer-request-edit="'+esc(r.id)+'">تعديل الطلب</button><button type="button" style="background:#fff0ed;color:#a63232" data-customer-request-cancel="'+esc(r.id)+'">إلغاء الطلب</button></div>':(r.status==='open'&&acceptedIds.has(r.id)?'<p class="muted">تم قبول عرض على هذا الطلب؛ التعديل والإلغاء متوقفان لحماية الاتفاق.</p>':'');
+   const controls=canManage?'<div class="actions"><button type="button" class="light" data-customer-request-edit="'+esc(r.id)+'">تعديل الطلب</button><button type="button" style="background:#fff0ed;color:#a63232" data-customer-request-cancel="'+esc(r.id)+'" data-request-type="'+esc(r.request_type)+'">إلغاء الطلب</button></div>':(r.status==='open'&&acceptedIds.has(r.id)?'<p class="muted">تم قبول عرض على هذا الطلب؛ التعديل والإلغاء متوقفان لحماية الاتفاق.</p>':'');
    let foodProgressHtml='',deliveryProgressHtml='';
    if(r.request_type==='food_order'&&r.status!=='cancelled'){
     if(progress){
@@ -1278,8 +1278,12 @@ $('#customerRequestList').addEventListener('click',async function(event){
   if(!db||!requestId)return;
   const originalText=cancel.textContent;cancel.disabled=true;cancel.textContent='جارٍ الإلغاء...';
   let rpcError=null;
-  try{const result=await db.rpc('customer_cancel_service_request',{p_request_id:requestId});rpcError=result.error||null;}
-  catch(error){rpcError=error;}
+  try{
+   const result=cancel.dataset.requestType==='food_order'
+    ? await db.rpc('customer_cancel_pending_food_order',{p_request_id:requestId,p_reason:'إلغاء العميل قبل قبول المطعم'})
+    : await db.rpc('customer_cancel_service_request',{p_request_id:requestId});
+   rpcError=result.error||null;
+  }catch(error){rpcError=error;}
   if(rpcError){alert('تعذر إلغاء الطلب: '+(rpcError.message||'تعذر الاتصال. حاول مرة أخرى.'));cancel.disabled=false;cancel.textContent=originalText||'إلغاء الطلب';return;}
   alert('تم إلغاء الطلب بنجاح.');
   const refreshes=await Promise.allSettled([loadCustomerRequests(),loadCustomerReport(),loadCustomerOffers()]);
