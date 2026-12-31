@@ -58,11 +58,17 @@ jobs:
           npm install --no-save @playwright/test@1.56.1
       - name: Verify courier approval and private-document security guards
         run: node supabase/tests/courier-universal-approval-static.test.mjs
+      - name: Verify restaurant menu, checkout, brand and JavaScript guards
+        run: node supabase/tests/restaurant-menu-preview-static.test.mjs
       - name: Install free Chromium browser
         run: npx playwright install --with-deps chromium
-      - name: Run read-only browser checks against the isolated preview
+      - name: Start local preview from the exact checked-out commit
+        run: python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/maaref-preview-http.log 2>&1 &
+      - name: Wait for local preview server
+        run: for attempt in $(seq 1 20); do curl -fsS http://127.0.0.1:4173/customer.html >/dev/null && exit 0; sleep 1; done; cat /tmp/maaref-preview-http.log; exit 1
+      - name: Run Chromium checks against the exact branch source (read-only)
         env:
-          MAAREF_PREVIEW_URL: https://422d821d-mohammed-power-steel.mohamed01111881242.workers.dev
+          MAAREF_PREVIEW_URL: http://127.0.0.1:4173
         run: npx playwright test
       - name: Upload browser evidence on failure
         if: failure()
