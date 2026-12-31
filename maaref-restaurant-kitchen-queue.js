@@ -36,7 +36,11 @@
     const now = Date.now();
     const queue = orders.filter(order => order && activeStates.has(order.order_status))
       .map(order => {
-        const startedAt = order.order_status === 'preparing' ? order.kitchen_updated_at : order.request_created_at;
+        // stage_started_at is returned as kitchen_updated_at by list_restaurant_orders_v2.
+        // It is the authoritative start of the current stage, not the order creation time.
+        // Only a pending order may safely fall back to request_created_at.
+        const startedAt = order.kitchen_updated_at ||
+          (order.order_status === 'pending' ? order.request_created_at : null);
         const age = elapsedMinutes(startedAt, now);
         const expected = Number(order.prep_minutes);
         const late = age !== null && (order.order_status === 'pending'
