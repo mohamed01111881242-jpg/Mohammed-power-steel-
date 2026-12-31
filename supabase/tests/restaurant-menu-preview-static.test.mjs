@@ -38,7 +38,7 @@ for (const [name, html] of [['customer.html', customer], ['restaurant.html', res
 assert.ok(customer.indexOf('id="restaurantCatalog"') < customer.indexOf('<section class="hero maaref-hero">'));
 assert.match(customer, /\.maaref-hero\{display:none!important\}/);
 assert.match(customer, /restaurant-featured-dish/);
-assert.match(customer, /افتح المنيو/);
+assert.match(customer, /تصفح المنيو/);
 
 // Competitive marketplace cards use a clean two-column mobile grid and never claim unverified live/open status.
 assert.match(customer, /restaurant-cover-count/);
