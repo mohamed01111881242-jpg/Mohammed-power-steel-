@@ -34,6 +34,13 @@ for (const [name, html] of [['customer.html', customer], ['restaurant.html', res
   }
 }
 
+// Restaurant discovery is the primary customer landing experience, not a collapsed secondary accordion.
+assert.match(customer, /جعان\؟/);
+assert.match(customer, /مطاعم قريبة منك/);
+assert.match(customer, /id="restaurantCatalog"/);
+assert.match(customer, /restaurant-marketplace-section/);
+assert.doesNotMatch(customer, /<details class="customer-fold"><summary>🍽️ المطاعم والوجبات/);
+
 // Mobile customer sidebar must be dismissible by toggle, outside tap, Escape, and navigation.
 assert.match(customer, /function setCustomerSidebarOpen\(open\)/);
 assert.match(customer, /document\.addEventListener\('pointerdown'/);
