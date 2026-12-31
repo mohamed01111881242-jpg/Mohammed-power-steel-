@@ -12,6 +12,7 @@ on:
       - "restaurant-checkout.html"
       - "maaref-restaurant-kitchen-queue.js"
       - "supabase/migrations/**"
+      - "supabase/migrations/20270101133000_maaref_wholesale_deal_direct_sales.sql"
       - "maaref-takata-experience.css"
       - "supabase/tests/maaref-takata-experience-static.test.mjs"
       - "supabase/tests/maaref-browser-smoke.test.mjs"
