@@ -502,7 +502,7 @@ begin
       and i.variant_name = reservations.variant_name;
 
     delete from private.restaurant_order_inventory_reservations
-    where request_id = p_request_id and restored_at is null and consumed_at is null;
+    where request_id = p_request_id;
   elsif v_next = 'ready' then
     delete from private.restaurant_order_inventory_reservations
     where request_id = p_request_id and restored_at is null and consumed_at is null;
