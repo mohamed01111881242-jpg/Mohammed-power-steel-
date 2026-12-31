@@ -13,6 +13,7 @@ on:
       - "supabase/migrations/**"
       - "maaref-takata-experience.css"
       - "supabase/tests/maaref-takata-experience-static.test.mjs"
+      - "supabase/tests/maaref-browser-smoke.test.mjs"
       - ".github/workflows/maaref-takata-experience-checks.yml"
   pull_request:
     branches:
@@ -41,5 +42,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Run offline Chromium smoke tests
+        run: node supabase/tests/maaref-browser-smoke.test.mjs
       - name: Verify shared experience layer and operational controls
         run: node supabase/tests/maaref-takata-experience-static.test.mjs
