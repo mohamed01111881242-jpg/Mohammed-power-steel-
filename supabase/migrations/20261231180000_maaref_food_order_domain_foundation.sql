@@ -122,6 +122,21 @@ create table if not exists private.food_order_idempotency (
 );
 revoke all on table private.food_order_idempotency from public, anon, authenticated;
 
+create table if not exists private.restaurant_order_inventory_reservations (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.service_requests(id) on delete cascade,
+  menu_item_id uuid not null,
+  restaurant_organization_id uuid not null references public.organizations(id) on delete cascade,
+  variant_name text not null,
+  quantity integer not null check (quantity > 0),
+  restored_at timestamptz,
+  consumed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists restaurant_order_inventory_reservations_request_idx
+  on private.restaurant_order_inventory_reservations(request_id, restored_at, consumed_at);
+revoke all on table private.restaurant_order_inventory_reservations from public, anon, authenticated;
+
 create or replace function public.create_food_order_atomic_v2(
   p_idempotency_key uuid,
   p_customer_organization_id uuid,
@@ -346,6 +361,11 @@ begin
             updated_at = now()
         where menu_item_id = v_menu_item_id
           and variant_name = v_variant_name;
+        insert into private.restaurant_order_inventory_reservations (
+          request_id, menu_item_id, restaurant_organization_id, variant_name, quantity
+        ) values (
+          v_request_id, v_menu_item_id, p_restaurant_organization_id, v_variant_name, v_quantity
+        );
       end if;
     end if;
 
@@ -462,6 +482,29 @@ begin
       cancellation_reason = case when v_next = 'cancelled' then left(btrim(p_reason), 500) else cancellation_reason end
   where request_id = p_request_id
     and restaurant_organization_id = p_restaurant_organization_id;
+
+  if v_next in ('rejected','cancelled') then
+    update public.restaurant_menu_item_inventory i
+    set quantity_on_hand = i.quantity_on_hand + reservations.quantity,
+        updated_at = v_now
+    from (
+      select menu_item_id, variant_name, sum(quantity)::integer as quantity
+      from private.restaurant_order_inventory_reservations
+      where request_id = p_request_id and restored_at is null and consumed_at is null
+      group by menu_item_id, variant_name
+    ) reservations
+    where i.menu_item_id = reservations.menu_item_id
+      and i.restaurant_organization_id = p_restaurant_organization_id
+      and i.variant_name = reservations.variant_name;
+
+    update private.restaurant_order_inventory_reservations
+    set restored_at = v_now
+    where request_id = p_request_id and restored_at is null and consumed_at is null;
+  elsif v_next = 'ready' then
+    update private.restaurant_order_inventory_reservations
+    set consumed_at = v_now
+    where request_id = p_request_id and restored_at is null and consumed_at is null;
+  end if;
 
   insert into public.restaurant_order_stage_events (
     request_id, restaurant_organization_id, from_status, to_status,
