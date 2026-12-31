@@ -994,6 +994,10 @@ $('#marketPromotionFilters')?.addEventListener('click',e=>{
  drawMarketplacePromotions();
  drawPlatformAds();
 });
+$('#marketPromotionList')?.addEventListener('click',e=>{
+ const link=e.target.closest('[data-promo-title]');if(!link)return;
+ $('#restaurantCatalog')?.closest('details')?.setAttribute('open','');
+});
 
 
 let platformAdRows=[],platformAdVisitorKey='';
