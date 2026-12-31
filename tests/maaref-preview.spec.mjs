@@ -13,7 +13,7 @@ async function openReadOnly(page, path) {
   });
   let response;
   try {
-    response = await page.goto(path, { waitUntil: 'domcontentloaded' });
+    response = await page.goto(path + (path.includes('?') ? '&' : '?') + 'mrf_preview_check=modern-20261231', { waitUntil: 'domcontentloaded' });
   } catch (error) {
     if (!String(error).includes('net::ERR_FAILED')) throw error;
     await page.waitForTimeout(1000);
