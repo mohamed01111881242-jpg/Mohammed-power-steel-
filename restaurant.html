@@ -79,6 +79,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
    <button data-page="orders">الطلبات والتجهيز</button>
    <button data-page="menu">المنيو والأسعار</button>
    <button data-page="hours">مواعيد العمل</button>
+   <button data-page="platformDeals">صفقات معارف</button>
   </nav>
   <div class="aside-foot">معارف تفصل بين تشغيل المطعم وإدارة التوصيل. رسوم التوصيل والمندوب مسؤولية شركة التوصيل.</div>
  </aside>
@@ -124,6 +125,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     <div class="head"><h2>ساعات العمل الأسبوعية</h2><span class="muted">التوقيت المحلي: القاهرة</span></div>
     <div class="panel"><p class="muted">حدد مواعيد كل يوم. يمكن إغلاق يوم كامل. إعداد المواعيد يساعد العميل على معرفة مواعيد المطعم.</p><div id="hoursRows"></div><div class="actions"><button id="saveHours">حفظ مواعيد العمل</button><button class="light" id="reloadHours">إعادة تحميل</button></div><p id="hoursStatus" class="notice">جارٍ تحميل المواعيد...</p></div>
    </section>
+<section class="page" id="platformDeals">
+ <div class="head"><div><h2>صفقات معارف المتاحة للمطاعم</h2><p class="muted">صفقات تنشئها منصة معارف بشكل مستقل. قد تشارك فيها عدة مطاعم؛ قبول مشاركتك يحتاج مراجعة واعتماد الإدارة.</p></div><button class="light" id="refreshPlatformDeals" type="button">تحديث الصفقات</button></div>
+ <div id="restaurantPlatformDeals" class="list"><div class="empty">جارٍ تحميل الصفقات...</div></div>
+</section>
   </div>
  </main>
 </div>
@@ -165,7 +170,33 @@ $('#showPublicMenuQr')?.addEventListener('click',()=>{
  wrap.hidden=false;
  $('#menuQrStatus').textContent='امسح الرمز بكاميرا الهاتف لفتح منيو هذا المطعم.';
 });
-async function chooseOrg(){current=orgs[Number($('#orgSelect').value)||0];if(!current)return;subscribeRestaurantOrderChanges();refreshMenuShare();const o=current.organizations;$('#orgName').textContent=o.name;$('#orgMeta').textContent=(o.city||'')+' · '+(['owner','admin','manager'].includes(current.member_role)?'صلاحية إدارة':'صلاحية عرض فقط');const can=['owner','admin','manager'].includes(current.member_role);document.querySelectorAll('#menuForm input,#menuForm textarea,#menuForm button,#hoursRows input,#saveHours,#pickupAddress,#detectPickupLocation,#savePickupLocation,#deliveryPartnerSelect,#deliveryPartnerPriority,#addDeliveryPartner').forEach(el=>el.disabled=!can);await Promise.all([loadOrders(),loadMenu(),loadHours(),loadMetrics(),loadPickupLocation(),loadDeliveryPartners()]);}
+async function chooseOrg(){current=orgs[Number($('#orgSelect').value)||0];if(!current)return;subscribeRestaurantOrderChanges();refreshMenuShare();const o=current.organizations;$('#orgName').textContent=o.name;$('#orgMeta').textContent=(o.city||'')+' · '+(['owner','admin','manager'].includes(current.member_role)?'صلاحية إدارة':'صلاحية عرض فقط');const can=['owner','admin','manager'].includes(current.member_role);document.querySelectorAll('#menuForm input,#menuForm textarea,#menuForm button,#hoursRows input,#saveHours,#pickupAddress,#detectPickupLocation,#savePickupLocation,#deliveryPartnerSelect,#deliveryPartnerPriority,#addDeliveryPartner').forEach(el=>el.disabled=!can);await Promise.all([loadOrders(),loadMenu(),loadHours(),loadMetrics(),loadPickupLocation(),loadDeliveryPartners(),loadRestaurantPlatformDeals()]);}
+
+async function loadRestaurantPlatformDeals(){
+ const host=$('#restaurantPlatformDeals');if(!host||!current)return;
+ const {data,error}=await db.from('platform_deals').select('id,title,description,deal_type,components,customer_price_egp,restaurant_target_price_egp,original_price_egp,quantity_limit,starts_at,ends_at,status').eq('status','active').lte('starts_at',new Date().toISOString()).gt('ends_at',new Date().toISOString()).order('ends_at',{ascending:true}).limit(50);
+ if(error){host.innerHTML='<div class="empty">تعذر تحميل صفقات معارف: '+esc(error.message)+'</div>';return;}
+ const ids=(data||[]).map(d=>d.id);
+ let mine=[];
+ if(ids.length){const res=await db.from('platform_deal_participations').select('deal_id,status,proposed_execution_price_egp,note').eq('organization_id',current.organization_id).in('deal_id',ids);if(!res.error)mine=res.data||[];}
+ host.innerHTML=(data||[]).map(d=>{
+  const p=mine.find(x=>x.deal_id===d.id),parts=(d.components||[]).map(x=>typeof x==='string'?x:(x.name||x.title||'')).filter(Boolean);
+  const status=p?({submitted:'طلبك قيد المراجعة',approved:'تم اعتماد مشاركتك',rejected:'لم تعتمد المشاركة بعد',withdrawn:'سحبت المشاركة'}[p.status]||p.status):'لم تشارك بعد';
+  return '<article class="order"><div class="order-top"><div><h3>'+esc(d.title)+'</h3><p class="muted">صفقة مستقلة من معارف · '+esc(d.deal_type)+'</p></div><span class="pill '+(p?.status==='approved'?'green':'')+'">'+esc(status)+'</span></div><p>'+esc(d.description||'')+'</p><ul>'+parts.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p class="muted">سعر العميل: '+Number(d.customer_price_egp).toLocaleString('ar-EG')+' جنيه'+(d.restaurant_target_price_egp!=null?' · سعر التنفيذ المستهدف: '+Number(d.restaurant_target_price_egp).toLocaleString('ar-EG')+' جنيه':'')+'</p><p class="muted">آخر موعد: '+new Date(d.ends_at).toLocaleString('ar-EG')+'</p>'+(p?.status==='approved'?'<p class="notice">مشاركتك معتمدة. ستظهر ضمن مطاعم التنفيذ للعميل بعد التحديث.</p>':p?.status==='submitted'?'<p class="notice">استلمت معارف عرضك، ولا يعني الإرسال اعتماد المشاركة.</p>':'<div class="grid"><label class="field">سعر تنفيذ المطعم (جنيه)<input type="number" min="0.01" step="0.01" data-deal-price="'+d.id+'" placeholder="اكتب سعر التنفيذ المقترح"></label><label class="field">ملاحظة للإدارة<input type="text" maxlength="1000" data-deal-note="'+d.id+'" placeholder="القدرة اليومية أو شروط التنفيذ"></label></div><div class="actions"><button type="button" data-deal-join="'+d.id+'">إرسال عرض المشاركة</button></div>')+'</article>';
+ }).join('')||'<div class="empty">لا توجد صفقات مفتوحة للمشاركة حاليًا.</div>';
+}
+$('#refreshPlatformDeals')?.addEventListener('click',loadRestaurantPlatformDeals);
+$('#restaurantPlatformDeals')?.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-deal-join]');if(!b||!current)return;
+ if(!['owner','admin','manager'].includes(current.member_role)){alert('تحتاج صلاحية مالك أو مدير لإرسال عرض المشاركة.');return;}
+ const id=b.dataset.dealJoin,price=Number(document.querySelector('[data-deal-price="'+id+'"]')?.value),note=document.querySelector('[data-deal-note="'+id+'"]')?.value||'';
+ if(!Number.isFinite(price)||price<=0){alert('أدخل سعر تنفيذ صحيحًا.');return;}
+ b.disabled=true;
+ const {error}=await db.rpc('submit_platform_deal_participation',{p_deal_id:id,p_organization_id:current.organization_id,p_proposed_execution_price_egp:price,p_note:note});
+ if(error){alert('تعذر إرسال المشاركة: '+error.message);b.disabled=false;return;}
+ await loadRestaurantPlatformDeals();
+});
+
 function clearRestaurantRealtimeTimers(){
  if(restaurantRealtimeRetryTimer){clearTimeout(restaurantRealtimeRetryTimer);restaurantRealtimeRetryTimer=null;}
  if(restaurantRealtimeFallbackTimer){clearInterval(restaurantRealtimeFallbackTimer);restaurantRealtimeFallbackTimer=null;}
