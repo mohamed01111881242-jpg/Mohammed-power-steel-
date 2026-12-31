@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/maaref-restaurant-menu-preview-20261231
+      - preview/maaref-legacy-colors-final-20261231
     paths:
       - "customer.html"
       - "restaurant.html"
