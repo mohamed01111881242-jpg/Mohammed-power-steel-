@@ -44,6 +44,14 @@ assert.match(customer, /Number\.isFinite\(unitPrice\)/, 'restaurant item prices 
 assert.match(customer, /chosen\.some\(a=>!a\.name\|\|!Number\.isFinite\(a\.price\)\|\|a\.price<0\)/, 'invalid add-on prices must be rejected');
 assert.match(customer, /قيمة الأصناف والإضافات:/, 'cart must clearly disclose the items and add-ons subtotal');
 assert.match(checkout, /ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false/, 'restaurant checkout must remain fail-closed until atomic order creation is approved');
+assert.match(checkout, /id="savedAddressBook"/, 'checkout must expose saved delivery addresses');
+assert.match(checkout, /ADDRESS_BOOK_LIMIT=8/, 'saved address book must have a bounded size');
+assert.match(checkout, /maaref_saved_delivery_addresses_v1_/, 'saved addresses must be namespaced per signed-in user');
+assert.match(checkout, /localStorage\.setItem\(addressBookKey\(\)/, 'address saving must remain device-local and explicit');
+assert.match(checkout, /setDeliveryPin\(row\.lat,row\.lng\)/, 'choosing a saved address must restore its map pin');
+assert.match(checkout, /العناوين تُحفظ محليًا في هذا المتصفح وعلى هذا الجهاز فقط/, 'checkout must disclose local-only address storage');
+assert.match(checkout, /deleteDeliveryAddress/, 'customers must be able to delete saved addresses');
+
 
 console.log('Maaref customer/courier experience checks passed.');
 
