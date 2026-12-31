@@ -49,6 +49,7 @@ assert.match(customer, /data-promo-filter="restaurant">🍽️ صفقات الم
 assert.match(customer, /promo-saving/, 'deal cards must disclose a calculated cash saving when both prices exist');
 assert.match(customer, /org\.is_verified===true/, 'verified partner status must be sourced from the organization verification flag');
 assert.match(customer, /p\.placement==='featured'/, 'featured partner deals must be visually distinguished');
+assert.match(customer, /closest\('details'\)\?\.setAttribute\('open',''\)/, 'selecting a restaurant deal must open the restaurant catalog before navigation');
 assert.match(theme, /\.maaref-deal-note/, 'partner deals must have a clear terms and price disclosure style');
 assert.match(admin, /إدارة صفقات معارف وعروض الشركاء/, 'owner moderation must identify the partner-deal workflow');
 assert.match(customer, /id="restaurantCatalog"/, 'customer restaurant catalog section must remain present');
