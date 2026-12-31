@@ -14,8 +14,12 @@ for (const required of [
   "backup-supabase-assets.mjs",
   "gpg --batch",
   "--cipher-algo AES256",
-  "r2.cloudflarestorage.com",
+  "B2_S3_ENDPOINT",
+  "backblazeb2.com",
   "head-object",
+  "sha256sum -c",
+  "remote_hash",
+  "maaref-backups-2026",
   "if: always()"
 ]) assert.ok(workflow.includes(required), "Missing backup workflow safeguard: " + required);
 
@@ -39,4 +43,4 @@ for (const required of [
   "never target production"
 ]) assert.ok(runbook.includes(required), "Missing restore-gate limitation: " + required);
 
-console.log("Backup workflow safeguards OK: scheduled/manual, encrypted, R2-verified, read-only, and restore-gated.");
+console.log("Backup workflow safeguards OK: scheduled/manual, encrypted, B2 download-back SHA-256 verified, read-only, and restore-gated.");
