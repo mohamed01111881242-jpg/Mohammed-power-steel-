@@ -729,6 +729,196 @@ as $function$
   ) ca on true;
 $function$;
 
+-- Cloud-backed customer addresses: account-scoped, bounded and RLS protected.
+create table if not exists public.customer_delivery_addresses (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  label text not null,
+  contact_name text not null,
+  contact_phone text not null,
+  city text not null,
+  address_line text not null,
+  building_number text not null,
+  floor text not null default '',
+  latitude double precision not null,
+  longitude double precision not null,
+  is_default boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint customer_delivery_addresses_label_check check (char_length(btrim(label)) between 1 and 40),
+  constraint customer_delivery_addresses_contact_check check (char_length(btrim(contact_name)) between 2 and 120),
+  constraint customer_delivery_addresses_phone_check check (length(regexp_replace(contact_phone, '[^0-9]', '', 'g')) between 8 and 15),
+  constraint customer_delivery_addresses_city_check check (char_length(btrim(city)) between 1 and 120),
+  constraint customer_delivery_addresses_address_check check (char_length(btrim(address_line)) between 1 and 300),
+  constraint customer_delivery_addresses_building_check check (char_length(btrim(building_number)) between 1 and 40),
+  constraint customer_delivery_addresses_latitude_check check (latitude between -90 and 90),
+  constraint customer_delivery_addresses_longitude_check check (longitude between -180 and 180)
+);
+
+create unique index if not exists customer_delivery_addresses_user_label_uidx
+  on public.customer_delivery_addresses(user_id, lower(label));
+create unique index if not exists customer_delivery_addresses_one_default_uidx
+  on public.customer_delivery_addresses(user_id) where is_default;
+create index if not exists customer_delivery_addresses_user_recent_idx
+  on public.customer_delivery_addresses(user_id, updated_at desc);
+
+drop trigger if exists customer_delivery_addresses_set_updated_at on public.customer_delivery_addresses;
+create trigger customer_delivery_addresses_set_updated_at
+before update on public.customer_delivery_addresses
+for each row execute function public.set_updated_at();
+
+alter table public.customer_delivery_addresses enable row level security;
+drop policy if exists customer_delivery_addresses_owner_read on public.customer_delivery_addresses;
+create policy customer_delivery_addresses_owner_read
+on public.customer_delivery_addresses for select to authenticated
+using (user_id = (select auth.uid()));
+
+create or replace function public.save_customer_delivery_address(
+  p_address_id uuid,
+  p_label text,
+  p_contact_name text,
+  p_contact_phone text,
+  p_city text,
+  p_address_line text,
+  p_building_number text,
+  p_floor text,
+  p_latitude double precision,
+  p_longitude double precision,
+  p_is_default boolean default false
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user_id uuid := (select auth.uid());
+  v_id uuid;
+  v_count integer;
+  v_make_default boolean;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if not exists (
+    select 1 from public.memberships m
+    join public.organizations o on o.id = m.organization_id
+    where m.user_id = v_user_id and o.account_type = 'customer'
+  ) then
+    raise exception 'Customer account required' using errcode = '42501';
+  end if;
+  if nullif(btrim(p_label), '') is null or char_length(btrim(p_label)) > 40
+     or nullif(btrim(p_contact_name), '') is null
+     or length(regexp_replace(coalesce(p_contact_phone, ''), '[^0-9]', '', 'g')) not between 8 and 15
+     or nullif(btrim(p_city), '') is null
+     or nullif(btrim(p_address_line), '') is null
+     or nullif(btrim(p_building_number), '') is null
+     or p_latitude is null or p_latitude not between -90 and 90
+     or p_longitude is null or p_longitude not between -180 and 180 then
+    raise exception 'Complete and validate all required address fields';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(v_user_id::text, 0));
+  select count(*) into v_count
+  from public.customer_delivery_addresses a where a.user_id = v_user_id;
+
+  if p_address_id is null then
+    if v_count >= 8 then
+      raise exception 'A maximum of eight saved addresses is allowed';
+    end if;
+    v_make_default := coalesce(p_is_default, false) or v_count = 0;
+    if v_make_default then
+      update public.customer_delivery_addresses set is_default = false where user_id = v_user_id;
+    end if;
+    insert into public.customer_delivery_addresses (
+      user_id, label, contact_name, contact_phone, city, address_line,
+      building_number, floor, latitude, longitude, is_default
+    ) values (
+      v_user_id, btrim(p_label), btrim(p_contact_name), btrim(p_contact_phone),
+      btrim(p_city), btrim(p_address_line), btrim(p_building_number),
+      left(btrim(coalesce(p_floor, '')), 40), p_latitude, p_longitude, v_make_default
+    ) returning id into v_id;
+    return v_id;
+  end if;
+
+  perform 1 from public.customer_delivery_addresses a
+  where a.id = p_address_id and a.user_id = v_user_id
+  for update;
+  if not found then
+    raise exception 'Saved address not found' using errcode = '42501';
+  end if;
+
+  v_make_default := coalesce(p_is_default, false);
+  if v_make_default then
+    update public.customer_delivery_addresses set is_default = false
+    where user_id = v_user_id and id <> p_address_id;
+  elsif not exists (
+    select 1 from public.customer_delivery_addresses a
+    where a.user_id = v_user_id and a.is_default and a.id <> p_address_id
+  ) then
+    v_make_default := true;
+  end if;
+
+  update public.customer_delivery_addresses
+  set label = btrim(p_label),
+      contact_name = btrim(p_contact_name),
+      contact_phone = btrim(p_contact_phone),
+      city = btrim(p_city),
+      address_line = btrim(p_address_line),
+      building_number = btrim(p_building_number),
+      floor = left(btrim(coalesce(p_floor, '')), 40),
+      latitude = p_latitude,
+      longitude = p_longitude,
+      is_default = v_make_default,
+      updated_at = now()
+  where id = p_address_id and user_id = v_user_id
+  returning id into v_id;
+  return v_id;
+end;
+$function$;
+
+revoke all on function public.save_customer_delivery_address(uuid,text,text,text,text,text,text,text,double precision,double precision,boolean) from public, anon;
+grant execute on function public.save_customer_delivery_address(uuid,text,text,text,text,text,text,text,double precision,double precision,boolean) to authenticated;
+
+create or replace function public.delete_customer_delivery_address(p_address_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user_id uuid := (select auth.uid());
+  v_was_default boolean;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  select a.is_default into v_was_default
+  from public.customer_delivery_addresses a
+  where a.id = p_address_id and a.user_id = v_user_id
+  for update;
+  if not found then
+    return false;
+  end if;
+  delete from public.customer_delivery_addresses
+  where id = p_address_id and user_id = v_user_id;
+  if v_was_default then
+    update public.customer_delivery_addresses
+    set is_default = true
+    where id = (
+      select a.id from public.customer_delivery_addresses a
+      where a.user_id = v_user_id
+      order by a.updated_at desc, a.created_at desc
+      limit 1
+    );
+  end if;
+  return true;
+end;
+$function$;
+
+revoke all on function public.delete_customer_delivery_address(uuid) from public, anon;
+grant execute on function public.delete_customer_delivery_address(uuid) to authenticated;
+
 -- Realtime stage events allow the restaurant and customer clients to subscribe
 -- to authoritative state transitions instead of polling guessed UI state.
 do $publication$
