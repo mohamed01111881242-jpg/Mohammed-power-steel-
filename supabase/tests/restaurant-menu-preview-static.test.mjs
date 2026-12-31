@@ -61,6 +61,11 @@ assert.match(customer, /data-order-item/);
 assert.match(customer, /sessionStorage\.setItem\('maaref_restaurant_checkout_cart'/);
 assert.match(customer, /location\.href='\.\/restaurant-checkout\.html'/);
 
+// The legacy customer request form must never bypass the atomic restaurant checkout gate.
+const legacyFoodGuard = customer.indexOf("if(kind==='food_order'){\n   status.textContent='تأكيد طلبات المطاعم متوقف مؤقتًا");
+const legacyFoodInsert = customer.indexOf("db.from('service_requests').insert");
+assert.ok(legacyFoodGuard >= 0 && legacyFoodInsert > legacyFoodGuard, 'legacy food-order submission must be blocked before any service_requests insert');
+
 // Checkout must fail closed until the atomic order RPC is approved and verified.
 assert.match(checkout, /const ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false/);
 assert.match(checkout, /if\(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED\)[\s\S]*?لم يتم تنفيذ أي عملية حفظ/);
