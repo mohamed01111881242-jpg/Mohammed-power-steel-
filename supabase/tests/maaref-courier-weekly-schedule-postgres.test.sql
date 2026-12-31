@@ -117,7 +117,7 @@ begin
 end $$;
 
 -- Only an admin can list and approve schedules; approved schedules control eligibility.
-set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
 do $$
 declare v_row record;
 begin
