@@ -36,5 +36,5 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Verify restaurant deep-link, sharing, QR, checkout handoff, and JavaScript syntax
+      - name: Verify customer sidebar dismissal, restaurant deep-link, sharing, QR, checkout handoff, and JavaScript syntax
         run: node supabase/tests/restaurant-menu-preview-static.test.mjs
