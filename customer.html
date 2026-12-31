@@ -1214,16 +1214,16 @@ async function loadCustomerRequests(){
    if(!reviewsResult.error)restaurantReviewsByRequest=new Map((reviewsResult.data||[]).map(x=>[x.request_id,x]));
   }
   host.innerHTML=requests.map(r=>{
-   const canManage=r.status==='open'&&!acceptedIds.has(r.id);
+   const progress=foodProgressById.get(r.id),delivery=deliveryProgressById.get(r.id);
+   const canManage=r.status==='open'&&!acceptedIds.has(r.id)&&(r.request_type!=='food_order'||!progress||progress.restaurant_status==='pending');
    const budget=(r.budget_min!=null||r.budget_max!=null)?'<p class="muted">الميزانية: '+(r.budget_min!=null?Number(r.budget_min).toLocaleString('ar-EG'):'—')+' إلى '+(r.budget_max!=null?Number(r.budget_max).toLocaleString('ar-EG'):'—')+' جنيه</p>':'';
    const controls=canManage?'<div class="actions"><button type="button" class="light" data-customer-request-edit="'+esc(r.id)+'">تعديل الطلب</button><button type="button" style="background:#fff0ed;color:#a63232" data-customer-request-cancel="'+esc(r.id)+'">إلغاء الطلب</button></div>':(r.status==='open'&&acceptedIds.has(r.id)?'<p class="muted">تم قبول عرض على هذا الطلب؛ التعديل والإلغاء متوقفان لحماية الاتفاق.</p>':'');
    let foodProgressHtml='',deliveryProgressHtml='';
-   const progress=foodProgressById.get(r.id),delivery=deliveryProgressById.get(r.id);
    if(r.request_type==='food_order'&&r.status!=='cancelled'){
     if(progress){
-     const stages=['confirmed','preparing','ready'],idx=stages.indexOf(progress.restaurant_status);
-     const labels=['تم قبول الطلب','قيد التحضير','جاهز للاستلام'];
-     foodProgressHtml='<div style="margin:12px 0;padding:12px;border-radius:12px;background:#fff8e7;border:1px solid #efdfb1"><strong style="color:#9b252a">🍽️ متابعة طلب المطعم · '+esc(progress.restaurant_name)+'</strong><div style="display:flex;gap:6px;flex-wrap:wrap;margin:9px 0">'+labels.map((label,i)=>'<span style="padding:5px 9px;border-radius:20px;font-size:11px;background:'+(i<=idx?'#dff2e5':'#f1eee7')+';color:'+(i<=idx?'#ff5a00':'#777')+';font-weight:700">'+(i<idx?'✓ ':'')+label+'</span>').join('')+'</div><p class="muted" style="margin:0">الوقت المتوقع للتجهيز: '+Number(progress.prep_minutes||20)+' دقيقة. '+(progress.kitchen_updated_at?'آخر تحديث: '+esc(new Date(progress.kitchen_updated_at).toLocaleString('ar-EG')):'')+'</p></div>';
+     const stages=['pending','confirmed','preparing','ready'],idx=stages.indexOf(progress.restaurant_status);
+     const labels=['وصل للمطعم — ينتظر القبول','تم قبول الطلب','قيد التحضير','جاهز للاستلام'];
+     foodProgressHtml='<div style="margin:12px 0;padding:12px;border-radius:12px;background:#fff8e7;border:1px solid #efdfb1"><strong style="color:#9b252a">🍽️ متابعة طلب المطعم · '+esc(progress.restaurant_name)+'</strong><div style="display:flex;gap:6px;flex-wrap:wrap;margin:9px 0">'+labels.map((label,i)=>'<span style="padding:5px 9px;border-radius:20px;font-size:11px;background:'+(i<=idx&&idx>=0?'#dff2e5':'#f1eee7')+';color:'+(i<=idx&&idx>=0?'#ff5a00':'#777')+';font-weight:700">'+(i<idx&&idx>=0?'✓ ':'')+label+'</span>').join('')+'</div><p class="muted" style="margin:0">'+(progress.restaurant_status==='pending'?'المطعم يراجع الطلب الآن. ':progress.restaurant_status==='rejected'?'المطعم اعتذر عن تنفيذ الطلب. ':progress.restaurant_status==='cancelled'?'تم إلغاء الطلب من المطعم. ':'الوقت المتوقع للتجهيز: '+Number(progress.prep_minutes||20)+' دقيقة. ')+(progress.kitchen_updated_at?'آخر تحديث: '+esc(new Date(progress.kitchen_updated_at).toLocaleString('ar-EG')):'')+'</p></div>';
     }else{
      foodProgressHtml='<div class="notice">🍽️ طلبك وصل إلى المطعم، وفي انتظار قبول المطعم للطلب.</div>';
     }
