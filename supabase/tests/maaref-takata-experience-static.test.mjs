@@ -74,7 +74,7 @@ assert.match(foodOrderMigration, /restaurant_menu_item_inventory/, 'food order t
 assert.match(foodOrderMigration, /quantity_on_hand = quantity_on_hand - v_quantity/, 'tracked inventory must decrement in the same transaction');
 assert.match(foodOrderMigration, /restaurant_order_inventory_reservations/, 'stock deductions must be tied to the exact order and variant');
 assert.match(foodOrderMigration, /quantity_on_hand = i\.quantity_on_hand \+ reservations\.quantity/, 'rejected or cancelled orders must restore reserved stock');
-assert.match(foodOrderMigration, /consumed_at = v_now/, 'ready orders must commit their stock reservation');
+assert.match(foodOrderMigration, /elsif v_next = 'ready' then[\\s\\S]*delete from private\\.restaurant_order_inventory_reservations/, 'ready orders must commit their stock reservation and release the reservation lock');
 assert.match(foodOrderMigration, /update_restaurant_order_stage_v2/, 'restaurant lifecycle must be server-enforced');
 assert.match(foodOrderMigration, /v_current = 'pending' and v_next in \('confirmed','rejected'\)/, 'restaurant must explicitly accept or reject a new order');
 assert.match(foodOrderMigration, /A reason is required for rejection or cancellation/, 'rejection and cancellation must be auditable');
