@@ -14,6 +14,7 @@ const liveTrackingMigration = readFileSync('supabase/migrations/20261231190000_m
 const foodOrderReadyDispatchMigration = readFileSync('supabase/migrations/20261231210000_maaref_food_order_ready_dispatch_atomic.sql', 'utf8');
 const foodOrderDeliveryQuoteMigration = readFileSync('supabase/migrations/20261231220000_maaref_food_order_delivery_quote_approval.sql', 'utf8');
 const deliveryRouteQuoteFunction = readFileSync('supabase/functions/delivery-route-quote/index.ts', 'utf8');
+const atomicDeliveryQuoteMigration = readFileSync('supabase/migrations/20270101090000_atomic_delivery_route_quote_persistence.sql', 'utf8');
 const weeklyCourierScheduleMigration = readFileSync('supabase/migrations/20261231200000_maaref_platform_courier_weekly_schedule_api.sql', 'utf8');
 const originalWeeklyCourierScheduleMigration = readFileSync('supabase/migrations/20261229232140_add_platform_courier_weekly_schedules.sql', 'utf8');
 const weeklyCourierSchedulePostgresTest = readFileSync('supabase/tests/maaref-courier-weekly-schedule-postgres.test.sql', 'utf8');
@@ -125,8 +126,15 @@ assert.match(foodOrderDeliveryQuoteMigration, /Customer delivery quote approval 
 assert.match(foodOrderDeliveryQuoteMigration, /private\.create_restaurant_food_order_delivery_request/, 'restaurant ready flow must create a delivery task without bypassing the quote gate');
 assert.match(deliveryRouteQuoteFunction, /isFoodOrderCustomer/, 'food-order owner must be allowed to request the delivery route quote');
 assert.match(deliveryRouteQuoteFunction, /road_distance_meters: Math\.round\(road\.distance\)/, 'route quote must persist the server-calculated road distance');
-assert.ok(deliveryRouteQuoteFunction.indexOf('update(routeSnapshot)') >= 0 && deliveryRouteQuoteFunction.indexOf('update(quoteSnapshot)') > deliveryRouteQuoteFunction.indexOf('update(routeSnapshot)'), 'new quote metadata must be written only after route-change invalidation has run');
-assert.match(deliveryRouteQuoteFunction, /save_customer_food_delivery_route_quote/, 'food delivery quote must use a one-time customer approval token');
+assert.match(deliveryRouteQuoteFunction, /save_delivery_route_quote_atomic/, 'route and quote persistence must use one database transaction');
+assert.doesNotMatch(deliveryRouteQuoteFunction, /update\(routeSnapshot\)|update\(quoteSnapshot\)|save_customer_food_delivery_route_quote|save_delivery_route_quote/, 'edge function must not persist route and quote state through separate writes');
+assert.match(deliveryRouteQuoteFunction, /p_expected_route_updated_at: route\.updated_at/, 'atomic quote save must reject a route changed while OSRM was calculating');
+assert.match(atomicDeliveryQuoteMigration, /for update/, 'atomic quote persistence must lock the request and route rows');
+assert.match(atomicDeliveryQuoteMigration, /calculate_delivery_price/, 'authoritative tariff selection and calculation must occur inside the transaction');
+assert.match(atomicDeliveryQuoteMigration, /on conflict\(delivery_request_id\) where organization_id is null/, 'customer quote must be atomically replaced and rotate its token');
+assert.match(atomicDeliveryQuoteMigration, /on conflict\(delivery_request_id,organization_id\) where organization_id is not null/, 'company quotes must be independently and atomically replaced');
+assert.match(atomicDeliveryQuoteMigration, /grant execute on function public\.save_delivery_route_quote_atomic[\s\S]*to service_role/, 'only the trusted service role may persist calculated route quotes');
+assert.match(deliveryRouteQuoteFunction, /savedQuote\.quote_token/, 'food delivery quote must return the one-time customer approval token');
 assert.match(customer, /data-food-delivery-quote/, 'customer must be able to request the delivery fee quote');
 assert.match(customer, /data-food-delivery-approve/, 'customer must explicitly approve the delivery fee before dispatch');
 assert.match(liveTrackingMigration, /awaiting_customer_quote/, 'customer tracking must show the pending delivery quote state');
