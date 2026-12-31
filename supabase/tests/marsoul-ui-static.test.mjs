@@ -9,6 +9,9 @@ const restaurant = fs.readFileSync('restaurant.html','utf8');
 const onboardingMigration = fs.readFileSync('supabase/migrations/20261230203000_marsoul_verified_onboarding_documents.sql','utf8');
 const documentReviewMigration = fs.readFileSync('supabase/migrations/20261230204500_marsoul_admin_document_review.sql','utf8');
 const partnerAssistMigration = fs.readFileSync('supabase/migrations/20261230233000_marsoul_partner_assistance_workflow.sql','utf8');
+const maarefTheme = fs.readFileSync('maaref-theme.css','utf8');
+const themePages = ['index.html','app.html','mobile-home.html','admin.html','customer.html','provider.html','courier.html','restaurant.html','bus.html','marsoul.html','marsoul-admin.html','support.html','workspaces.html'];
+
 
 for (const rpc of [
   'marsoul_get_my_profile','marsoul_submit_courier_application','marsoul_set_presence',
@@ -51,6 +54,11 @@ assert.ok(admin.includes("awaiting_customer_approval") && admin.includes("status
 assert.ok(admin.includes('pendingPayouts') && admin.includes('pendingCouriers'), 'Operations cockpit must track courier onboarding and payout backlogs');
 assert.ok(admin.includes('setInterval(()=>{if(document.visibilityState===\'visible\')refreshOpsBoard();},30000)'), 'Operations cockpit must refresh periodically only while the admin tab is visible');
 assert.ok(admin.includes('الأرقام المعروضة قديمة؛ لا تعتمد عليها حتى ينجح التحديث'), 'Operations cockpit must warn when a refresh fails instead of presenting stale data as current');
+
+
+assert.ok(maarefTheme.includes('--maaref-orange:#FF5A00') && maarefTheme.includes('--maaref-charcoal:#313131'), 'Maaref theme must use the approved orange and charcoal brand palette');
+assert.ok(maarefTheme.includes('button.success') && maarefTheme.includes('button.danger'), 'Brand color overrides must preserve semantic success and danger states');
+for (const page of themePages) assert.ok(fs.readFileSync(page,'utf8').includes('href="./maaref-theme.css"'), 'Maaref theme stylesheet missing from '+page);
 
 assert.ok(admin.includes("signInWithPassword"), 'Admin login must use email/password');
 assert.ok(customer.includes('marsoul_customer_list_pending_fees') && customer.includes('marsoul_customer_approve_fee'), 'Customer approval page must use the protected fee approval RPCs');
