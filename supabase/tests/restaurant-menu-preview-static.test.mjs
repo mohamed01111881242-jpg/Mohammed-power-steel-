@@ -5,6 +5,25 @@ import vm from 'node:vm';
 const customer = readFileSync('customer.html', 'utf8');
 const restaurant = readFileSync('restaurant.html', 'utf8');
 const checkout = readFileSync('restaurant-checkout.html', 'utf8');
+const isolatedFiles = [
+  ['customer.html', 'restaurant-menu-preview/customer.html'],
+  ['customer.html', 'restaurant-menu-preview/index.html'],
+  ['restaurant-checkout.html', 'restaurant-menu-preview/restaurant-checkout.html'],
+  ['restaurant.html', 'restaurant-menu-preview/restaurant.html'],
+  ['maaref-delivery-routing.js', 'restaurant-menu-preview/maaref-delivery-routing.js'],
+  ['maaref-chat.js', 'restaurant-menu-preview/maaref-chat.js'],
+  ['maaref-notifications.js', 'restaurant-menu-preview/maaref-notifications.js'],
+  ['maaref-temp-courier.js', 'restaurant-menu-preview/maaref-temp-courier.js'],
+  ['maaref-pwa.js', 'restaurant-menu-preview/maaref-pwa.js'],
+  ['maaref-support.js', 'restaurant-menu-preview/maaref-support.js'],
+  ['maaref-runtime.js', 'restaurant-menu-preview/maaref-runtime.js'],
+  ['maaref-dashboard-tools.js', 'restaurant-menu-preview/maaref-dashboard-tools.js'],
+  ['maaref-restaurant-order-search.js', 'restaurant-menu-preview/maaref-restaurant-order-search.js'],
+  ['maaref.webmanifest', 'restaurant-menu-preview/maaref.webmanifest'],
+];
+for (const [source, isolated] of isolatedFiles) {
+  assert.equal(readFileSync(isolated, 'utf8'), readFileSync(source, 'utf8'), isolated + ' must stay synchronized with its reviewed source');
+}
 
 // Parse every inline script to catch syntax regressions in both storefronts.
 for (const [name, html] of [['customer.html', customer], ['restaurant.html', restaurant], ['restaurant-checkout.html', checkout]]) {
