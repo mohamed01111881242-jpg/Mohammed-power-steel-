@@ -1606,7 +1606,7 @@ async function handleCustomerRequestSubmit(e){
   const hasValidDropoff=!!dropLatRaw&&!!dropLngRaw&&Number.isFinite(dropLat)&&Number.isFinite(dropLng)&&dropLat>=-90&&dropLat<=90&&dropLng>=-180&&dropLng<=180;
   const invalidDropoffField=
    contactName.length<2?'deliveryContactName':
-   contactPhone.replace(/\\D/g,'').length<8?'deliveryContactPhone':
+   contactPhone.replace(/\D/g,'').length<8?'deliveryContactPhone':
    (kind==='food_order'&&!dropoffCity)?'deliveryDropoffCity':
    !dropoffAddress?'deliveryDropoffAddress':null;
   if(invalidDropoffField){
