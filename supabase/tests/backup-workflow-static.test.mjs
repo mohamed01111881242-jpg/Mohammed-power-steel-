@@ -15,7 +15,6 @@ for (const required of [
   "gpg --batch",
   "--cipher-algo AES256",
   "B2_S3_ENDPOINT",
-  "backblazeb2.com",
   "head-object",
   "sha256sum -c",
   "remote_hash",
@@ -40,7 +39,9 @@ for (const required of [
   "separate disposable Supabase project",
   "mandatory before any production change",
   "offline copy",
-  "never target production"
+  "never target production",
+  "https://s3.us-east-005.backblazeb2.com",
+  "maaref-backups-2026"
 ]) assert.ok(runbook.includes(required), "Missing restore-gate limitation: " + required);
 
 console.log("Backup workflow safeguards OK: scheduled/manual, encrypted, B2 download-back SHA-256 verified, read-only, and restore-gated.");
