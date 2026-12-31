@@ -305,4 +305,69 @@ begin
 end $dispatch_guard$;
 reset role;
 
+
+-- Complete a valid dispatch and delivery, then prove stock is converted exactly once.
+insert into public.service_requests(
+ id,created_by,title,details,city,request_type
+) values(
+ '90000000-0000-4000-8000-000000000098',
+ '10000000-0000-4000-8000-000000000003',
+ 'مهمة توصيل اختبارية','اختبار ربط مهمة التوصيل','العبور','delivery_task'
+);
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+select public.admin_update_maaref_deal_fulfillment_v2(
+ (select id from public.platform_deal_orders where buyer_type='restaurant'),
+ 'out_for_delivery','90000000-0000-4000-8000-000000000098','marsoul_free','TEST-DELIVERY'
+);
+select public.admin_update_maaref_deal_fulfillment_v2(
+ (select id from public.platform_deal_orders where buyer_type='restaurant'),
+ 'delivered',null,null,null
+);
+select public.admin_update_maaref_deal_fulfillment_v2(
+ (select id from public.platform_deal_orders where buyer_type='restaurant'),
+ 'delivered',null,null,null
+);
+reset role;
+do $delivered_stock$
+begin
+ if (select reserved_quantity from public.platform_deals
+     where id='30000000-0000-4000-8000-000000000001')<>0 then
+  raise exception 'delivered order left reserved stock behind';
+ end if;
+ if (select sold_quantity from public.platform_deals
+     where id='30000000-0000-4000-8000-000000000001')<>3 then
+  raise exception 'delivered retry duplicated sold stock movement';
+ end if;
+ if not exists(select 1 from public.platform_deal_fulfillment f
+   join public.platform_deal_orders o on o.id=f.order_id
+   where o.buyer_type='restaurant' and f.status='delivered'
+     and f.delivery_task_id='90000000-0000-4000-8000-000000000098'
+     and f.assigned_courier_source='marsoul_free') then
+  raise exception 'delivery task/source was not persisted on fulfillment';
+ end if;
+end $delivered_stock$;
+
+-- A non-admin buyer cannot mutate fulfillment or inspect administrative order reports.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+do $buyer_admin_guard$
+begin
+ begin
+  perform public.admin_update_maaref_deal_fulfillment_v2(
+   (select id from public.platform_deal_orders where buyer_type='restaurant'),
+   'delivered',null,null,null);
+  raise exception 'non-admin buyer changed fulfillment';
+ exception when others then
+  if sqlerrm='non-admin buyer changed fulfillment' then raise; end if;
+ end;
+ begin
+  perform * from public.admin_list_maaref_deal_orders_v1();
+  raise exception 'non-admin buyer accessed admin order report';
+ exception when others then
+  if sqlerrm='non-admin buyer accessed admin order report' then raise; end if;
+ end;
+end $buyer_admin_guard$;
+reset role;
+
 \echo 'Maaref direct wholesale and retail deal PostgreSQL contracts passed.'
