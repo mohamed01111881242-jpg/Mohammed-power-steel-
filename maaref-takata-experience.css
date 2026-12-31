@@ -123,3 +123,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 .maaref-deal-journey{display:flex;gap:7px;flex-wrap:wrap;padding:9px;border-radius:11px;background:#f3f8f4;color:#285c42;font-size:12px;font-weight:700}
 .maaref-deal-journey span{flex:1 1 110px;text-align:center}
+
+/* Maaref direct-deal buyer checkout */
+.maaref-deal-checkout{margin-top:12px;border:1px solid var(--mrf-line,#dfe8e2);border-radius:14px;padding:12px;background:#f8fbf9}
+.maaref-deal-checkout>summary{cursor:pointer;font-weight:800;color:var(--mrf-ink,#25342b)}
+.maaref-deal-checkout form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.maaref-deal-checkout .field{display:flex;flex-direction:column;gap:5px;min-width:0;font-weight:700}
+.maaref-deal-checkout input{width:100%;min-width:0;border:1px solid var(--mrf-line,#dfe8e2);border-radius:9px;padding:9px;background:#fff;color:inherit}
+.maaref-deal-checkout button{grid-column:1/-1}
+@media(max-width:640px){.maaref-deal-checkout form{grid-template-columns:1fr}}
