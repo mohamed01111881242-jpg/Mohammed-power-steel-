@@ -195,12 +195,12 @@ begin
 end $deal_order$;
 
 set role anon;
-do $
+do $anon_read$
 begin
  if (select count(*) from public.platform_deal_participations
      where deal_id='30000000-0000-4000-8000-000000000001')<>1 then
   raise exception 'pending participation leaked to customer';
  end if;
-end $$;
+end $anon_read$;
 reset role;
 \echo 'Maaref platform deals PostgreSQL contracts passed.'
