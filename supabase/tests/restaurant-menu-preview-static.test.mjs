@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const customer = readFileSync('customer.html', 'utf8');
+const restaurant = readFileSync('restaurant.html', 'utf8');
+
+// Parse every inline script to catch syntax regressions in both storefronts.
+for (const [name, html] of [['customer.html', customer], ['restaurant.html', restaurant]]) {
+  const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script\\s*>/gi)];
+  assert.ok(scripts.length, name + ' must contain its application scripts');
+  for (let i = 0; i < scripts.length; i++) {
+    if (scripts[i][1].trim()) new vm.Script(scripts[i][1], { filename: name + '#script-' + i });
+  }
+}
+
+// Customer-facing direct menu link must survive a fresh page load and open the restaurant section.
+assert.match(customer, /new URLSearchParams\\(window\\.location\\.search\\)/);
+assert.match(customer, /get\\('restaurant'\\)/);
+assert.match(customer, /restaurantFold\\.open=true/);
+assert.match(customer, /restaurantDeepLinkScrolled=false/);
+assert.match(customer, /restaurantDeepLinkScrolled=true[\\s\\S]*?scrollIntoView/);
+assert.match(customer, /function syncRestaurantMenuUrl\\(restaurantId\\)/);
+assert.match(customer, /url\\.searchParams\\.set\\('restaurant',restaurantId\\)/);
+assert.match(customer, /url\\.searchParams\\.delete\\('restaurant'\\)/);
+
+// Sharing must use the current restaurant URL, with native share and copy/prompt fallbacks.
+assert.match(customer, /id="restaurantShareMenu"/);
+assert.match(customer, /navigator\\.share\\(/);
+assert.match(customer, /navigator\\.clipboard\\?\\.writeText\\(shareUrl\\)/);
+assert.match(customer, /window\\.prompt\\('انسخ رابط المنيو وشاركه مع عملائك:'/);
+
+// The customer menu is a hand-off to checkout, not a fake order confirmation.
+assert.match(customer, /data-order-item/);
+assert.match(customer, /sessionStorage\\.setItem\\('maaref_restaurant_checkout_cart'/);
+assert.match(customer, /location\\.href='\\.\\/restaurant-checkout\\.html'/);
+
+// Restaurant workspace must scope the shared URL and QR to the selected organization.
+assert.match(restaurant, /function refreshMenuShare\\(\\)/);
+assert.match(restaurant, /url\\.searchParams\\.set\\('restaurant',current\\.organization_id\\)/);
+assert.match(restaurant, /id="menuPublicUrl"/);
+assert.match(restaurant, /id="copyPublicMenu"/);
+assert.match(restaurant, /id="showPublicMenuQr"/);
+assert.match(restaurant, /id="menuQrImage"/);
+assert.match(restaurant, /api\\.qrserver\\.com\\/v1\\/create-qr-code/);
+assert.match(restaurant, /refreshMenuShare\\(\\);/);
+
+console.log('Restaurant menu deep-link, share, QR, checkout handoff, and inline JS checks passed.');
