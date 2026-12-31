@@ -39,4 +39,4 @@ begin
      or v_def not like '%closed company cannot be reactivated%' then
     raise exception 'tenant suspension and closure must revoke commercial licenses safely';
   end if;
-end $;
+end $$;
