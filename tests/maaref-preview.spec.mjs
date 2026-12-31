@@ -1,0 +1,71 @@
+import { test, expect } from '@playwright/test';
+
+const blockedBackend = '**/llkxjglbxxsrhagjfhqx.supabase.co/**';
+
+async function openReadOnly(page, path) {
+  const writes = [];
+  await page.route(blockedBackend, route => route.abort());
+  page.on('request', request => {
+    if (request.url().includes('llkxjglbxxsrhagjfhqx.supabase.co') &&
+        !['GET', 'HEAD', 'OPTIONS'].includes(request.method())) {
+      writes.push({ method: request.method(), url: request.url() });
+    }
+  });
+  const response = await page.goto(path, { waitUntil: 'domcontentloaded' });
+  expect(response, path + ' should return a document').not.toBeNull();
+  expect(response.status(), path + ' should be reachable').toBeLessThan(400);
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.locator('body')).toBeVisible();
+  return writes;
+}
+
+test('customer storefront loads in Arabic with the legacy green palette', async ({ page }) => {
+  const writes = await openReadOnly(page, '/customer.html');
+  await expect(page).toHaveTitle(/معارف/);
+  await expect(page.locator('.hero')).toBeVisible();
+  const hero = await page.locator('.hero').evaluate(el => getComputedStyle(el).backgroundImage);
+  expect(hero).toContain('rgb(18, 59, 44)');
+  expect(writes).toEqual([]);
+});
+
+test('restaurant workspace opens safely at its login gate with legacy red palette', async ({ page }) => {
+  const writes = await openReadOnly(page, '/restaurant.html');
+  await expect(page).toHaveTitle(/المطعم/);
+  await expect(page.locator('#authView')).toBeVisible();
+  await expect(page.locator('#email')).toBeVisible();
+  await expect(page.locator('#password')).toBeVisible();
+  const button = await page.locator('#signIn').evaluate(el => getComputedStyle(el).backgroundColor);
+  expect(button).toBe('rgb(180, 35, 42)');
+  await expect(page.locator('#app')).toBeHidden();
+  expect(writes).toEqual([]);
+});
+
+test('checkout page renders but remains fail-closed without submitting an order', async ({ page }) => {
+  const writes = await openReadOnly(page, '/restaurant-checkout.html');
+  await expect(page.locator('h1')).toContainText('إتمام طلب الوجبة');
+  await expect(page.locator('#confirmOrder')).toBeHidden();
+  const body = await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor);
+  expect(body).toBe('rgb(255, 250, 240)');
+  expect(writes).toEqual([]);
+});
+
+test('unified app shell loads the customer iframe', async ({ page }) => {
+  const writes = await openReadOnly(page, '/app.html');
+  await expect(page.locator('.brand')).toContainText('معارف');
+  await expect(page.locator('#serviceFrame')).toHaveAttribute('src', './customer.html');
+  await expect(page.frameLocator('#serviceFrame').locator('.hero')).toBeVisible();
+  expect(writes).toEqual([]);
+});
+
+test('customer and restaurant layouts fit a mobile viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ['/customer.html', '/restaurant.html', '/restaurant-checkout.html']) {
+    await openReadOnly(page, path);
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      content: document.documentElement.scrollWidth
+    }));
+    expect(dimensions.content, path + ' should not create page-level horizontal overflow')
+      .toBeLessThanOrEqual(dimensions.viewport + 2);
+  }
+});
