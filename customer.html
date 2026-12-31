@@ -1204,7 +1204,7 @@ async function loadCustomerRequests(){
   if(foodIds.length){
    const progressResult=await db.rpc('list_customer_food_order_progress',{p_request_ids:foodIds.slice(0,100)});
    if(!progressResult.error)foodProgressById=new Map((progressResult.data||[]).map(x=>[x.request_id,x]));
-   const deliveryResult=await db.rpc('list_customer_food_order_delivery_progress',{p_request_ids:foodIds.slice(0,100)});
+   const deliveryResult=await db.rpc('list_customer_food_order_delivery_progress_v2',{p_request_ids:foodIds.slice(0,100)});
    if(!deliveryResult.error)deliveryProgressById=new Map((deliveryResult.data||[]).map(x=>[x.request_id,x]));
    else console.warn('Customer food delivery progress is not available yet. Apply the matching database migration:',deliveryResult.error.message);
   }
@@ -1235,7 +1235,10 @@ async function loadCustomerRequests(){
      const deliverySteps=['accepted','heading_to_pickup','picked_up','heading_to_customer','delivered'],deliveryIndex=deliverySteps.indexOf(delivery.delivery_state);
      const stepLabels=['قبول المندوب','في الطريق للمطعم','استلام الوجبة','في الطريق إليك','تم التسليم'];
      const stepHtml=deliveryIndex>=0?'<div style="display:flex;gap:5px;flex-wrap:wrap;margin:9px 0">'+stepLabels.map((label,i)=>'<span style="padding:5px 8px;border-radius:18px;font-size:11px;background:'+(i<=deliveryIndex?'#dff2e5':'#f1eee7')+';color:'+(i<=deliveryIndex?'#ff5a00':'#777')+';font-weight:700">'+(i<deliveryIndex?'✓ ':'')+label+'</span>').join('')+'</div>':'';
-     deliveryProgressHtml='<div style="margin:12px 0;padding:12px;border-radius:12px;background:#f1f7ff;border:1px solid #cbdcf2"><strong>🛵 متابعة المندوب</strong><p style="margin:8px 0;font-weight:800">'+esc(deliveryLabels[delivery.delivery_state]||'حالة التوصيل: '+delivery.delivery_state)+'</p>'+stepHtml+(delivery.courier_name?'<p class="muted" style="margin:4px 0">اسم المندوب: '+esc(delivery.courier_name)+'</p>':'')+(delivery.delivery_updated_at?'<p class="muted" style="margin:4px 0">آخر تحديث: '+esc(new Date(delivery.delivery_updated_at).toLocaleString('ar-EG'))+'</p>':'')+'</div>';
+     const liveLat=delivery.courier_latitude==null?NaN:Number(delivery.courier_latitude),liveLng=delivery.courier_longitude==null?NaN:Number(delivery.courier_longitude);
+     const hasLiveCourierLocation=Number.isFinite(liveLat)&&liveLat>=-90&&liveLat<=90&&Number.isFinite(liveLng)&&liveLng>=-180&&liveLng<=180&&!!delivery.courier_location_updated_at;
+     const liveCourierLocationHtml=hasLiveCourierLocation?'<div style="margin:10px 0;padding:10px;border-radius:10px;background:#eaf7ef;border:1px solid #c5e7d0"><strong style="font-size:13px;color:#176b3a">📍 موقع المندوب المباشر</strong><p class="muted" style="margin:4px 0">آخر تحديث للموقع: '+esc(new Date(delivery.courier_location_updated_at).toLocaleTimeString('ar-EG'))+' · يتجدد تلقائيًا أثناء فتح الصفحة.</p><a href="https://www.google.com/maps?q='+encodeURIComponent(liveLat+','+liveLng)+'" target="_blank" rel="noopener noreferrer" style="font-weight:800">عرض موقع المندوب على الخريطة</a></div>':(delivery.courier_source&&['accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(delivery.delivery_state)?'<p class="muted" style="margin:8px 0">المندوب مخصص للطلب، لكن تحديث الموقع غير متاح حاليًا أو أن آخر إشارة أقدم من دقيقتين.</p>':'');
+     deliveryProgressHtml='<div style="margin:12px 0;padding:12px;border-radius:12px;background:#f1f7ff;border:1px solid #cbdcf2"><strong>🛵 متابعة المندوب</strong><p style="margin:8px 0;font-weight:800">'+esc(deliveryLabels[delivery.delivery_state]||'حالة التوصيل: '+delivery.delivery_state)+'</p>'+stepHtml+liveCourierLocationHtml+(delivery.courier_name?'<p class="muted" style="margin:4px 0">اسم المندوب: '+esc(delivery.courier_name)+'</p>':'')+(delivery.delivery_updated_at?'<p class="muted" style="margin:4px 0">آخر تحديث: '+esc(new Date(delivery.delivery_updated_at).toLocaleString('ar-EG'))+'</p>':'')+'</div>';
     }else if(progress?.restaurant_status==='ready'){
      deliveryProgressHtml='<div class="notice">الوجبة جاهزة، وجارٍ إنشاء مهمة التوصيل أو إسنادها إلى مندوب.</div>';
     }
