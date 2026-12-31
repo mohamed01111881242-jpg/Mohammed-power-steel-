@@ -2,7 +2,7 @@ begin;
 
 -- One transaction boundary for the kitchen-ready transition and courier task creation.
 -- If pickup validation or delivery dispatch fails, the ready transition is rolled back.
-create or replace function public.mark_restaurant_food_order_ready_and_dispatch_v2(
+create or replace function public.mark_restaurant_food_order_ready_and_prepare_delivery_v2(
   p_restaurant_organization_id uuid,
   p_food_order_request_id uuid,
   p_prep_minutes integer,
@@ -72,10 +72,10 @@ begin
 end;
 $function$;
 
-revoke all on function public.mark_restaurant_food_order_ready_and_dispatch_v2(
+revoke all on function public.mark_restaurant_food_order_ready_and_prepare_delivery_v2(
   uuid,uuid,integer,text,text,double precision,double precision,double precision,timestamptz,text,text
 ) from public, anon;
-grant execute on function public.mark_restaurant_food_order_ready_and_dispatch_v2(
+grant execute on function public.mark_restaurant_food_order_ready_and_prepare_delivery_v2(
   uuid,uuid,integer,text,text,double precision,double precision,double precision,timestamptz,text,text
 ) to authenticated;
 
