@@ -298,4 +298,5 @@ assert.match(platformDealsPostgresTest, /legacy restaurant participation table s
 assert.match(platformDealsPostgresTest, /customer read the wholesale price directly/, 'PostgreSQL test must prove wholesale price secrecy');
 assert.match(platformDealsPostgresTest, /oversell unexpectedly succeeded/, 'PostgreSQL test must prove stock cannot be oversold');
 assert.match(wholesaleDealsMigration, /A linked Maaref delivery task and courier source are required/, 'dispatch must be blocked until a real delivery task is linked');
+assert.match(wholesaleDealsMigration, /delivery_task_id uuid references public\.service_requests\(id\) on delete restrict/, 'dispatch must reference an existing delivery request');
 assert.match(platformDealsPostgresTest, /Maaref order was dispatched without a linked delivery task/, 'PostgreSQL test must cover dispatch without a real task');
