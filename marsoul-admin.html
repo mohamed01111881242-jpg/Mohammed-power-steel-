@@ -63,6 +63,23 @@ async function loadPayouts(){const rows=await rpc('marsoul_admin_list_payouts');
 const JOB_STATUS_AR={awaiting_customer_approval:'بانتظار موافقة العميل',ready:'جاهزة للتوزيع',dispatching:'جارٍ التوزيع',assigned:'تم إسناد المندوب',picked_up:'تم الاستلام',delivered:'تم التسليم',failed:'فشلت',cancelled:'ملغاة',expired:'انتهت المهلة',pending:'قيد الانتظار'};
 function jobStatusLabel(status){return JOB_STATUS_AR[status]||('حالة غير معروفة: '+String(status||'غير محددة'));}
 function formatJobAge(createdAt){const ms=Date.now()-new Date(createdAt).getTime();if(!Number.isFinite(ms)||ms<0)return 'وقت الإنشاء غير متاح';const mins=Math.floor(ms/60000);if(mins<1)return 'منذ أقل من دقيقة';if(mins<60)return 'منذ '+mins+' دقيقة';const hours=Math.floor(mins/60),rest=mins%60;return 'منذ '+hours+' ساعة'+(rest?' و'+rest+' دقيقة':'');}
+ 
+let durableExceptionRows=[],exceptionSyncBusy=false;
+const EXCEPTION_AR={open:'مفتوح',acknowledged:'تولّى المسؤول المتابعة',resolved:'تمت المعالجة',reopened:'أعيد فتحه'};
+function exceptionKey(x){const reason=x.kind==='job'?(x.title.includes('موافقة')?'customer_approval':x.title.includes('مندوب')?'unassigned':x.title.includes('تقدم')?'in_progress':'failed'):x.kind==='payout'?'payout_'+(x.title.includes('معلقة')?'pending':'approved'):x.kind==='document'?'document_'+(x.title.includes('مرفوض')?'rejected':'pending'):'event_operational_error';return x.kind+':'+x.id+':'+reason;}
+async function renderDurableExceptions(items){
+ if(exceptionSyncBusy)return;exceptionSyncBusy=true;
+ try{
+  const payload=items.slice(0,100).map(x=>({exception_key:exceptionKey(x),source_type:x.kind,source_id:x.id,reason_code:exceptionKey(x).split(':').slice(2).join(':'),title:x.title,details:x.detail+' | '+x.next}));
+  if(payload.length)await rpc('marsoul_admin_sync_exceptions',{p_items:payload});
+  durableExceptionRows=await rpc('marsoul_admin_list_exceptions');
+  const byKey=new Map(durableExceptionRows.map(x=>[x.exception_key,x]));
+  const visible=items.slice(0,40);
+  $('opsExceptions').innerHTML=visible.length?'<p class="muted">عدد الحالات الحالية: '+items.length+' · مرتبة من الأقدم إلى الأحدث. اختفاء الحالة من المصدر لا يغلقها تلقائيًا؛ تبقى محفوظة حتى قرار إداري.</p>'+visible.map(x=>{const row=byKey.get(exceptionKey(x));if(!row)return '';const controls=row.status==='resolved'?'<button type="button" class="secondary" data-exception-action="reopen" data-exception-id="'+row.id+'">إعادة فتح</button>':(row.status==='open'||row.status==='reopened'?'<button type="button" data-exception-action="acknowledge" data-exception-id="'+row.id+'">تولي المتابعة</button>':'')+'<button type="button" class="danger" data-exception-action="resolve" data-exception-id="'+row.id+'">تأكيد المعالجة</button>';return '<article class="item"><div class="row"><b>'+esc(x.title)+'</b><span class="muted">'+esc(EXCEPTION_AR[row.status]||row.status)+' · '+esc(x.age)+'</span></div><p class="muted">المرجع: '+esc(x.id)+' · '+esc(x.detail)+'</p><p>'+esc(x.next)+'</p><p class="muted">المسؤول: '+esc(row.assigned_to||'لم يتولها أحد')+' · آخر تحديث: '+esc(new Date(row.updated_at).toLocaleString('ar-EG'))+(row.resolution_note?' · ملاحظة: '+esc(row.resolution_note):'')+'</p><div class="actions"><button type="button" class="secondary" data-ops-tab="'+x.tab+'">فتح السجل المرتبط</button>'+controls+'</div></article>';}).join(''):'<div class="notice">لا توجد استثناءات نشطة في المصادر الحالية. الحالات السابقة تظل محفوظة في سجل المتابعة.</div>';
+ }catch(err){$('opsExceptions').innerHTML='<div class="notice error">تعذر حفظ/تحميل سجل متابعة الاستثناءات: '+esc(err.message||'خطأ غير معروف')+'. لا تعتبر أي حالة مغلقة.</div>';}
+ finally{exceptionSyncBusy=false;}
+}
+
 function renderOpsBoard(){
  const jobs=jobsCache||[],cs=couriers||[],ps=payoutsCache||[];
  const openJobs=jobs.filter(j=>['awaiting_customer_approval','ready','dispatching','assigned','picked_up'].includes(j.status));
@@ -111,8 +128,8 @@ function renderOpsBoard(){
    }
   }
   exceptions.sort((a,b)=>new Date(a.at)-new Date(b.at));
- const visibleExceptions=exceptions.slice(0,40);
- $('opsExceptions').innerHTML=visibleExceptions.length?'<p class="muted">عدد الحالات الظاهرة: '+exceptions.length+' · مرتبة من الأقدم إلى الأحدث. هذه قائمة متابعة وليست حكمًا تلقائيًا بوجود مخالفة أو تجاوز SLA.</p>'+visibleExceptions.map(x=>'<article class="item"><div class="row"><b>'+esc(x.title)+'</b><span class="muted">'+esc(x.age)+'</span></div><p class="muted">المرجع: '+esc(x.id)+' · '+esc(x.detail)+'</p><p>'+esc(x.next)+'</p><button type="button" class="secondary" data-ops-tab="'+x.tab+'">فتح السجل المرتبط</button></article>').join(''):'<div class="notice">لا توجد استثناءات ظاهرة من مصادر التشغيل الحالية.</div>';
+ void renderDurableExceptions(exceptions);
+}
 
  if(opsLastRefresh)$('opsUpdatedAt').textContent='آخر تحديث: '+opsLastRefresh.toLocaleTimeString('ar-EG');
 }
@@ -149,6 +166,19 @@ $('saveIncentive').onclick=async()=>{try{await rpc('marsoul_admin_set_incentive'
 $('saveZoneTariff').onclick=async()=>{try{const id=await rpc('marsoul_admin_save_zone_tariff',{p_version:Number($('zoneVersion').value),p_city:$('zoneCity').value.trim(),p_pickup_area:$('zonePickup').value.trim(),p_dropoff_area:$('zoneDropoff').value.trim(),p_label:$('zoneLabel').value.trim(),p_fee_egp:Number($('zoneFee').value)});note('zoneTariffMsg','تم حفظ التعريفة: '+id);}catch(e){note('zoneTariffMsg',e.message,true);}};
 const pendingAdminActions=new Set();
 document.addEventListener('click',async e=>{
+ const exceptionButton=e.target.closest('button[data-exception-action]');
+ if(exceptionButton){
+  const action=exceptionButton.dataset.exceptionAction,id=exceptionButton.dataset.exceptionId;
+  const noteText=action==='acknowledge'?'':prompt(action==='resolve'?'اكتب سبب المعالجة وما تم فعليًا (8 أحرف على الأقل):':'اكتب سبب إعادة فتح الاستثناء (8 أحرف على الأقل):');
+  if(noteText===null)return;
+  if(action!=='acknowledge'&&noteText.trim().length<8){note('adminActionStatus','السبب مطلوب ويجب ألا يقل عن 8 أحرف.',true);return;}
+  if(pendingAdminActions.has('exception:'+id))return;
+  pendingAdminActions.add('exception:'+id);exceptionButton.disabled=true;
+  try{await rpc('marsoul_admin_transition_exception',{p_exception_id:id,p_action:action,p_note:noteText});await refreshOpsBoard();note('adminActionStatus','تم تسجيل قرار متابعة الاستثناء في سجل التدقيق.');}
+  catch(err){note('adminActionStatus','تعذر تحديث الاستثناء: '+(err.message||'خطأ غير معروف'),true);}
+  finally{pendingAdminActions.delete('exception:'+id);exceptionButton.disabled=false;}
+  return;
+ }
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.opsTab){const target=document.querySelector('.tabs button[data-tab="'+b.dataset.opsTab+'"]');if(target)target.click();return;}
  const action=b.dataset.offer?'offer:'+b.dataset.offer:b.dataset.payout?'payout:'+b.dataset.payout:b.dataset.approve?'approve:'+b.dataset.approve:b.dataset.suspend?'suspend:'+b.dataset.suspend:b.dataset.docReview?'docReview:'+selectedDocumentCourier:b.dataset.partnerPaid?'partnerPaid:'+b.dataset.partnerPaid:b.dataset.docs?'docs:'+b.dataset.docs:null;
