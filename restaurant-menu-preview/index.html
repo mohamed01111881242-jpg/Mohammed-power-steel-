@@ -1774,6 +1774,8 @@ if(selectedRestaurantId){
  if(restaurantFold)restaurantFold.open=true;
 }
 let restaurantSearchQuery='';
+let restaurantDishSearchQuery='';
+let restaurantDishCategory='all';
 function drawRestaurantMenus(){
  const allRestaurants=providers.filter(p=>p.account_type==='restaurant'&&restaurantMatchesType(p));
  const q=restaurantSearchQuery.trim().toLocaleLowerCase('ar');
@@ -1786,14 +1788,18 @@ function drawRestaurantMenus(){
  if(selected){
   const items=restaurantMenuCache.filter(x=>x.organization_id===selected.id&&x.is_available!==false);
   const menuGroups=[...new Set(items.map(x=>String(x.category||'عام').trim()||'عام'))].map(category=>({category,items:items.filter(x=>(String(x.category||'عام').trim()||'عام')===category)}));
-  const menu=items.length?menuGroups.map(group=>'<section class="restaurant-menu-category"><h4>'+esc(group.category)+' <span>'+group.items.length+' أصناف</span></h4><div class="menu-items-grid">'+group.items.map(x=>{
+  const dishQuery=restaurantDishSearchQuery.trim().toLocaleLowerCase('ar');
+  const visibleGroups=menuGroups.filter(group=>(restaurantDishCategory==='all'||restaurantDishCategory===group.category)&&(!dishQuery||group.category.toLocaleLowerCase('ar').includes(dishQuery)||group.items.some(item=>(item.name+' '+(item.description||'')).toLocaleLowerCase('ar').includes(dishQuery))));
+  const categoryNav='<nav class="restaurant-menu-tabs" aria-label="أقسام المنيو"><button type="button" data-menu-category="all" class="'+(restaurantDishCategory==='all'?'active':'')+'">الكل</button>'+menuGroups.map(group=>'<button type="button" data-menu-category="'+esc(group.category)+'" class="'+(restaurantDishCategory===group.category?'active':'')+'">'+esc(group.category)+' <small>'+group.items.length+'</small></button>').join('')+'</nav>';
+  const menuSearch='<label class="restaurant-menu-search"><span aria-hidden="true">⌕</span><input id="restaurantDishSearch" type="search" placeholder="ابحث عن وجبة في المنيو..." value="'+esc(restaurantDishSearchQuery)+'"></label>';
+  const menu=items.length?visibleGroups.map(group=>'<section class="restaurant-menu-category"><h4>'+esc(group.category)+' <span>'+group.items.length+' أصناف</span></h4><div class="menu-items-grid">'+group.items.map(x=>{
    const photo=x.image_url?'<img class="menu-item-photo" src="'+esc(x.image_url)+'" alt="'+esc(x.name)+'" loading="lazy">':'<div class="menu-item-placeholder" aria-hidden="true">🍽️</div>';
    const variants=Array.isArray(x.price_options)?x.price_options:[],variantControl=variants.length?'<label class="menu-choice-label">اختار الحجم / الوجبة<select data-item-variant>'+variants.map((v,i)=>'<option value="'+i+'">'+esc(v.name)+' — '+Number(v.price).toFixed(2)+' جنيه</option>').join('')+'</select></label>':'<div class="menu-base-price">السعر '+Number(x.price_egp||0).toFixed(2)+' جنيه</div>';
    const addons=(x.addons||[]).length?'<div class="menu-addons"><span class="muted">اختار الإضافات</span>'+x.addons.map((a,i)=>{const obj=typeof a==='string'?{name:a,price:0}:a;return '<label><input type="checkbox" data-addon="'+i+'" data-addon-price="'+Number(obj.price||0)+'" value="'+esc(obj.name)+'"> '+esc(obj.name)+' <b>+'+Number(obj.price||0).toFixed(2)+' ج</b></label>';}).join('')+'</div>':'';
    return '<div class="item menu-item-card">'+photo+'<div class="menu-item-body"><div class="menu-item-title"><strong>'+esc(x.name)+'</strong><span class="pill">'+esc(x.category||'عام')+'</span></div>'+variantControl+(x.description?'<p class="muted">'+esc(x.description)+'</p>':'')+addons+'<div class="menu-item-buy"><label class="muted">الكمية <input type="number" min="1" max="50" value="1" data-item-quantity></label><button type="button" data-order-item="'+esc(x.id)+'" data-restaurant="'+esc(selected.id)+'">أضف للسلة</button></div></div></div>';
-  }).join('')+'</div></section>').join(''):'<div class="empty">المطعم لم يضف أصنافًا متاحة للطلب حتى الآن.</div>';
+  }).join('')+'</div></section>').join(''):'<div class="empty">'+(dishQuery||restaurantDishCategory!=='all'?'لا توجد وجبات مطابقة لبحثك.':'المطعم لم يضف أصنافًا متاحة للطلب حتى الآن.')+'</div>';
   const logo=selected.logo_url||selected.image_url,avatar=logo?'<img class="restaurant-avatar" src="'+esc(logo)+'" alt="" loading="lazy">':'<span class="restaurant-avatar restaurant-avatar-fallback">🍴</span>';
-  $('#restaurantMenuList').innerHTML='<button type="button" class="restaurant-detail-back" id="restaurantBackToList">← رجوع لكل المطاعم</button> <button type="button" class="light" id="restaurantShareMenu">مشاركة رابط المنيو</button><article class="card restaurant-store-card"><div class="restaurant-store-head">'+avatar+'<div><h3>'+esc(selected.name)+'</h3><span class="pill">🍽️ مطعم</span><p class="muted">📍 '+esc(selected.city||'')+' · '+esc((selected.specialties||[]).join('، '))+'</p></div></div>'+menu+'</article>';
+  $('#restaurantMenuList').innerHTML='<div class="restaurant-store-actions"><button type="button" class="restaurant-detail-back" id="restaurantBackToList">← كل المطاعم</button><button type="button" class="restaurant-share-action" id="restaurantShareMenu">مشاركة المنيو ↗</button></div><article class="restaurant-store-card"><div class="restaurant-store-banner">'+(selected.cover_url?'<img src="'+esc(selected.cover_url)+'" alt="" loading="lazy">':'<span>🍽️</span>')+'<div class="restaurant-store-banner-shade"></div><div class="restaurant-store-banner-content">'+avatar+'<div><span class="restaurant-store-kicker">منيو معارف</span><h3>'+esc(selected.name)+'</h3><p>📍 '+esc(selected.city||'')+'</p></div></div></div><div class="restaurant-store-summary"><span>🍴 '+items.length+' صنف متاح</span><span>🛍️ أضف للسلة وراجع طلبك</span></div>'+menuSearch+categoryNav+menu+'</article>';
   if(restaurantMenuParams.has('restaurant')&&!restaurantDeepLinkScrolled){
    restaurantDeepLinkScrolled=true;
    setTimeout(()=>document.querySelector('#restaurantCatalog')?.scrollIntoView({behavior:'smooth',block:'start'}),120);
@@ -1835,6 +1841,7 @@ $('#cuisineFilters').addEventListener('click',e=>{const b=e.target.closest('[dat
 $('#restaurantSearch').addEventListener('input',e=>{restaurantSearchQuery=e.target.value;selectedRestaurantId='';syncRestaurantMenuUrl('');drawRestaurantMenus();});
 $('#restaurantShowAll').addEventListener('click',()=>{restaurantSearchQuery='';$('#restaurantSearch').value='';restaurantTypeFilter='all';selectedRestaurantId='';syncRestaurantMenuUrl('');drawCuisineFilters();drawRestaurantMenus();});
 $('#restaurantMenuList').addEventListener('click',async e=>{
+ const menuCategory=e.target.closest('[data-menu-category]');if(menuCategory){restaurantDishCategory=menuCategory.dataset.menuCategory;drawRestaurantMenus();return;}
  const share=e.target.closest('#restaurantShareMenu');
  if(share){
   if(restaurantShareBusy)return;
@@ -1849,8 +1856,8 @@ $('#restaurantMenuList').addEventListener('click',async e=>{
   finally{restaurantShareBusy=false;}
   return;
  }
- const back=e.target.closest('#restaurantBackToList');if(back){selectedRestaurantId='';syncRestaurantMenuUrl('');drawRestaurantMenus();return;}
- const open=e.target.closest('[data-open-restaurant]');if(open){selectedRestaurantId=open.dataset.openRestaurant;syncRestaurantMenuUrl(selectedRestaurantId);const fold=document.querySelector('#restaurantCatalog')?.closest('details.customer-fold');if(fold)fold.open=true;drawRestaurantMenus();return;}
+ const back=e.target.closest('#restaurantBackToList');if(back){selectedRestaurantId='';restaurantDishSearchQuery='';restaurantDishCategory='all';syncRestaurantMenuUrl('');drawRestaurantMenus();return;}
+ const open=e.target.closest('[data-open-restaurant]');if(open){selectedRestaurantId=open.dataset.openRestaurant;restaurantDishSearchQuery='';restaurantDishCategory='all';syncRestaurantMenuUrl(selectedRestaurantId);const fold=document.querySelector('#restaurantCatalog')?.closest('details.customer-fold');if(fold)fold.open=true;drawRestaurantMenus();return;}
  const b=e.target.closest('[data-order-item]');if(!b)return;
  const item=restaurantMenuCache.find(x=>x.id===b.dataset.orderItem),restaurant=providers.find(x=>x.id===b.dataset.restaurant);if(!item||!restaurant)return;
  if(restaurantCartRestaurantId&&restaurantCartRestaurantId!==restaurant.id){
@@ -1865,6 +1872,7 @@ $('#restaurantMenuList').addEventListener('click',async e=>{
  else restaurantCart.push({cartKey,name:item.name,itemId:item.id,variantName:variant?.name||'السعر الأساسي',price:unitPrice,quantity,addons:chosen,extrasTotal,lineTotal});
  refreshRestaurantCart();
 });
+document.addEventListener('input',e=>{if(e.target?.id==='restaurantDishSearch'){restaurantDishSearchQuery=e.target.value;const pos=e.target.selectionStart;drawRestaurantMenus();const input=document.getElementById('restaurantDishSearch');input?.focus();input?.setSelectionRange(pos,pos);}});
 $('#restaurantCartBar').addEventListener('click',e=>{
  const plus=e.target.closest('[data-cart-plus]'),minus=e.target.closest('[data-cart-minus]');
  if(plus||minus){const index=Number((plus||minus).dataset[plus?'cartPlus':'cartMinus']),item=restaurantCart[index];if(!item)return;item.quantity=Math.max(1,Math.min(50,Number(item.quantity||1)+(plus?1:-1)));item.lineTotal=(Number(item.price||0)+Number(item.extrasTotal||0))*item.quantity;refreshRestaurantCart();return;}
@@ -2279,6 +2287,48 @@ window.addEventListener('hashchange',setActive);setActive();
 #cuisineFilters::-webkit-scrollbar{display:none}
 #cuisineFilters button{flex:0 0 auto;border-radius:22px;padding:9px 14px;font-size:12px;font-weight:750}
 @media(max-width:760px){.restaurant-marketplace-topline{padding:2px 0 12px;margin-bottom:12px}.restaurant-delivery-location>span:first-child{width:35px;height:35px}.restaurant-marketplace-caption{font-size:10px}.restaurant-results-meta{margin:11px 0 7px}}
+
+/* Premium restaurant storefront and menu browsing */
+.restaurant-store-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px}
+.restaurant-store-actions button{border:0;border-radius:12px;padding:10px 13px;font-weight:800}
+.restaurant-detail-back{background:#eef4ef;color:#176b4a}
+.restaurant-share-action{background:#fff6db;color:#775b12}
+.restaurant-store-card{padding:0!important;overflow:hidden;border:1px solid #e8ede9!important;border-radius:20px!important;background:#fff!important;box-shadow:0 8px 26px rgba(22,48,34,.06)!important}
+.restaurant-store-banner{height:190px;position:relative;overflow:hidden;background:linear-gradient(135deg,#0e4934,#176b4a 55%,#d7b95c)}
+.restaurant-store-banner>img{width:100%;height:100%;object-fit:cover;display:block}
+.restaurant-store-banner>span{position:absolute;inset:0;display:grid;place-items:center;font-size:66px;color:#fff8}
+.restaurant-store-banner-shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,30,20,.88),rgba(5,30,20,.04) 85%)}
+.restaurant-store-banner-content{position:absolute;inset:auto 16px 15px;display:flex;align-items:center;gap:12px;color:white}
+.restaurant-store-banner-content h3{font-size:23px;margin:2px 0;color:white}
+.restaurant-store-banner-content p{margin:0;font-size:12px;color:#f2f5f2}
+.restaurant-store-kicker{font-size:10px;color:#f4d77e;font-weight:800}
+.restaurant-avatar{width:58px;height:58px;border-radius:16px;object-fit:cover;border:2px solid #fff;box-shadow:0 3px 12px #0003}
+.restaurant-avatar-fallback{display:grid;place-items:center;background:#fff;color:#176b4a;font-size:26px}
+.restaurant-store-summary{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px 15px;background:#f8faf8;color:#647067;font-size:11px;font-weight:700}
+.restaurant-menu-search{display:flex;align-items:center;gap:9px;margin:13px 13px 8px;padding:0 13px;height:46px;border:1px solid #e6ebe7;border-radius:13px;background:#fff;color:#176b4a}
+.restaurant-menu-search span{font-size:25px}
+.restaurant-menu-search input{border:0!important;outline:0!important;box-shadow:none!important;width:100%;height:100%;background:transparent!important;font-size:13px}
+.restaurant-menu-tabs{display:flex;gap:8px;overflow-x:auto;white-space:nowrap;padding:8px 13px 14px;scrollbar-width:none}
+.restaurant-menu-tabs::-webkit-scrollbar{display:none}
+.restaurant-menu-tabs button{flex:0 0 auto;border:0;border-radius:22px;padding:9px 13px;background:#f1f4f1;color:#536158;font-size:12px;font-weight:800}
+.restaurant-menu-tabs button.active{background:#176b4a;color:white}
+.restaurant-menu-tabs small{opacity:.75}
+.restaurant-menu-category{padding:0 13px 13px}
+.restaurant-menu-category h4{display:flex;align-items:center;justify-content:space-between;margin:10px 0;padding:0 2px;font-size:16px;color:#24382c}
+.restaurant-menu-category h4 span{font-size:10px;color:#829087;font-weight:600}
+.restaurant-menu-category .menu-items-grid{display:grid;grid-template-columns:1fr;gap:10px}
+.restaurant-menu-category .menu-item-card{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0;overflow:hidden;border:1px solid #edf0ed;border-radius:15px;background:#fff;box-shadow:0 3px 12px rgba(20,50,34,.035)}
+.restaurant-menu-category .menu-item-photo,.restaurant-menu-category .menu-item-placeholder{width:104px;height:100%;min-height:135px;object-fit:cover;background:#f3f5f1}
+.restaurant-menu-category .menu-item-placeholder{display:grid;place-items:center;font-size:34px}
+.restaurant-menu-category .menu-item-body{padding:11px;min-width:0}
+.restaurant-menu-category .menu-item-title{display:flex;align-items:start;justify-content:space-between;gap:6px}
+.restaurant-menu-category .menu-item-title strong{font-size:14px;color:#26372d}
+.restaurant-menu-category .menu-item-title .pill{font-size:9px}
+.restaurant-menu-category .menu-base-price{font-size:13px;font-weight:900;color:#176b4a;margin:7px 0}
+.restaurant-menu-category .menu-item-buy{display:flex;justify-content:space-between;align-items:end;gap:8px;margin-top:9px}
+.restaurant-menu-category .menu-item-buy input[type=number]{width:54px;min-height:35px;border:1px solid #e4e9e5;border-radius:9px;padding:4px}
+.restaurant-menu-category .menu-item-buy button{background:#176b4a;color:#fff;border:0;border-radius:10px;padding:10px 13px;font-weight:850;font-size:12px}
+@media(max-width:760px){.restaurant-store-banner{height:165px}.restaurant-store-banner-content h3{font-size:20px}.restaurant-menu-category{padding-inline:10px}.restaurant-menu-category .menu-item-card{grid-template-columns:92px minmax(0,1fr)}.restaurant-menu-category .menu-item-photo,.restaurant-menu-category .menu-item-placeholder{width:92px;min-height:142px}.restaurant-menu-category .menu-item-body{padding:9px}.restaurant-menu-category .menu-item-title strong{font-size:13px}.restaurant-menu-category .menu-item-buy button{padding:9px 10px}}
 </style>
 <!-- maaref-preview-refresh-20261216: deploy latest integration preview -->
 
