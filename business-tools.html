@@ -4,12 +4,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>إدارة المطعم وطلب المندوب | معارف</title>
 <style>
-:root{font-family:Tahoma,Arial,sans-serif;color:#20352b;background:#f4f7f5}*{box-sizing:border-box}body{margin:0}.wrap{max-width:950px;margin:auto;padding:18px}.top,.card{background:#fff;border:1px solid #e1e9e4;border-radius:14px;padding:16px;margin:12px 0}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.muted{color:#68776e;font-size:14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px;margin:8px 0}.field input,.field select,.field textarea{font:inherit;border:1px solid #cfdcd4;border-radius:9px;padding:11px;width:100%;background:#fff}.btn{border:0;border-radius:9px;background:#145c45;color:white;padding:11px 15px;font:inherit;cursor:pointer}.btn.light{background:#e8f1eb;color:#145c45}.btn.danger{background:#fff0ed;color:#a32e20}.btn:disabled{opacity:.5}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.item{border:1px solid #e1e9e4;border-radius:10px;padding:12px;margin:8px 0}.hidden{display:none}.read-only .item .row{display:none}.notice{background:#fff8e8;padding:11px;border-radius:9px;margin:10px 0}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button.active{background:#145c45;color:#fff}@media(max-width:650px){.grid{grid-template-columns:1fr}.wrap{padding:10px}}
+:root{font-family:Tahoma,Arial,sans-serif;color:#20352b;background:#f4f7f5}*{box-sizing:border-box}body{margin:0}.wrap{max-width:950px;margin:auto;padding:18px}.top,.card{background:#fff;border:1px solid #e1e9e4;border-radius:14px;padding:16px;margin:12px 0}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.muted{color:#68776e;font-size:14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px;margin:8px 0}.field input,.field select,.field textarea{font:inherit;border:1px solid #cfdcd4;border-radius:9px;padding:11px;width:100%;background:#fff}.btn{border:0;border-radius:9px;background:#b8242b;color:white;padding:11px 15px;font:inherit;cursor:pointer}.btn.light{background:#e8f1eb;color:#145c45}.btn.danger{background:#fff0ed;color:#a32e20}.btn:disabled{opacity:.5}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.item{border:1px solid #e1e9e4;border-radius:10px;padding:12px;margin:8px 0}.hidden{display:none}.read-only .item .row{display:none}.notice{background:#fff8e8;padding:11px;border-radius:9px;margin:10px 0}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button.active{background:#b8242b;color:#fff}@media(max-width:650px){.grid{grid-template-columns:1fr}.wrap{padding:10px}}
 </style>
 <style id="restaurant-management-brand">
 #restaurantPanel,#restaurantMenuPanel{border-color:#efd98d;background:linear-gradient(180deg,#fff9e7,#fff 48%);box-shadow:0 8px 24px rgba(133,86,0,.07)}
 #restaurantPanel h2,#restaurantMenuPanel h2{color:#ad2428}
-#restaurantPanel .btn,#restaurantMenuPanel .btn{background:#c9252b;color:#fff}
+#restaurantPanel .btn,#restaurantMenuPanel .btn{background:#b8242b;color:#fff}
 #restaurantPanel .btn.light,#restaurantMenuPanel .btn.light{background:#fff0b8;color:#684900;border:1px solid #e9d17c}
 #restaurantPanel input:focus,#restaurantPanel select:focus,#restaurantPanel textarea:focus,#restaurantMenuPanel input:focus,#restaurantMenuPanel select:focus,#restaurantMenuPanel textarea:focus{outline:3px solid #f4c51b55;border-color:#c9252b}
 #restaurantMenuPanel .item{border-color:#efdfb1;background:#fffdf6}
@@ -86,6 +86,8 @@
 <script>
 const URL="https://llkxjglbxxsrhagjfhqx.supabase.co",KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
 const db=window.supabase.createClient(URL,KEY),$=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MAAREF_PREVIEW_READ_ONLY=location.hostname.endsWith('.workers.dev')||location.hostname.endsWith('.pages.dev');
+if(MAAREF_PREVIEW_READ_ONLY){document.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();alert('هذه نسخة معاينة للقراءة فقط. لم يتم حفظ أو تعديل أي بيانات.');},true);document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const mutating=[...b.attributes].some(a=>/^data-(?:edit|toggle|delete|save|publish|approve|reject)/i.test(a.name));if(mutating){e.preventDefault();e.stopImmediatePropagation();alert('هذه نسخة معاينة للقراءة فقط. لم يتم تغيير أي بيانات.');}},true);const note=document.createElement('div');note.className='notice';note.textContent='نسخة معاينة للقراءة فقط — تسجيل الدخول والقراءة مسموحان، لكن الحفظ والتعديل وطلبات التوصيل متوقفة لحماية بيانات الإنتاج.';document.querySelector('.top')?.after(note);}
 window.MAAREF_AI_DB=db;
 let user=null,orgs=[],current=null;
 const say=(s,bad=false)=>{$('#authStatus').textContent=s;$('#authStatus').style.background=bad?'#fff0ed':'#fff8e8';};
@@ -267,6 +269,36 @@ $('#areaForm').addEventListener('submit',async e=>{e.preventDefault();if(!curren
 $('#areaCancel').addEventListener('click',resetArea);
 $('#areaList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!current||!roleCanManage(current))return;const id=b.dataset.editArea||b.dataset.toggleArea||b.dataset.deleteArea,row=(window.areaRows||[]).find(x=>x.id===id);if(!row)return;if(b.dataset.editArea){$('#areaId').value=row.id;$('#areaCity').value=row.city;$('#areaDistrict').value=row.district||'';$('#areaType').value=row.service_type;$('#areaFee').value=row.base_fee_egp;$('#areaMinutes').value=row.estimated_minutes||'';return;}if(b.dataset.toggleArea){const {error}=await db.from('delivery_service_areas').update({is_active:b.dataset.active!=='true'}).eq('id',id).eq('organization_id',current.organization_id);if(error)alert(error.message);else await loadAreas();return;}if(b.dataset.deleteArea&&confirm('حذف منطقة التوصيل نهائيًا؟')){const {error}=await db.from('delivery_service_areas').delete().eq('id',id).eq('organization_id',current.organization_id);if(error)alert(error.message);else await loadAreas();}});
 $('#signIn').addEventListener('click',signIn);$('#orgSelect').addEventListener('change',chooseOrg);$('#signOut').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});db.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)boot();});db.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(user)boot();else{$('#app').classList.add('hidden');$('#authCard').classList.remove('hidden');}});
-</script><script src="./maaref-chat.js?v=20261201-1"></script>
-<script src="./maaref-ai-widget.js?v=20261202-1"></script>
+window.MAAREF_TEMP_DB=db;
+if(MAAREF_PREVIEW_READ_ONLY){
+ document.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();alert('هذه نسخة معاينة للقراءة فقط. لم يتم حفظ أو تعديل أي بيانات.');},true);
+ const note=document.createElement('div');note.className='notice';note.textContent='نسخة معاينة للقراءة فقط — الحفظ والتعديل وطلبات التوصيل متوقفة لحماية بيانات الإنتاج.';document.querySelector('.top')?.after(note);
+}
+</script><script src="./maaref-temp-courier.js?v=20261231-restaurant-only-1"></script><script src="./maaref-chat.js?v=20261201-1"></script>
+<style id="maaref-legacy-provider-palette">
+:root{--green:#b4232a!important;--dark:#302522!important;--bg:#fffaf0!important;--ink:#302522!important;--muted:#77695d!important;--line:#efdfb1!important;--gold:#efc84a!important}
+body{background:#fffaf0!important;color:#302522!important}
+.header,.sidebar,.aside,.top{background:#302522!important;color:#fff!important;border-bottom:3px solid #b8242b!important}
+button,.button,.btn{background:#b8242b!important;color:#fff!important}.btn{background:#b8242b!important;color:#fff!important}.tabs button.active{background:#b8242b!important;color:#fff!important}
+button.light,.light,.btn.light{background:#fff1bd!important;color:#684900!important;border:1px solid #efdfb1!important}
+.card,.panel,.item{border-color:#efdfb1!important}
+</style>
+<style id="maaref-modern-brand">
+:root{--green:#ff5a1f!important;--dark:#202124!important;--bg:#f6f6f6!important;--ink:#202124!important;--line:#e7e7e7!important}
+body{background:#f6f6f6!important;color:#202124!important}
+.top{background:#202124!important;color:#fff!important;border-bottom:3px solid #ff5a1f!important}
+.btn,.tabs button.active{background:#ff5a1f!important;color:#fff!important}
+.btn.light{background:#fff0e9!important;color:#d9430b!important;border-color:#ffd0bd!important}
+.card,.item{border-color:#e7e7e7!important}
+input:focus,select:focus,textarea:focus{border-color:#ff5a1f!important;box-shadow:0 0 0 3px #ff5a1f22!important}
+</style>
 </body></html>
+<style id="maaref-modern-brand-business-tools">
+:root{--green:#ff5a1f!important;--dark:#202124!important;--bg:#f6f6f6!important;--ink:#202124!important;--line:#e7e7e7!important}
+body{background:#f6f6f6!important;color:#202124!important}
+.top{background:#202124!important;color:#fff!important;border-bottom:3px solid #ff5a1f!important}
+.btn,.tabs button.active{background:#ff5a1f!important;color:#fff!important}
+.btn.light{background:#fff0e9!important;color:#d9430b!important;border-color:#ffd0bd!important}
+.item{border-color:#e7e7e7!important}
+input:focus,select:focus,textarea:focus{border-color:#ff5a1f!important;box-shadow:0 0 0 3px #ff5a1f22!important}
+</style>

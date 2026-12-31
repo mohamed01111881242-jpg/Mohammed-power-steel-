@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#202124">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<title>إتمام طلب المطعم | معارف</title>
+<style>
+:root{font-family:Tahoma,Arial,sans-serif;color:#252525;background:#fffaf0;line-height:1.7}
+*{box-sizing:border-box}body{margin:0}.top{background:#302522;color:#fff;padding:18px 16px}.top a{color:#ffe28a;text-decoration:none;font-weight:700}.top h1{margin:8px 0 0;font-size:24px}.wrap{width:min(760px,calc(100% - 24px));margin:20px auto 50px}.card{background:#fff;border:1px solid #efdfb1;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 8px 22px #30252210}.muted{color:#77695d;font-size:14px}.line{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #efdfb1}.line:last-child{border:0}.total{font-size:20px;font-weight:900;color:#b8242b}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}label{font-weight:700;font-size:14px}input,textarea{width:100%;border:1px solid #d8d8d8;border-radius:11px;padding:12px;font:inherit;background:#fff}textarea{min-height:70px}button{border:0;border-radius:12px;padding:12px 16px;background:#b8242b;color:white;font:inherit;font-weight:800;cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}.secondary{background:#fff1bd;color:#b52229;border:1px solid #efdfb1}.actions{display:flex;gap:10px;flex-wrap:wrap}.status{padding:12px;border-radius:12px;background:#fff8e6;color:#302522;margin-top:12px;white-space:pre-wrap}.success{background:#eaf7ed;color:#17633c}.error{background:#fff0ed;color:#9b2929}.auth{display:grid;gap:12px}.auth .grid{grid-template-columns:1fr}.hint{background:#fff8e6;border:1px solid #efdfb1;padding:12px;border-radius:12px}#deliveryMap{height:330px;border:1px solid #d8d8d8;border-radius:14px;overflow:hidden;z-index:1}.map-actions{display:flex;gap:9px;flex-wrap:wrap}.map-actions button{flex:1}.map-link{display:inline-block;color:#9b2525;font-weight:700;margin-top:8px}.hidden{display:none!important}@media(max-width:560px){.grid{grid-template-columns:1fr}.wrap{margin-top:12px}.card{padding:14px}}
+
+/* Checkout polish: clear hierarchy, thumb-friendly controls and resilient map sizing */
+.progress-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 18px}
+.progress-step{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #efdfb1;border-radius:12px;background:#fff;font-size:12px;color:#77695d}
+.progress-step b{display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;border-radius:50%;background:#fff1bd;color:#b52229}
+.progress-step.active{border-color:#b8242b;background:#fffaf0;color:#302522;font-weight:800}
+.progress-step.active b{background:#b8242b;color:#fff}
+#cartLines .line{align-items:flex-start}
+#cartLines .line strong:last-child{white-space:nowrap;color:#b52229}
+#deliveryMap{height:310px;border:1px solid #efdfb1;border-radius:14px;overflow:hidden;background:#fffaf0;z-index:1}
+.field input:focus,.field textarea:focus{outline:2px solid #b8242b;border-color:#b8242b}
+#confirmOrder{min-height:54px;font-size:16px;box-shadow:0 8px 18px #b8242b25}
+#orderStatus:empty{display:none}
+@media(max-width:560px){.wrap{width:min(100% - 18px,760px);margin-top:12px}.card{padding:14px;border-radius:15px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.progress-steps{gap:5px}.progress-step{padding:8px 5px;gap:5px;font-size:10px;justify-content:center}.progress-step b{width:22px;height:22px;flex-basis:22px}.map-actions button{flex:1;min-width:0;padding:10px 8px;font-size:12px}#deliveryMap{height:260px}.top h1{font-size:21px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* Maaref checkout brand */
+:root{color:#252525;background:#fffaf0}
+.top{background:#302522}
+.top a{color:#ffe28a}
+.card{border-color:#efdfb1;box-shadow:0 8px 22px #3025220a}
+.total,#cartLines .line strong:last-child{color:#b8242b}
+button{background:#b8242b}
+.secondary{background:#fff1bd;color:#b52229;border-color:#efdfb1}
+.progress-step.active{border-color:#b8242b;background:#fff1bd;color:#302522}
+.progress-step.active b{background:#b8242b;color:#fff}
+.field input:focus,.field textarea:focus{outline:2px solid #b8242b33;border-color:#b8242b}
+#confirmOrder{box-shadow:0 8px 18px #b8242b25}
+</style>
+
+
+</head>
+<body>
+<header class="top"><div class="wrap" style="margin:0 auto"><a href="./customer.html?section=restaurant">← العودة للمطاعم</a><h1>إتمام طلب الوجبة</h1><div class="muted" style="color:#f1dfc9">راجع اختياراتك ثم أدخل بيانات الاستلام والتوصيل.</div></div></header>
+<main class="wrap">
+<nav class="progress-steps" aria-label="خطوات إتمام الطلب"><div class="progress-step active"><b>1</b><span>مراجعة السلة</span></div><div class="progress-step active"><b>2</b><span>عنوان التوصيل</span></div><div class="progress-step"><b>3</b><span>تأكيد الطلب</span></div></nav>
+<section class="card"><h2 id="restaurantTitle">طلبك من المطعم</h2><div id="cartLines"><p class="muted">جارٍ تحميل سلة الطعام...</p></div><div class="line total"><span>إجمالي الأصناف والإضافات</span><span id="cartTotal">—</span></div><p class="muted">رسوم التوصيل تُحدد منفصلة حسب خط السير، ولا تدخل في إجمالي الطعام.</p></section>
+<section class="card" id="authCard"><h2>حساب العميل</h2><p class="muted">سجّل الدخول لإتمام الطلب. لن تُحفظ بيانات الطلب أو بيانات التوصيل إلا عند الضغط على تأكيد الطلب.</p><div class="auth"><div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="email" required></div><div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" minlength="8" autocomplete="current-password" required></div><div class="actions"><button id="signIn" type="button">دخول</button><button id="signUp" type="button" class="secondary">إنشاء حساب</button></div></div><div id="authStatus" class="status">أدخل بيانات حسابك للمتابعة.</div></section>
+<form class="card hidden" id="checkoutForm">
+<h2>بيانات التوصيل</h2><p class="muted">هذه البيانات تُسجل مع الطلب عند التأكيد، وتُتاح للجهات اللازمة لتنفيذ الطلب فقط.</p>
+<div class="grid">
+<div class="field"><label for="contactName">اسم المستلم</label><input id="contactName" maxlength="120" autocomplete="name" required></div>
+<div class="field"><label for="contactPhone">رقم هاتف المستلم</label><input id="contactPhone" type="tel" maxlength="18" autocomplete="tel" required></div>
+<div class="field"><label for="dropoffCity">مدينة / منطقة التسليم</label><input id="dropoffCity" maxlength="120" placeholder="مثال: العبور أو مدينة نصر" required></div>
+<div class="field full"><label>حدد مكان التسليم على الخريطة</label><div class="map-actions"><button type="button" id="useLocation" class="secondary">📍 استخدم موقعي الحالي</button><button type="button" id="locateOnMap" class="secondary">🗺️ تحديد / تحريك العلامة</button></div><p id="locationStatus" class="muted">اسمح باستخدام الموقع أو اضغط على الخريطة لتحديد مكان العمارة بدقة.</p><div id="deliveryMap" role="application" aria-label="خريطة تحديد موقع التسليم"></div><a id="openNavigationMap" class="map-link hidden" target="_blank" rel="noopener noreferrer">فتح الموقع في خرائط Google للملاحة ←</a></div>
+<div class="field"><label for="buildingNumber">رقم العمارة / العقار</label><input id="buildingNumber" maxlength="40" placeholder="رقم العمارة أو العقار" required></div>
+<div class="field"><label for="floorNumber">الدور والشقة (اختياري)</label><input id="floorNumber" maxlength="60" placeholder="مثال: الدور الثالث، شقة 8"></div>
+<div class="field full"><label for="dropoffAddress">الشارع والعلامة المميزة</label><textarea id="dropoffAddress" maxlength="500" placeholder="سيحاول النظام قراءة اسم الشارع والمنطقة من الخريطة؛ راجع البيانات وأضف علامة مميزة." required></textarea></div>
+<input id="latitude" type="hidden"><input id="longitude" type="hidden">
+<div class="field full"><label for="orderNote">ملاحظات للمطعم أو المندوب (اختياري)</label><textarea id="orderNote" maxlength="1000" placeholder="أي تعليمات إضافية..."></textarea></div>
+</div>
+<div class="hint" style="margin:14px 0">راجع الأصناف والعنوان قبل التأكيد. لا يوجد دفع إلكتروني داخل معارف؛ يتم الاتفاق والدفع مباشرة حسب آلية المطعم.</div>
+<button type="submit" id="confirmOrder" style="width:100%">تأكيد الطلب وإرساله للمطعم</button>
+<div id="orderStatus" class="status" aria-live="polite">أكمل البيانات ثم أكد طلبك.</div>
+</form>
+<section class="card hidden" id="doneCard"><h2>تم استلام طلبك</h2><p id="doneText"></p><a href="./customer.html#customerInsights">متابعة طلباتي وعروضي ←</a></section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://llkxjglbxxsrhagjfhqx.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
+const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)||null;
+const ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false; // Fail closed until authoritative schema and atomic RPC are approved.
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cartState=null,activeUser=null,submitting=false,orderCreatedId=null,orderFinalized=false;
+try{cartState=JSON.parse(sessionStorage.getItem('maaref_restaurant_checkout_cart')||'null');}catch(_){}
+function money(n){return Number(n||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2})+' جنيه';}
+function cartTotal(){return(cartState?.items||[]).reduce((n,x)=>n+Number(x.lineTotal||0),0);}
+function renderCart(){
+ const items=cartState?.items||[];
+ $('restaurantTitle').textContent=cartState?.restaurantName?'طلبك من '+cartState.restaurantName:'طلبك من المطعم';
+ $('cartLines').innerHTML=items.length?items.map(x=>'<div class="line"><div><strong>'+esc(x.name)+'</strong><div class="muted">'+esc(x.variantName||'السعر الأساسي')+' × '+Number(x.quantity||1)+(Array.isArray(x.addons)&&x.addons.length?' · إضافات: '+x.addons.map(a=>esc(a.name)).join('، '):'')+'</div></div><strong>'+money(x.lineTotal)+'</strong></div>').join(''):'<div class="status error">سلة الطعام غير موجودة. ارجع لقائمة المطاعم واختر الأصناف أولًا.</div>';
+ $('cartTotal').textContent=money(cartTotal());
+}
+function setStatus(el,msg,kind=''){el.textContent=msg;el.className='status'+(kind?' '+kind:'');}
+function showCheckout(user){activeUser=user||null;$('checkoutForm').classList.toggle('hidden',!activeUser);$('authCard').classList.toggle('hidden',!!activeUser);if(activeUser){$('authStatus').textContent='';if(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED){$('confirmOrder').disabled=true;$('confirmOrder').textContent='إتمام الطلب متوقف مؤقتًا لحماية طلبك';setStatus($('orderStatus'),'إرسال طلبات الطعام متوقف مؤقتًا حتى اكتمال مسار الحفظ الذري واختباره. لم يتم إنشاء أي طلب أو حفظ أي بيانات.','error');}setTimeout(()=>{initDeliveryMap();deliveryMap?.invalidateSize();},250);}}
+async function refreshSession(){if(!db){setStatus($('authStatus'),'تعذر الاتصال بالخدمة حاليًا.','error');return;}const {data,error}=await db.auth.getSession();if(error){setStatus($('authStatus'),error.message,'error');return;}showCheckout(data.session?.user||null);}
+$('signIn').addEventListener('click',async()=>{const email=$('email').value.trim(),password=$('password').value;if(!email||!password){setStatus($('authStatus'),'أدخل البريد الإلكتروني وكلمة المرور.','error');return;}const {data,error}=await db.auth.signInWithPassword({email,password});if(error){setStatus($('authStatus'),'تعذر تسجيل الدخول: '+error.message,'error');return;}showCheckout(data.user);});
+$('signUp').addEventListener('click',async()=>{const email=$('email').value.trim(),password=$('password').value;if(!email||password.length<8){setStatus($('authStatus'),'أدخل بريدًا صحيحًا وكلمة مرور من 8 أحرف على الأقل.','error');return;}const {data,error}=await db.auth.signUp({email,password});if(error){setStatus($('authStatus'),'تعذر إنشاء الحساب: '+error.message,'error');return;}if(data.session)showCheckout(data.user);else setStatus($('authStatus'),'تم إنشاء الحساب. افتح رسالة تأكيد البريد إن وصلتك، ثم سجّل الدخول لإكمال الطلب.','success');});
+let deliveryMap=null,deliveryMarker=null,mapReady=false,reverseLookupBusy=false,lastAutoAddress='';
+function updateNavigationLink(lat,lng){const a=$('openNavigationMap');a.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(lat+','+lng);a.classList.remove('hidden');}
+async function reverseGeocode(lat,lng){
+ if(reverseLookupBusy)return;reverseLookupBusy=true;
+ setStatus($('locationStatus'),'تم تحديد النقطة. جارٍ قراءة الشارع والمنطقة ورقم العقار من الخريطة...');
+ try{
+  const url='https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lng);
+  const response=await fetch(url,{headers:{'Accept':'application/json'}});
+  if(!response.ok)throw new Error('تعذر قراءة تفاصيل العنوان من الخريطة.');
+  const data=await response.json(),a=data.address||{};
+  const city=a.city||a.town||a.village||a.municipality||a.county||'';
+  const area=a.suburb||a.neighbourhood||a.quarter||a.city_district||'';
+  const road=a.road||a.pedestrian||a.residential||a.footway||'';
+  const building=a.house_number||'';
+  if(city&&!$('dropoffCity').value.trim())$('dropoffCity').value=[city,area].filter(Boolean).join(' - ');
+  else if(area&&$('dropoffCity').value.trim()&&!$('dropoffCity').value.includes(area))$('dropoffCity').value+=' - '+area;
+  if(road){if(!$('dropoffAddress').value.trim()||$('dropoffAddress').value===lastAutoAddress)$('dropoffAddress').value=[road,area].filter(Boolean).join('، ');lastAutoAddress=$('dropoffAddress').value;}
+  if(building&&!$('buildingNumber').value.trim())$('buildingNumber').value=building;
+  const parts=[data.name,road,area,city].filter((v,i,arr)=>v&&arr.indexOf(v)===i);
+  setStatus($('locationStatus'),(parts.length?'العنوان من الخريطة: '+parts.join('، '):'تم تحديد الموقع على الخريطة.')+(building?' · رقم العقار المسجل: '+building:' · لم يظهر رقم عمارة مسجل لهذه النقطة؛ اكتبه في خانة رقم العمارة.'),'success');
+ }catch(err){setStatus($('locationStatus'),'تم تثبيت الموقع، لكن تفاصيل العنوان غير متاحة تلقائيًا. اكتب اسم الشارع ورقم العمارة يدويًا.','error');}
+ finally{reverseLookupBusy=false;}
+}
+function setDeliveryPin(lat,lng,zoom=18){
+ if(!Number.isFinite(lat)||!Number.isFinite(lng))return;
+ $('latitude').value=lat.toFixed(7);$('longitude').value=lng.toFixed(7);
+ if(deliveryMap){deliveryMap.setView([lat,lng],zoom);if(!deliveryMarker){deliveryMarker=L.marker([lat,lng],{draggable:true}).addTo(deliveryMap);deliveryMarker.on('dragend',()=>{const p=deliveryMarker.getLatLng();setDeliveryPin(p.lat,p.lng,18);});}else deliveryMarker.setLatLng([lat,lng]);}
+ updateNavigationLink(lat,lng);reverseGeocode(lat,lng);
+}
+function initDeliveryMap(){
+ if(mapReady||!window.L)return;
+ deliveryMap=L.map('deliveryMap').setView([30.0444,31.2357],11);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(deliveryMap);
+ deliveryMap.on('click',e=>setDeliveryPin(e.latlng.lat,e.latlng.lng));
+ mapReady=true;setTimeout(()=>deliveryMap.invalidateSize(),200);
+}
+function requestCurrentLocation(){
+ if(!navigator.geolocation){setStatus($('locationStatus'),'المتصفح لا يدعم تحديد الموقع. اختر مكانك بالضغط على الخريطة.','error');return;}
+ setStatus($('locationStatus'),'جارٍ تحديد موقعك الحالي...');
+ navigator.geolocation.getCurrentPosition(pos=>{initDeliveryMap();setDeliveryPin(pos.coords.latitude,pos.coords.longitude,18);},err=>setStatus($('locationStatus'),'لم نتمكن من تحديد موقعك. اسمح للمتصفح بالوصول للموقع أو اختر النقطة يدويًا على الخريطة.','error'),{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
+$('useLocation').addEventListener('click',requestCurrentLocation);
+$('locateOnMap').addEventListener('click',()=>{initDeliveryMap();deliveryMap?.invalidateSize();setStatus($('locationStatus'),'اضغط على الخريطة عند مدخل العمارة أو حرّك العلامة الحمراء إلى المكان الصحيح.');$('deliveryMap').scrollIntoView({behavior:'smooth',block:'center'});});
+async function ensureCustomerOrg(user){
+ const {data:members,error:memberError}=await db.from('memberships').select('organization_id,organizations!inner(account_type)').eq('user_id',user.id).eq('organizations.account_type','customer').limit(1);
+ if(memberError)throw new Error('تعذر تجهيز ملف العميل: '+memberError.message);
+ if(members?.length)return members[0].organization_id;
+ const {data,error}=await db.rpc('create_organization_with_owner',{p_name:'حساب عميل',p_account_type:'customer',p_description:'حساب عميل على منصة المعارف',p_city:$('dropoffCity').value.trim()||'غير محدد',p_phone:user.phone||null,p_whatsapp_phone:user.phone||null,p_specialties:[],p_service_areas:[]});
+ if(error)throw new Error('تعذر إنشاء ملف العميل: '+error.message);
+ return data;
+}
+$('checkoutForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED){setStatus($('orderStatus'),'إرسال طلبات الطعام متوقف مؤقتًا لحماية بياناتك. لم يتم تنفيذ أي عملية حفظ؛ سيُعاد فتح التأكيد بعد اجتياز اختبار الحفظ الذري على مخطط موثوق.','error');return;}if(submitting)return;
+ if(!cartState?.restaurantId||!Array.isArray(cartState.items)||!cartState.items.length){setStatus($('orderStatus'),'سلة الطعام غير مكتملة. ارجع لقائمة المطاعم وأعد اختيار الأصناف.','error');return;}
+ if(!e.currentTarget.reportValidity())return;
+ const phone=$('contactPhone').value.trim(),latText=$('latitude').value.trim(),lngText=$('longitude').value.trim(),lat=Number(latText),lng=Number(lngText);
+ if(phone.replace(/\D/g,'').length<8||!latText||!lngText||!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180){setStatus($('orderStatus'),'حدد موقع التسليم على الخريطة أو استخدم موقعي الحالي أولًا.','error');return;}
+ if(!$('dropoffCity').value.trim()||!$('buildingNumber').value.trim()||!$('dropoffAddress').value.trim()){setStatus($('orderStatus'),'أكمل المنطقة والشارع ورقم العمارة قبل تأكيد الطلب.','error');return;}
+ const fullDropoffAddress='رقم العمارة: '+$('buildingNumber').value.trim()+' · '+$('dropoffAddress').value.trim()+($('floorNumber').value.trim()?' · '+$('floorNumber').value.trim():'');
+ submitting=true;$('confirmOrder').disabled=true;$('confirmOrder').textContent='جارٍ إرسال الطلب...';
+ try{
+  const {data:session,error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;
+  const user=session.session?.user||activeUser;if(!user)throw new Error('انتهت جلسة الدخول. سجّل الدخول مرة أخرى.');
+  const orgId=await ensureCustomerOrg(user),total=cartTotal();
+  // Keep the same idempotency key across ambiguous network retries.
+  let idempotencyKey=sessionStorage.getItem('maaref_food_order_idempotency_key');
+  if(!idempotencyKey){
+   if(!globalThis.crypto?.randomUUID)throw new Error('هذا المتصفح لا يدعم مفتاح حماية الطلب. حدّث المتصفح ثم حاول مرة أخرى.');
+   idempotencyKey=crypto.randomUUID();
+   sessionStorage.setItem('maaref_food_order_idempotency_key',idempotencyKey);
+  }
+  const rpcItems=cartState.items.map(x=>({
+   menu_item_id:x.itemId||null,
+   quantity:Number(x.quantity||0),
+   variant_name:x.variantName||'السعر الأساسي',
+   addons:(x.addons||[]).map(a=>String(a.name||''))
+  }));
+  const {data:created,error:atomicError}=await db.rpc('create_food_order_atomic_v2',{
+   p_idempotency_key:idempotencyKey,
+   p_customer_organization_id:orgId,
+   p_restaurant_organization_id:cartState.restaurantId,
+   p_contact_name:$('contactName').value.trim(),
+   p_contact_phone:phone,
+   p_dropoff_address:fullDropoffAddress,
+   p_dropoff_latitude:lat,
+   p_dropoff_longitude:lng,
+   p_dropoff_city:$('dropoffCity').value.trim(),
+   p_items:rpcItems,
+   p_order_note:$('orderNote').value.trim()||null
+  });
+  if(atomicError)throw atomicError;
+  if(!created)throw new Error('لم يرجع الخادم رقم الطلب. أعد المحاولة بالمفتاح نفسه ولا تغيّر السلة.');
+  orderCreatedId=created;
+  orderFinalized=true;
+  sessionStorage.removeItem('maaref_restaurant_checkout_cart');
+  sessionStorage.removeItem('maaref_food_order_idempotency_key');
+  $('checkoutForm').classList.add('hidden');$('doneCard').classList.remove('hidden');
+  $('doneText').textContent='تم إرسال طلبك إلى '+(cartState.restaurantName||'المطعم')+'. رقم الطلب: '+orderCreatedId+'. يمكنك متابعة حالة الطلب من صفحة طلباتي.';
+  setStatus($('orderStatus'),'تم تأكيد الطلب بنجاح.','success');
+ }catch(err){setStatus($('orderStatus'),'لم يتم تأكيد الطلب: '+(err?.message||String(err))+' — بيانات السلة ما زالت محفوظة.','error');}
+ finally{submitting=false;if(orderCreatedId&&!orderFinalized){$('confirmOrder').disabled=true;$('confirmOrder').textContent='الطلب '+orderCreatedId+' مسجل ويحتاج مراجعة الدعم';setStatus($('orderStatus'),'تم تسجيل الطلب رقم '+orderCreatedId+' لكن لم تكتمل كل تفاصيله. أوقفنا إعادة الإرسال حتى لا يتكرر الطلب؛ تواصل مع الدعم واذكر رقم الطلب.','error');}else{$('confirmOrder').disabled=false;$('confirmOrder').textContent='تأكيد الطلب وإرساله للمطعم';}}
+});
+renderCart();refreshSession();
+</script>
+
+</body></html>
+<style id="maaref-modern-brand">
+/* MAAREF MODERN BRAND SYSTEM — charcoal + vibrant orange */
+:root{--checkout-brand:#ff5a1f;--checkout-dark:#202124}
+body{background:#f6f6f6!important;color:#202124!important}
+header,.top,.checkout-header{background:#202124!important;color:#fff!important;border-bottom:3px solid #ff5a1f!important}
+button,.btn,.primary,.confirm{background:#ff5a1f!important;color:#fff!important}
+button.light,.btn.light{background:#fff0e9!important;color:#d9430b!important}
+.card,.panel,.checkout-card{border-color:#e7e7e7!important}
+input:focus,select:focus,textarea:focus{border-color:#ff5a1f!important;box-shadow:0 0 0 3px #ff5a1f22!important}
+
+/* Responsive safety: prevent fixed-width descendants from expanding phone layouts. */
+@media(max-width:760px){
+ html,body{width:100%;max-width:100%;overflow-x:hidden!important}
+ body *{min-width:0!important;max-width:100vw}
+ img,svg,video,canvas,iframe{max-width:100%}
+ .wrap,.main,.app,.layout,.shell,.workspace,.content,.container,.courier-shell{width:100%;max-width:100%;min-width:0}
+ .nav,.links,.tabs,.admin-primary-nav,.workspace-subnav,.courier-nav,#courierThreeViewNav{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+ .hero,.grid,.cards,.product-grid,.customer-grid,.section{min-width:0;max-width:100%}
+}
+</style>
