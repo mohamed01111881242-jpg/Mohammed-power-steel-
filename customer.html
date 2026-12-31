@@ -2152,6 +2152,35 @@ window.addEventListener('hashchange',setActive);setActive();
  #deliveryMapPreview .leaflet-control-zoom{margin:9px}
  #deliveryMapPreview .leaflet-control-zoom a{width:44px;height:44px;line-height:42px}
 }
+
+/* Clean mobile storefront: one primary action, no competing floating controls */
+@media(max-width:760px){
+ .market-nav{display:none!important}
+ .customer-content{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
+ .maaref-hero{margin:12px 0 16px!important;padding:19px 16px!important;border-radius:16px!important;box-shadow:none!important}
+ .maaref-hero h1{font-size:clamp(24px,6vw,30px)!important;line-height:1.35!important;margin:0 0 8px!important}
+ .maaref-hero p{font-size:13px!important;line-height:1.75!important;margin:0 0 12px!important;max-width:34em}
+ .maaref-hero .search{display:flex!important;flex-direction:row!important;gap:6px!important;padding:6px!important;border-radius:12px!important}
+ .maaref-hero .search input{min-width:0!important;font-size:12px!important;padding:8px 6px!important}
+ .maaref-hero .search button{width:auto!important;white-space:nowrap!important;padding:9px 12px!important;font-size:12px!important}
+ .maaref-hero .hero-actions{display:flex!important;gap:8px!important;flex-wrap:wrap!important;margin-top:10px!important}
+ .maaref-hero .hero-actions a{flex:1 1 145px!important;min-height:42px!important;padding:9px 10px!important;font-size:12px!important;text-align:center!important}
+ .customer-section-title{margin:16px 0!important}
+ .section{margin:20px 0!important}
+ .section-heading h2,.section h2{font-size:18px!important;margin-bottom:8px!important}
+ .discovery-grid .sector{flex-basis:112px!important;padding:12px 9px!important}
+ .market-bottom-nav{min-height:58px!important;box-shadow:0 -2px 10px #102f240b!important}
+ .market-bottom-nav a{font-size:10px!important}
+ .maaref-ai-widget{position:static!important;width:fit-content!important;max-width:calc(100% - 24px)!important;margin:16px auto 96px!important;z-index:auto!important}
+ .maaref-ai-toggle{padding:9px 14px!important;font-size:12px!important;box-shadow:none!important;border:1px solid #dce8e0!important}
+ .maaref-ai-panel{position:fixed!important;left:12px!important;right:12px!important;bottom:12px!important;width:auto!important;height:min(68dvh,520px)!important;z-index:99999!important;margin:0!important}
+}
+@media(max-width:390px){
+ .maaref-hero{padding:16px 13px!important}
+ .maaref-hero h1{font-size:23px!important}
+ .maaref-hero .hero-actions a{flex-basis:100%!important}
+ .market-bottom-nav a{font-size:9px!important}
+}
 </style>
 <!-- maaref-preview-refresh-20261216: deploy latest integration preview -->
 
