@@ -76,14 +76,24 @@ select public.submit_platform_deal_participation(
  '30000000-0000-4000-8000-000000000001',
  '20000000-0000-4000-8000-000000000002',112,'وردية كاملة'
 );
-do $$
+do $
+begin
+ if (select count(*) from public.platform_deal_participations
+     where deal_id='30000000-0000-4000-8000-000000000001')<>1 then
+  raise exception 'restaurant participation leaked across tenants';
+ end if;
+end $;
+
+reset role;
+do $
 begin
  if (select count(*) from public.platform_deal_participations
      where deal_id='30000000-0000-4000-8000-000000000001')<>2 then
   raise exception 'two restaurants must be able to participate';
  end if;
-end $$;
+end $;
 
+set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
 do $$
 begin
