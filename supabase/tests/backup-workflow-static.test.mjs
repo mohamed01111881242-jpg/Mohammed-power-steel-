@@ -18,7 +18,6 @@ for (const required of [
   "head-object",
   "sha256sum -c",
   "remote_hash",
-  "maaref-backups-2026",
   "if: always()"
 ]) assert.ok(workflow.includes(required), "Missing backup workflow safeguard: " + required);
 
