@@ -64,11 +64,11 @@ const JOB_STATUS_AR={awaiting_customer_approval:'بانتظار موافقة ا�
 function jobStatusLabel(status){return JOB_STATUS_AR[status]||('حالة غير معروفة: '+String(status||'غير محددة'));}
 function formatJobAge(createdAt){const ms=Date.now()-new Date(createdAt).getTime();if(!Number.isFinite(ms)||ms<0)return 'وقت الإنشاء غير متاح';const mins=Math.floor(ms/60000);if(mins<1)return 'منذ أقل من دقيقة';if(mins<60)return 'منذ '+mins+' دقيقة';const hours=Math.floor(mins/60),rest=mins%60;return 'منذ '+hours+' ساعة'+(rest?' و'+rest+' دقيقة':'');}
  
-let durableExceptionRows=[],exceptionSyncBusy=false;
+let durableExceptionRows=[],exceptionSyncBusy=false,pendingExceptionItems=null;
 const EXCEPTION_AR={open:'مفتوح',acknowledged:'تولّى المسؤول المتابعة',resolved:'تمت المعالجة',reopened:'أعيد فتحه'};
 function exceptionKey(x){const reason=x.kind==='job'?(x.title.includes('موافقة')?'customer_approval':x.title.includes('مندوب')?'unassigned':x.title.includes('تقدم')?'in_progress':'failed'):x.kind==='payout'?'payout_'+(x.title.includes('ينتظر المراجعة')?'pending':'approved'):x.kind==='document'?'document_'+(x.title.includes('مرفوض')?'rejected':'pending'):'event_operational_error';return x.kind+':'+x.id+':'+reason;}
 async function renderDurableExceptions(items){
- if(exceptionSyncBusy)return;exceptionSyncBusy=true;
+ if(exceptionSyncBusy){pendingExceptionItems=items;return;}exceptionSyncBusy=true;
  try{
   const payload=items.slice(0,100).map(x=>({exception_key:exceptionKey(x),source_type:x.kind,source_id:x.id,reason_code:exceptionKey(x).split(':').slice(2).join(':'),title:x.title,details:x.detail+' | '+x.next}));
   if(payload.length)await rpc('marsoul_admin_sync_exceptions',{p_items:payload});
