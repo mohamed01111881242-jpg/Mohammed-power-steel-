@@ -995,9 +995,10 @@ async function loadMarketplacePromotions(){
 
 let maarefPlatformDeals=[];
 let maarefDealCountdownTimer=null;
+let maarefDealClockOffsetMs=0;
 function renderPlatformDeals(){
  const host=$('#platformDealList');if(!host)return;
- const now=Date.now();
+ const now=Date.now()+maarefDealClockOffsetMs;
  host.innerHTML=maarefPlatformDeals.filter(d=>new Date(d.ends_at).getTime()>now).map(d=>{
   const partners=(d.platform_deal_participations||[]).filter(p=>p.status==='approved');
   const components=(Array.isArray(d.components)?d.components:[]).map(x=>typeof x==='string'?x:(x.name||x.title||'')).filter(Boolean);
@@ -1010,7 +1011,7 @@ function renderPlatformDeals(){
  }).join('')||'<div class="empty">لا توجد صفقات متاحة الآن. ترقب صفقات معارف القادمة.</div>';
 }
 function tickPlatformDealCountdowns(){
- const now=Date.now();let changed=false;
+ const now=Date.now()+maarefDealClockOffsetMs;let changed=false;
  document.querySelectorAll('[data-platform-deal-ends]').forEach(el=>{
   const end=new Date(el.dataset.platformDealEnds).getTime(),left=Math.floor((end-now)/1000);
   if(!Number.isFinite(end)||left<=0){const card=el.closest('.maaref-platform-deal');if(card){card.remove();changed=true;}return;}
@@ -1021,9 +1022,10 @@ function tickPlatformDealCountdowns(){
 }
 async function loadPlatformDeals(){
  const host=$('#platformDealList');if(!host||!db)return;
- const {data,error}=await db.from('platform_deals').select('id,title,description,deal_type,components,original_price_egp,customer_price_egp,quantity_limit,starts_at,ends_at,image_url,platform_deal_participations(id,organization_id,status,organizations(name,city))').eq('status','active').lte('starts_at',new Date().toISOString()).gt('ends_at',new Date().toISOString()).order('ends_at',{ascending:true}).limit(30);
- if(error){host.innerHTML='<div class="empty">تعذر تحميل صفقات معارف حاليًا. حاول التحديث لاحقًا.</div>';return;}
- maarefPlatformDeals=data||[];renderPlatformDeals();tickPlatformDealCountdowns();
+ const [dealsResult,clockResult]=await Promise.all([db.from('platform_deals').select('id,title,description,deal_type,components,original_price_egp,customer_price_egp,quantity_limit,starts_at,ends_at,image_url,platform_deal_participations(id,organization_id,status,organizations(name,city))').eq('status','active').order('ends_at',{ascending:true}).limit(30),db.rpc('platform_deal_server_now')]);
+ if(dealsResult.error){host.innerHTML='<div class="empty">تعذر تحميل صفقات معارف حاليًا. حاول التحديث لاحقًا.</div>';return;}
+ if(!clockResult.error&&clockResult.data)maarefDealClockOffsetMs=Date.parse(clockResult.data)-Date.now();
+ maarefPlatformDeals=dealsResult.data||[];renderPlatformDeals();tickPlatformDealCountdowns();
  if(maarefDealCountdownTimer===null)maarefDealCountdownTimer=window.setInterval(tickPlatformDealCountdowns,1000);
 }
 $('#platformDealList')?.addEventListener('click',e=>{
