@@ -30,6 +30,9 @@ on:
       - "customer-workspace.js"
       - "*.js"
       - "maaref-temp-courier.js"
+      - "maaref-theme.css"
+      - "maaref-chat.js"
+      - "supabase/tests/maaref-ui-scope-brand-static.test.mjs"
       - "supabase/tests/restaurant-delivery-partner-sla-ui-static.test.mjs"
       - "supabase/tests/account-onboarding-static.test.mjs"
       - ".github/workflows/validate-platform-js.yml"
@@ -83,6 +86,8 @@ jobs:
         run: node supabase/tests/account-onboarding-static.test.mjs
       - name: Verify isolated Marsoul portal RPC wiring and separation
         run: node supabase/tests/marsoul-ui-static.test.mjs
+      - name: Verify customer assistant removal, restaurant-only temporary courier, and brand theme
+        run: node supabase/tests/maaref-ui-scope-brand-static.test.mjs
       - name: Verify production deploy workflows require manual approval
         run: node supabase/tests/production-deploy-guard-static.test.mjs
       - name: Verify backup workflow is encrypted and read-only
