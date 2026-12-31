@@ -30,9 +30,9 @@ returns boolean language sql stable security definer set search_path='' as $$
     and m.member_role=any(p_roles))
 $$;
 create or replace function private.is_platform_admin()
-returns boolean language sql stable security definer set search_path='' as $
+returns boolean language sql stable security definer set search_path='' as $isadmin$
  select exists(select 1 from public.platform_admins a where a.user_id=(select auth.uid()))
-$;
+$isadmin$;
 
 create table public.service_requests(
  id uuid primary key,
