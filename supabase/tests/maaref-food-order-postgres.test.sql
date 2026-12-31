@@ -130,6 +130,37 @@ create table public.delivery_courier_profiles (
 );
 
 \i supabase/migrations/20261231180000_maaref_food_order_domain_foundation.sql
+create table public.test_dispatch_invocations (
+  food_order_request_id uuid primary key,
+  delivery_request_id uuid not null
+);
+create or replace function public.create_restaurant_food_order_delivery_request(
+  p_restaurant_organization_id uuid,p_food_order_request_id uuid,p_title text,
+  p_pickup_address text,p_pickup_latitude double precision,p_pickup_longitude double precision,
+  p_pickup_accuracy_m double precision,p_ready_at timestamptz,p_dropoff_city text,p_notes text default null
+)
+returns uuid language plpgsql security definer set search_path=''
+as $test_dispatch$
+declare v_delivery_id uuid;
+begin
+ if (select auth.uid()) is null or not private.has_org_role(p_restaurant_organization_id,array['owner','admin','manager']) then
+  raise exception 'Restaurant manager access required';
+ end if;
+ if p_pickup_accuracy_m is null or p_pickup_accuracy_m<0 or p_pickup_accuracy_m>100 then
+  raise exception 'Complete pickup address, accurate GPS (100m or better), ready time and customer delivery city are required';
+ end if;
+ select delivery_request_id into v_delivery_id from public.test_dispatch_invocations where food_order_request_id=p_food_order_request_id;
+ if v_delivery_id is null then
+  insert into public.service_requests(organization_id,created_by,request_type,title,details,city,status,is_public,parent_request_id)
+  values(p_restaurant_organization_id,(select auth.uid()),'delivery',p_title,coalesce(p_notes,''),p_dropoff_city,'open',false,p_food_order_request_id)
+  returning id into v_delivery_id;
+  insert into public.test_dispatch_invocations values(p_food_order_request_id,v_delivery_id);
+ end if;
+ return v_delivery_id;
+end;
+$test_dispatch$;
+
+\i supabase/migrations/20261231210000_maaref_food_order_ready_dispatch_atomic.sql
 
 -- Test-only SECURITY DEFINER inspectors keep assertions privileged without granting
 -- customers broad SELECT access to restaurant items or private reservation ledgers.
@@ -406,15 +437,46 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
 do $block$
-declare v_order uuid; v_metrics record; v_state text;
+declare v_order uuid; v_delivery uuid; v_metrics record; v_state text;
 begin
  v_order:=public.test_food_order_request_id('10000000-0000-4000-8000-000000000005');
  v_state:=public.update_restaurant_order_stage_v2('00000000-0000-4000-8000-000000000201',v_order,'confirmed',25,null,null);
  if v_state<>'confirmed' then raise exception 'Restaurant acceptance failed'; end if;
  v_state:=public.update_restaurant_order_stage_v2('00000000-0000-4000-8000-000000000201',v_order,'preparing',null,null,null);
  if v_state<>'preparing' then raise exception 'Restaurant preparation transition failed'; end if;
- v_state:=public.update_restaurant_order_stage_v2('00000000-0000-4000-8000-000000000201',v_order,'ready',null,null,null);
- if v_state<>'ready' then raise exception 'Restaurant ready transition failed'; end if;
+ -- Invalid pickup GPS must roll back the stage transition and keep its stock reservation.
+ begin
+  perform public.mark_restaurant_food_order_ready_and_dispatch_v2(
+   '00000000-0000-4000-8000-000000000201',v_order,null,null,
+   'المطعم',30.1,31.1,101,now(),'العبور','اختبار فشل GPS');
+  raise exception 'Invalid pickup GPS unexpectedly finalized ready state';
+ exception when others then
+  if sqlerrm='Invalid pickup GPS unexpectedly finalized ready state' then raise; end if;
+  if position('accurate GPS' in sqlerrm)=0 then raise; end if;
+ end;
+ if (select status from public.restaurant_order_operations where request_id=v_order)<>'preparing' then
+  raise exception 'Failed delivery creation left the food order in ready state';
+ end if;
+ select * into v_metrics from public.test_food_order_metrics(v_order,'00000000-0000-4000-8000-000000000301','كبير');
+ if v_metrics.reservation_count<>1 or v_metrics.stock<>9 then
+  raise exception 'Failed delivery creation did not roll back inventory commitment';
+ end if;
+ v_delivery:=public.mark_restaurant_food_order_ready_and_dispatch_v2(
+  '00000000-0000-4000-8000-000000000201',v_order,null,null,
+  'المطعم',30.1,31.1,10,now(),'العبور','اختبار إنشاء المهمة');
+ if v_delivery is null then raise exception 'Atomic ready-and-dispatch returned no delivery task'; end if;
+ if public.mark_restaurant_food_order_ready_and_dispatch_v2(
+  '00000000-0000-4000-8000-000000000201',v_order,null,null,
+  'المطعم',30.1,31.1,10,now(),'العبور','إعادة المحاولة')<>v_delivery then
+  raise exception 'Retry created a second delivery task';
+ end if;
+ if (select count(*) from public.test_dispatch_invocations where food_order_request_id=v_order)<>1 then
+  raise exception 'Courier dispatch was not idempotent';
+ end if;
+ if (select count(*) from public.service_requests where parent_request_id=v_order and request_type='delivery')<>1 then
+  raise exception 'Duplicate delivery task was created';
+ end if;
+ v_state:='ready';
  select * into v_metrics from public.test_food_order_metrics(v_order,'00000000-0000-4000-8000-000000000301','كبير');
  if v_metrics.reservation_count<>0 then raise exception 'Ready order retained a stock reservation'; end if;
  if v_metrics.stock<>9 then raise exception 'Ready order did not commit inventory deduction: %',v_metrics.stock; end if;
