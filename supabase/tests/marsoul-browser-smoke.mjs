@@ -27,7 +27,7 @@ try {
   await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route => route.fulfill({
     status: 200,
     contentType: 'application/javascript',
-    body: `window.__signupCalls=0;window.__signupEmail='';window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signInWithPassword:async()=>({data:null,error:{message:'mock'}}),signUp:async({email})=>{window.__signupCalls++;window.__signupEmail=email;return {data:{user:{email}},error:null}},signOut:async()=>({})},rpc:async()=>({data:[],error:null}),storage:{from:()=>({createSignedUrl:async()=>({data:null,error:null})})}})};`
+    body: `window.__signupCalls=0;window.__signupEmail='';window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signInWithPassword:async()=>({data:null,error:{message:'mock'}}),signUp:async({email})=>{window.__signupCalls++;window.__signupEmail=email;if(email==='offline@example.com')throw new Error('offline mock');if(email==='duplicate@example.com')return {data:{user:null},error:{code:'user_already_exists',message:'User already registered'}};return {data:{user:{email}},error:null}},signOut:async()=>({})},rpc:async()=>({data:[],error:null}),storage:{from:()=>({createSignedUrl:async()=>({data:null,error:null})})}})};`
   }));
   await page.goto(base + '/marsoul.html', { waitUntil: 'domcontentloaded' });
   await page.locator('#login').waitFor();
@@ -59,6 +59,14 @@ try {
   await page.waitForFunction(() => window.__signupCalls === 1);
   assert.equal(await page.evaluate(() => window.__signupEmail), 'driver@example.com', 'Hidden RTL format characters must be stripped before signup');
   assert.match(await page.locator('#registerMessage').textContent(), /تأكيد البريد الإلكتروني/, 'Successful signup response without a session must explain email confirmation');
+  await page.locator('#registerEmail').fill('offline@example.com');
+  await page.locator('#registerPassword').fill('12345678');
+  await page.locator('#createAccount').click();
+  assert.match(await page.locator('#registerMessage').textContent(), /لم نتمكن من إكمال التسجيل/, 'Thrown network failures must be caught and explained without claiming signup succeeded');
+  assert.equal(await page.locator('#createAccount').isDisabled(), false, 'Signup button must recover after a failed request');
+  await page.locator('#registerEmail').fill('duplicate@example.com');
+  await page.locator('#createAccount').click();
+  assert.match(await page.locator('#registerMessage').textContent(), /هذا البريد مرتبط بحساب موجود/, 'Duplicate account path must direct the user to sign in instead of creating another account');
 
   await page.goto(base + '/marsoul-admin.html', { waitUntil: 'domcontentloaded' });
   await page.locator('#login').waitFor();
