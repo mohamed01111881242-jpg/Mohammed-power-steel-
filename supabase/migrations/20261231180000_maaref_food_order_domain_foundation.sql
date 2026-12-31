@@ -800,13 +800,6 @@ begin
   if v_user_id is null then
     raise exception 'Authentication required' using errcode = '42501';
   end if;
-  if not exists (
-    select 1 from public.memberships m
-    join public.organizations o on o.id = m.organization_id
-    where m.user_id = v_user_id and o.account_type = 'customer'
-  ) then
-    raise exception 'Customer account required' using errcode = '42501';
-  end if;
   if nullif(btrim(p_label), '') is null or char_length(btrim(p_label)) > 40
      or nullif(btrim(p_contact_name), '') is null
      or length(regexp_replace(coalesce(p_contact_phone, ''), '[^0-9]', '', 'g')) not between 8 and 15
