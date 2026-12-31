@@ -7,6 +7,10 @@ const restaurant = readFileSync('restaurant.html', 'utf8');
 const businessTools = readFileSync('business-tools.html', 'utf8');
 const checkout = readFileSync('restaurant-checkout.html', 'utf8');
 const tempCourier = readFileSync('maaref-temp-courier.js', 'utf8');
+const app = readFileSync('app.html', 'utf8');
+const manifest = readFileSync('maaref.webmanifest', 'utf8');
+const icon = readFileSync('maaref-icon.svg', 'utf8');
+const serviceWorker = readFileSync('maaref-sw.js', 'utf8');
 const isolatedFiles = [
   ['customer.html', 'restaurant-menu-preview/customer.html'],
   ['customer.html', 'restaurant-menu-preview/index.html'],
