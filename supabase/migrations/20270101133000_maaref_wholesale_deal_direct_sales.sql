@@ -42,6 +42,74 @@ create table if not exists public.platform_wholesale_buyers (
   constraint platform_wholesale_buyer_org_type
     check (organization_id is not null)
 );
+-- Never expose the wholesale price through the public table grant.
+revoke all on public.platform_deals from anon,authenticated;
+grant select(id) on public.platform_deals to authenticated;
+grant insert,update,delete on public.platform_deals to authenticated;
+
+create or replace view public.platform_deal_public_catalog
+with (security_barrier=true)
+as
+select id,title,description,deal_type,components,original_price_egp,customer_price_egp,
+ minimum_order_quantity,quantity_unit,starts_at,duration_hours,ends_at,status,image_url,
+ created_at,updated_at,stock_quantity,reserved_quantity,sold_quantity,max_quantity_per_order,
+ fulfillment_notes
+from public.platform_deals
+where status='active' and starts_at<=now() and ends_at>now();
+revoke all on public.platform_deal_public_catalog from public;
+grant select on public.platform_deal_public_catalog to anon,authenticated;
+
+create or replace function public.list_my_maaref_wholesale_deals_v1(p_buyer_organization_id uuid)
+returns table(
+ id uuid,title text,description text,deal_type text,components jsonb,
+ wholesale_price_egp numeric,minimum_order_quantity integer,max_quantity_per_order integer,
+ quantity_unit text,starts_at timestamptz,ends_at timestamptz,image_url text,
+ stock_quantity integer,reserved_quantity integer,sold_quantity integer,fulfillment_notes text
+)
+language plpgsql security definer set search_path=''
+as $function$
+begin
+ if (select auth.uid()) is null
+  or not private.has_org_role(p_buyer_organization_id,array['owner','admin','manager'])
+  or not exists(select 1 from public.organizations o where o.id=p_buyer_organization_id and o.account_type='restaurant')
+  or not exists(select 1 from public.platform_wholesale_buyers b where b.organization_id=p_buyer_organization_id and b.is_approved) then
+  raise exception 'Approved restaurant buyer permission required' using errcode='42501';
+ end if;
+ return query
+ select d.id,d.title,d.description,d.deal_type,d.components,d.wholesale_price_egp,
+  d.minimum_order_quantity,d.max_quantity_per_order,d.quantity_unit,d.starts_at,d.ends_at,
+  d.image_url,d.stock_quantity,d.reserved_quantity,d.sold_quantity,d.fulfillment_notes
+ from public.platform_deals d
+ where d.status='active' and d.starts_at<=now() and d.ends_at>now()
+  and d.wholesale_price_egp is not null
+ order by d.ends_at asc;
+end;
+$function$;
+revoke all on function public.list_my_maaref_wholesale_deals_v1(uuid) from public,anon;
+grant execute on function public.list_my_maaref_wholesale_deals_v1(uuid) to authenticated;
+
+create or replace function public.admin_list_maaref_deals_v1()
+returns table(
+ id uuid,title text,status text,customer_price_egp numeric,wholesale_price_egp numeric,
+ quantity_unit text,minimum_order_quantity integer,max_quantity_per_order integer,
+ stock_quantity integer,reserved_quantity integer,sold_quantity integer,
+ starts_at timestamptz,ends_at timestamptz
+)
+language plpgsql security definer set search_path=''
+as $function$
+begin
+ if (select auth.uid()) is null or not private.is_platform_admin() then
+  raise exception 'Platform administrator access required' using errcode='42501';
+ end if;
+ return query select d.id,d.title,d.status,d.customer_price_egp,d.wholesale_price_egp,
+  d.quantity_unit,d.minimum_order_quantity,d.max_quantity_per_order,d.stock_quantity,
+  d.reserved_quantity,d.sold_quantity,d.starts_at,d.ends_at
+ from public.platform_deals d order by d.created_at desc limit 100;
+end;
+$function$;
+revoke all on function public.admin_list_maaref_deals_v1() from public,anon;
+grant execute on function public.admin_list_maaref_deals_v1() to authenticated;
+
 alter table public.platform_wholesale_buyers enable row level security;
 drop policy if exists platform_wholesale_buyers_admin_manage on public.platform_wholesale_buyers;
 create policy platform_wholesale_buyers_admin_manage
