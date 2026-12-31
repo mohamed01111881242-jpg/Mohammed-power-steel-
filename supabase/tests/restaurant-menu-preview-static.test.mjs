@@ -75,6 +75,6 @@ assert.match(restaurant, /refreshMenuShare\(\);/);
 assert.doesNotMatch(customer, /maarefAiWidget|maarefAiHistory|platform-assistant|maaref-temp-courier\.js|#temp-bookings/);
 assert.match(restaurant, /window\.MAAREF_TEMP_DB=db/);
 assert.match(restaurant, /maaref-temp-courier\.js/);
-assert.match(tempCourier, /path\.indexOf\\('restaurant'\\)>=0/);
+assert.match(tempCourier, /path\.indexOf\('restaurant'\)>=0/);
 
 console.log('Restaurant menu deep-link, share, QR, checkout handoff, and inline JS checks passed.');
