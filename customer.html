@@ -1022,7 +1022,7 @@ function tickPlatformDealCountdowns(){
 }
 async function loadPlatformDeals(){
  const host=$('#platformDealList');if(!host||!db)return;
- const [dealsResult,clockResult]=await Promise.all([db.from('platform_deals').select('id,title,description,deal_type,components,original_price_egp,customer_price_egp,quantity_limit,minimum_order_quantity,quantity_unit,starts_at,ends_at,image_url,platform_deal_participations(id,organization_id,status,organizations(name,city))').eq('status','active').order('ends_at',{ascending:true}).limit(30),db.rpc('platform_deal_server_now')]);
+ const [dealsResult,clockResult]=await Promise.all([db.from('platform_deals').select('id,title,description,deal_type,components,original_price_egp,customer_price_egp,quantity_limit,minimum_order_quantity,quantity_unit,starts_at,ends_at,image_url,platform_deal_participations(id,organization_id,status,organizations(name,city))').eq('status','active').eq('deal_type','meal_bundle').order('ends_at',{ascending:true}).limit(30),db.rpc('platform_deal_server_now')]);
  if(dealsResult.error){host.innerHTML='<div class="empty">تعذر تحميل صفقات معارف حاليًا. حاول التحديث لاحقًا.</div>';return;}
  if(!clockResult.error&&clockResult.data)maarefDealClockOffsetMs=Date.parse(clockResult.data)-Date.now();
  maarefPlatformDeals=dealsResult.data||[];renderPlatformDeals();if(selectedRestaurantId)drawRestaurantMenus();tickPlatformDealCountdowns();
@@ -1788,19 +1788,24 @@ async function handleCustomerRequestSubmit(e){
    if(!restaurantCartRestaurantId||!restaurantCart.length)throw new Error('سلة المطعم فارغة أو غير مكتملة.');
    if(restaurantCart.length>50)throw new Error('الحد الأقصى 50 سطرًا في الطلب الواحد. قلل عدد الأصناف وحاول مرة أخرى.');
    const items=restaurantCart.map(x=>({menu_item_id:x.itemId,quantity:Number(x.quantity),variant_name:x.variantName||'السعر الأساسي',addons:(x.addons||[]).map(a=>String(a.name||''))}));
-   const orderPayload={customer_organization_id:orgId,restaurant_organization_id:restaurantCartRestaurantId,contact_name:contactName,contact_phone:contactPhone,dropoff_address:dropoffAddress,dropoff_latitude:dropLat,dropoff_longitude:dropLng,dropoff_city:dropoffCity,items,order_note:$('#requestDetails').value.trim()||null};
+   const platformDealId=restaurantMenuParams.get('platform_deal')||null;
+   if(platformDealId&&(!selectedRestaurantId||selectedRestaurantId!==restaurantCartRestaurantId))throw new Error('اختر مطعمًا معتمدًا لنفس صفقة معارف قبل إرسال الطلب.');
+   const orderPayload={customer_organization_id:orgId,restaurant_organization_id:restaurantCartRestaurantId,contact_name:contactName,contact_phone:contactPhone,dropoff_address:dropoffAddress,dropoff_latitude:dropLat,dropoff_longitude:dropLng,dropoff_city:dropoffCity,items,order_note:$('#requestDetails').value.trim()||null,platform_deal_id:platformDealId};
    const fingerprint=JSON.stringify(orderPayload);
    let key=sessionStorage.getItem('maaref_food_order_idempotency_key');
    if(!key||sessionStorage.getItem('maaref_food_order_payload_fingerprint')!==fingerprint){
     if(!globalThis.crypto?.randomUUID)throw new Error('المتصفح لا يدعم حماية تكرار الطلب.');
     key=crypto.randomUUID();sessionStorage.setItem('maaref_food_order_idempotency_key',key);sessionStorage.setItem('maaref_food_order_payload_fingerprint',fingerprint);
    }
-   const {data:requestId,error:atomicError}=await db.rpc('create_food_order_atomic_v2',{
+   const orderRpcArgs={
     p_idempotency_key:key,p_customer_organization_id:orgId,p_restaurant_organization_id:restaurantCartRestaurantId,
     p_contact_name:contactName,p_contact_phone:contactPhone,p_dropoff_address:dropoffAddress,
     p_dropoff_latitude:dropLat,p_dropoff_longitude:dropLng,p_dropoff_city:dropoffCity,
     p_items:items,p_order_note:$('#requestDetails').value.trim()||null
-   });
+   };
+   const orderRpcName=platformDealId?'create_food_order_from_platform_deal_atomic_v1':'create_food_order_atomic_v2';
+   if(platformDealId)orderRpcArgs.p_platform_deal_id=platformDealId;
+   const {data:requestId,error:atomicError}=await db.rpc(orderRpcName,orderRpcArgs);
    if(atomicError)throw atomicError;
    if(!requestId)throw new Error('لم يرجع الخادم رقم الطلب. أعد المحاولة بالمفتاح نفسه.');
    sessionStorage.removeItem('maaref_food_order_idempotency_key');sessionStorage.removeItem('maaref_food_order_payload_fingerprint');
@@ -1949,7 +1954,7 @@ function drawRestaurantMenus(){
   }).join('')+'</div></section>').join(''):'<div class="empty">المطعم لم يضف أصنافًا متاحة للطلب حتى الآن.</div>';
   const dealId=restaurantMenuParams.get('platform_deal'),activeDeal=dealId?maarefPlatformDeals.find(d=>d.id===dealId&&new Date(d.ends_at).getTime()>Date.now()+maarefDealClockOffsetMs):null;
   const dealPartner=activeDeal&&(activeDeal.platform_deal_participations||[]).some(p=>p.status==='approved'&&p.organization_id===selected.id);
-  const dealBanner=dealPartner?'<div class="maaref-deal-note"><strong>أنت تتصفح مطعمًا معتمدًا لتنفيذ صفقة معارف: '+esc(activeDeal.title)+'</strong><p>مكونات الصفقة: '+(activeDeal.components||[]).map(x=>esc(typeof x==='string'?x:(x.name||x.title||''))).join(' · ')+'</p><p>السعر المعلن للصفقة: '+Number(activeDeal.customer_price_egp).toLocaleString('ar-EG')+' جنيه / '+esc(activeDeal.quantity_unit||'وحدة')+'. راجع الأصناف والسعر النهائي قبل تأكيد الطلب.</p></div>':'';
+  const dealBanner=dealPartner?'<div class="maaref-deal-note"><strong>أنت تتصفح مطعمًا معتمدًا لتنفيذ صفقة معارف: '+esc(activeDeal.title)+'</strong><p>مكونات الصفقة: '+(activeDeal.components||[]).map(x=>esc(typeof x==='string'?x:(x.name||x.title||''))).join(' · ')+'</p><p>السعر المعلن للصفقة: '+Number(activeDeal.customer_price_egp).toLocaleString('ar-EG')+' جنيه / '+esc(activeDeal.quantity_unit||'وحدة')+'. راجع الأصناف والسعر النهائي قبل تأكيد الطلب. لإتمام الصفقة أضف كل المكونات من المنيو بالحد الأدنى المحدد، بدون أحجام أو إضافات، ويجب أن يطابق إجمالي الأصناف سعر الصفقة.</p></div>':'';
   const logo=selected.logo_url||selected.image_url,avatar=logo?'<img class="restaurant-avatar" src="'+esc(logo)+'" alt="" loading="lazy">':'<span class="restaurant-avatar restaurant-avatar-fallback">🍴</span>';
   $('#restaurantMenuList').innerHTML='<button type="button" class="restaurant-detail-back" id="restaurantBackToList">← رجوع لكل المطاعم</button> <button type="button" class="light" id="restaurantShareMenu">مشاركة رابط المنيو</button><article class="card restaurant-store-card"><div class="restaurant-store-head"'+dealBanner+avatar+'<div><h3>'+esc(selected.name)+'</h3><span class="pill">🍽️ مطعم</span><p class="muted">📍 '+esc(selected.city||'')+' · '+esc((selected.specialties||[]).join('، '))+'</p></div></div>'+menu+'</article>';
   if(restaurantMenuParams.has('restaurant')&&!restaurantDeepLinkScrolled){
