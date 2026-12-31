@@ -103,8 +103,11 @@ assert.match(foodOrderPostgresTest, /Full isolated PostgreSQL integration fixtur
 assert.match(foodOrderPostgresTest, /Idempotent retry created a duplicate food order/, 'food-order integration must prove retry idempotency');
 assert.match(foodOrderPostgresTest, /Changed payload unexpectedly reused an idempotency key/, 'food-order integration must reject changed idempotency payloads');
 assert.match(foodOrderPostgresTest, /Invalid order payload left partial order rows/, 'food-order integration must prove malformed payload rollback');
-assert.match(foodOrderPostgresTest, /Insufficient stock left a partial order/, 'food-order integration must prove stock exhaustion rollback');\nassert.match(foodOrderPostgresTest, /Failed delivery creation left the food order in ready state/, 'food-order integration must prove ready-state rollback when dispatch fails');\nassert.match(foodOrderPostgresTest, /Courier dispatch was not idempotent/, 'food-order integration must prove delivery task idempotency');
+assert.match(foodOrderPostgresTest, /Insufficient stock left a partial order/, 'food-order integration must prove stock exhaustion rollback');
+assert.match(foodOrderPostgresTest, /Failed delivery creation left the food order in ready state/, 'food-order integration must prove ready-state rollback when dispatch fails');
+assert.match(foodOrderPostgresTest, /Courier dispatch was not idempotent/, 'food-order integration must prove delivery task idempotency');
 assert.match(foodOrderReadyDispatchMigration, /update_restaurant_order_stage_v2[\\s\\S]*create_restaurant_food_order_delivery_request/, 'ready transition and delivery creation must share one server transaction');
+assert.match(restaurant, /mark_restaurant_food_order_ready_and_dispatch_v2/, 'restaurant ready action must call the atomic dispatch RPC');
 assert.match(foodOrderPostgresTest, /Customer cancellation did not restore stock/, 'food-order integration must prove atomic stock restoration on customer cancellation');
 assert.match(foodOrderPostgresTest, /Restaurant rejection did not restore stock/, 'food-order integration must prove atomic stock restoration on restaurant rejection');
 assert.match(foodOrderPostgresTest, /Cross-customer cancellation unexpectedly succeeded/, 'food-order integration must prove customer ownership isolation');
@@ -164,7 +167,8 @@ assert.match(customer, /courier_location_updated_at/, 'customer must display the
 assert.match(customer, /عرض موقع المندوب على الخريطة/, 'customer must have a real map link when a fresh courier position exists');
 assert.match(customer, /يتجدد تلقائيًا أثناء فتح الصفحة/, 'customer must disclose automatic refresh of courier position');
 assert.match(liveTrackingMigration, /r\.created_by = \(select auth\.uid\(\)\)/, 'live courier location must be restricted to the food-order owner');
-const foodOrderFoundationMigration = readFileSync('supabase/migrations/20261231180000_maaref_food_order_domain_foundation.sql', 'utf8');\nconst foodOrderReadyDispatchMigration = readFileSync('supabase/migrations/20261231210000_maaref_food_order_ready_dispatch_atomic.sql', 'utf8');
+const foodOrderFoundationMigration = readFileSync('supabase/migrations/20261231180000_maaref_food_order_domain_foundation.sql', 'utf8');
+const foodOrderReadyDispatchMigration = readFileSync('supabase/migrations/20261231210000_maaref_food_order_ready_dispatch_atomic.sql', 'utf8');
 assert.match(foodOrderFoundationMigration, /add column if not exists stage_started_at timestamptz/, 'food-order foundation must create the authoritative stage timestamp before tracking is installed');
 assert.match(liveTrackingMigration, /op\.stage_started_at/, 'tracking must read the stage timestamp introduced by the preceding food-order migration');
 const liveTrackingPostgresTest = readFileSync('supabase/tests/maaref-live-tracking-postgres.test.sql', 'utf8');
