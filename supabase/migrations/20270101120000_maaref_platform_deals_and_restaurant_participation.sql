@@ -95,7 +95,7 @@ create or replace function public.submit_platform_deal_participation(
   p_proposed_execution_price_egp numeric,
   p_note text default ''
 ) returns uuid
-language plpgsql security invoker set search_path = ''
+language plpgsql security definer set search_path = ''
 as $$
 declare
   v_id uuid;
