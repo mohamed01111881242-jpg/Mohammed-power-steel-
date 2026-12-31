@@ -14,7 +14,7 @@ create table if not exists public.platform_deals (
   customer_price_egp numeric(12,2) not null check (customer_price_egp > 0),
   restaurant_target_price_egp numeric(12,2) check (restaurant_target_price_egp is null or restaurant_target_price_egp > 0),
   wholesale_unit_price_egp numeric(12,2) check (wholesale_unit_price_egp is null or wholesale_unit_price_egp > 0),
-  minimum_order_quantity integer not null default 1 check (minimum_order_quantity between 1 and 100000),
+  minimum_order_quantity integer not null default 1 check (minimum_order_quantity between 1 and 50),
   quantity_unit text not null default 'وجبة' check (char_length(btrim(quantity_unit)) between 1 and 30),
   quantity_limit integer check (quantity_limit is null or quantity_limit > 0),
   starts_at timestamptz not null default now(),
