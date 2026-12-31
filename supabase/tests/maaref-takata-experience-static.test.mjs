@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { Script } from 'node:vm';
 
 const customer = readFileSync('customer.html', 'utf8');
 const courier = readFileSync('courier.html', 'utf8');
@@ -7,6 +8,21 @@ const checkout = readFileSync('restaurant-checkout.html', 'utf8');
 const restaurant = readFileSync('restaurant.html', 'utf8');
 const theme = readFileSync('maaref-takata-experience.css', 'utf8');
 const foodOrderMigration = readFileSync('supabase/migrations/20261231180000_maaref_food_order_domain_foundation.sql', 'utf8');
+function assertInlineScriptsParse(filename, html) {
+  const blocks = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+  let parsed = 0;
+  for (const [, attributes, source] of blocks) {
+    if (/type=["']application\\/(json|ld\\+json)["']/i.test(attributes) || !source.trim()) continue;
+    new Script(source, { filename: filename + '#inline-' + (++parsed) });
+  }
+  assert.ok(parsed > 0, filename + ' must contain a parseable inline application script');
+}
+assertInlineScriptsParse('customer.html', customer);
+assertInlineScriptsParse('restaurant.html', restaurant);
+assertInlineScriptsParse('restaurant-checkout.html', checkout);
+assertInlineScriptsParse('courier.html', courier);
+new Script(readFileSync('maaref-restaurant-kitchen-queue.js', 'utf8'), { filename: 'maaref-restaurant-kitchen-queue.js' });
+
 
 assert.match(customer, /maaref-takata-experience\.css\?v=1/, 'customer app must load the shared experience layer');
 assert.match(courier, /maaref-takata-experience\.css\?v=1/, 'courier app must load the shared experience layer');
