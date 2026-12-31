@@ -15,7 +15,7 @@ const mime = {
   '.webp': 'image/webp'
 };
 
-const supabaseStub = String.raw\`
+const supabaseStub = String.raw`
 window.supabase = {
   createClient: () => {
     const query = () => {
@@ -51,7 +51,7 @@ window.supabase = {
     };
   }
 };
-\`;
+`;
 const server = createServer(async (req, res) => {
   try {
     const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
