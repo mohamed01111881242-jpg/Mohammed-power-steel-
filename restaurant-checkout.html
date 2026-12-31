@@ -58,7 +58,7 @@ button{background:#ff5a00}
 <div class="field full" id="savedAddressBook">
 <label for="savedAddressName">عناوينك المحفوظة في حسابك</label>
 <div class="grid"><input id="savedAddressName" maxlength="40" placeholder="اسم العنوان: المنزل، العمل..."><select id="savedAddressSelect" aria-label="اختر عنوانًا محفوظًا"><option value="">لا توجد عناوين محفوظة</option></select></div>
-<div class="actions"><button type="button" id="saveDeliveryAddress" class="secondary">حفظ العنوان الحالي</button><button type="button" id="applyDeliveryAddress" class="secondary">استخدام العنوان المحدد</button><button type="button" id="deleteDeliveryAddress" class="secondary">حذف العنوان المحدد</button></div>
+<div class="actions"><button type="button" id="saveDeliveryAddress" class="secondary">حفظ العنوان الحالي</button><button type="button" id="applyDeliveryAddress" class="secondary">استخدام العنوان المحدد</button><button type="button" id="makeDefaultDeliveryAddress" class="secondary">اجعل العنوان المحدد افتراضيًا</button><button type="button" id="deleteDeliveryAddress" class="secondary">حذف العنوان المحدد</button></div>
 <p class="muted" id="savedAddressStatus">العناوين محفوظة بأمان في حسابك، ويمكنك استخدامها بعد تسجيل الدخول من جهاز آخر.</p>
 </div>
 <div class="field full"><label for="orderNote">ملاحظات للمطعم أو المندوب (اختياري)</label><textarea id="orderNote" maxlength="1000" placeholder="أي تعليمات إضافية..."></textarea></div>
@@ -122,6 +122,17 @@ $('applyDeliveryAddress')?.addEventListener('click',()=>{
  $('latitude').value=String(row.latitude);$('longitude').value=String(row.longitude);
  $('savedAddressStatus').textContent='تم ملء بيانات العنوان. راجع العلامة على الخريطة قبل تأكيد الطلب.';
  if(typeof setDeliveryPin==='function')setDeliveryPin(Number(row.latitude),Number(row.longitude));
+});
+$('makeDefaultDeliveryAddress')?.addEventListener('click',async()=>{
+ const row=savedAddressRows.find(x=>x.id===$('savedAddressSelect').value);
+ if(!row){$('savedAddressStatus').textContent='اختر عنوانًا محفوظًا أولًا.';return;}
+ const {error}=await db.rpc('save_customer_delivery_address',{
+  p_address_id:row.id,p_label:row.label,p_contact_name:row.contact_name,p_contact_phone:row.contact_phone,
+  p_city:row.city,p_address_line:row.address_line,p_building_number:row.building_number,p_floor:row.floor||'',
+  p_latitude:Number(row.latitude),p_longitude:Number(row.longitude),p_is_default:true
+ });
+ if(error){$('savedAddressStatus').textContent='تعذر تغيير العنوان الافتراضي: '+error.message;return;}
+ await renderAddressBook();$('savedAddressSelect').value=row.id;$('savedAddressStatus').textContent='تم تعيين العنوان الافتراضي لحسابك.';
 });
 $('deleteDeliveryAddress')?.addEventListener('click',async()=>{
  const id=$('savedAddressSelect').value;if(!id)return;
