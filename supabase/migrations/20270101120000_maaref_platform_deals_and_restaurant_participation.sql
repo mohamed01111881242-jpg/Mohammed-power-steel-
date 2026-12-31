@@ -71,6 +71,12 @@ using (
   or private.has_org_role(organization_id, array['owner','admin','manager'])
 );
 
+drop policy if exists platform_deal_participations_admin_manage on public.platform_deal_participations;
+create policy platform_deal_participations_admin_manage
+on public.platform_deal_participations for all to authenticated
+using (private.is_platform_admin())
+with check (private.is_platform_admin());
+
 drop policy if exists platform_deal_participations_customer_approved_read on public.platform_deal_participations;
 create policy platform_deal_participations_customer_approved_read
 on public.platform_deal_participations for select to anon, authenticated
@@ -88,6 +94,7 @@ grant select on public.platform_deals to anon, authenticated;
 grant insert, update, delete on public.platform_deals to authenticated;
 revoke all on public.platform_deal_participations from anon, authenticated;
 grant select on public.platform_deal_participations to anon, authenticated;
+grant update on public.platform_deal_participations to authenticated;
 
 create or replace function public.submit_platform_deal_participation(
   p_deal_id uuid,
@@ -141,5 +148,27 @@ language sql stable security invoker set search_path = ''
 as $ select now(); $;
 revoke all on function public.platform_deal_server_now() from public;
 grant execute on function public.platform_deal_server_now() to anon, authenticated;
+
+create or replace function public.admin_review_platform_deal_participation(
+ p_participation_id uuid,
+ p_status text
+) returns void
+language plpgsql security definer set search_path = ''
+as $
+begin
+ if (select auth.uid()) is null or not private.is_platform_admin() then
+  raise exception 'Platform administrator access required' using errcode='42501';
+ end if;
+ if p_status not in ('approved','rejected') then
+  raise exception 'Invalid participation review status';
+ end if;
+ update public.platform_deal_participations
+ set status=p_status, reviewed_by=(select auth.uid()), reviewed_at=now(), updated_at=now()
+ where id=p_participation_id and status='submitted';
+ if not found then raise exception 'Participation is no longer awaiting review'; end if;
+end;
+$;
+revoke all on function public.admin_review_platform_deal_participation(uuid,text) from public, anon;
+grant execute on function public.admin_review_platform_deal_participation(uuid,text) to authenticated;
 
 commit;
