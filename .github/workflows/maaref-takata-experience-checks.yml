@@ -43,6 +43,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Validate migration SQL with PostgreSQL parser
+        run: |
+          python -m pip install --disable-pip-version-check pglast
+          python supabase/tests/validate_maaref_migration_sql.py
       - name: Install Playwright and Chromium
         run: |
           npm install --no-save --no-package-lock playwright
