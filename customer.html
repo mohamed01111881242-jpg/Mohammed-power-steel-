@@ -1006,7 +1006,7 @@ function renderPlatformDeals(){
   const remaining=Math.max(0,Math.floor((new Date(d.ends_at).getTime()-now)/1000));
   const duration=Math.floor(remaining/86400)+' يوم · '+String(Math.floor(remaining%86400/3600)).padStart(2,'0')+':'+String(Math.floor(remaining%3600/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
   const available=Number(d.stock_quantity)-Number(d.reserved_quantity||0)-Number(d.sold_quantity||0);
-  return '<article class="card market-promo-card maaref-platform-deal">'+image+'<div class="market-promo-content"><div class="head"><span class="pill">بيع مباشر من معارف</span><span class="market-promo-featured">مخزون معارف</span></div><h3>'+esc(d.title)+'</h3><p>'+esc(d.description||'')+'</p><ul class="maaref-deal-components">'+components.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><div class="promo-prices"><strong class="promo-price">'+Number(d.customer_price_egp).toLocaleString('ar-EG')+' جنيه / '+esc(d.quantity_unit||'وحدة')+'</strong>'+(d.original_price_egp!=null?'<del class="muted">'+Number(d.original_price_egp).toLocaleString('ar-EG')+' جنيه</del>':'')+saving+'</div><p class="muted">المتاح: '+available.toLocaleString('ar-EG')+' '+esc(d.quantity_unit||'وحدة')+' · الحد الأدنى: '+Number(d.minimum_order_quantity||1).toLocaleString('ar-EG')+'</p><p class="promo-countdown" data-platform-deal-ends="'+esc(d.ends_at)+'" role="timer">ينتهي خلال '+duration+'</p><label class="field">الكمية المطلوبة<input type="number" min="'+Number(d.minimum_order_quantity||1)+'" max="'+Math.min(available,Number(d.max_quantity_per_order||50))+'" value="'+Number(d.minimum_order_quantity||1)+'" step="1" data-maaref-deal-qty="'+esc(d.id)+'"></label><button type="button" class="promo-contact" data-maaref-deal-buy="'+esc(d.id)+'">شراء من معارف</button><small class="muted">البائع هو معارف. التوصيل يتم عبر ترتيبات معارف ويؤكد فريق التشغيل تفاصيله؛ لا يتم إرسال طلب إلى مطعم.</small></div></article>';
+  return '<article class="card market-promo-card maaref-platform-deal">'+image+'<div class="market-promo-content"><div class="head"><span class="pill">بيع مباشر من معارف</span><span class="market-promo-featured">مخزون معارف</span></div><h3>'+esc(d.title)+'</h3><p>'+esc(d.description||'')+'</p><ul class="maaref-deal-components">'+components.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><div class="promo-prices"><strong class="promo-price">'+Number(d.customer_price_egp).toLocaleString('ar-EG')+' جنيه / '+esc(d.quantity_unit||'وحدة')+'</strong>'+(d.original_price_egp!=null?'<del class="muted">'+Number(d.original_price_egp).toLocaleString('ar-EG')+' جنيه</del>':'')+saving+'</div><p class="muted">المتاح: '+available.toLocaleString('ar-EG')+' '+esc(d.quantity_unit||'وحدة')+' · الحد الأدنى: '+Number(d.minimum_order_quantity||1).toLocaleString('ar-EG')+'</p><p class="promo-countdown" data-platform-deal-ends="'+esc(d.ends_at)+'" role="timer">ينتهي خلال '+duration+'</p><details class="maaref-deal-checkout"><summary>إتمام الشراء من معارف</summary><form data-maaref-deal-checkout-form data-deal-id="'+esc(d.id)+'"><label class="field">الكمية المطلوبة<input name="quantity" type="number" min="'+Number(d.minimum_order_quantity||1)+'" max="'+Math.min(available,Number(d.max_quantity_per_order||50))+'" value="'+Number(d.minimum_order_quantity||1)+'" step="1" required></label><label class="field">اسم المستلم<input name="contact_name" maxlength="120" required></label><label class="field">رقم الهاتف<input name="contact_phone" type="tel" maxlength="30" required></label><label class="field">عنوان التسليم بالتفصيل<input name="delivery_address" maxlength="500" required></label><label class="field">المدينة / المنطقة<input name="delivery_city" maxlength="100" value="العبور" required></label><button type="submit" class="promo-contact">تأكيد الشراء من معارف</button><p class="muted" data-deal-checkout-status aria-live="polite"></p></form></details><small class="muted">البائع هو معارف. التوصيل يتم عبر ترتيبات معارف ويؤكد فريق التشغيل تفاصيله؛ لا يتم إرسال طلب إلى مطعم.</small></div></article>';
  }).join('')||'<div class="empty">لا توجد صفقات متاحة الآن أو نفد المخزون. ترقب صفقات معارف القادمة.</div>';
 }
 function tickPlatformDealCountdowns(){
@@ -1030,32 +1030,31 @@ async function loadPlatformDeals(){
  maarefPlatformDeals=dealsResult.data||[];renderPlatformDeals();tickPlatformDealCountdowns();
  if(maarefDealCountdownTimer===null)maarefDealCountdownTimer=window.setInterval(tickPlatformDealCountdowns,1000);
 }
-$('#platformDealList')?.addEventListener('click',async e=>{
- const button=e.target.closest('[data-maaref-deal-buy]');if(!button)return;
- if(!activeUser){alert('سجّل الدخول أولًا لإتمام الشراء من معارف.');return;}
- const deal=maarefPlatformDeals.find(d=>d.id===button.dataset.maarefDealBuy);if(!deal)return;
- const quantity=Number(document.querySelector('[data-maaref-deal-qty="'+deal.id+'"]')?.value);
- if(!Number.isInteger(quantity)||quantity<Number(deal.minimum_order_quantity||1)||quantity>Number(deal.max_quantity_per_order||50)){alert('راجع الكمية والحد الأدنى والأقصى للصفقة.');return;}
- const contactName=prompt('اسم مستلم الطلب:');if(!contactName)return;
- const contactPhone=prompt('رقم هاتف المستلم:');if(!contactPhone)return;
- const deliveryAddress=prompt('عنوان التسليم بالتفصيل:');if(!deliveryAddress)return;
- const deliveryCity=prompt('المدينة / المنطقة:','العبور');if(!deliveryCity)return;
- if(!crypto?.randomUUID){alert('المتصفح لا يدعم حماية تكرار الطلب.');return;}
- button.disabled=true;
+$('#platformDealList')?.addEventListener('submit',async e=>{
+ const form=e.target.closest('[data-maaref-deal-checkout-form]');if(!form)return;
+ e.preventDefault();
+ const status=form.querySelector('[data-deal-checkout-status]'),button=form.querySelector('[type="submit"]');
+ if(!activeUser){status.textContent='سجّل الدخول أولًا لإتمام الشراء من معارف.';return;}
+ const deal=maarefPlatformDeals.find(d=>d.id===form.dataset.dealId);if(!deal){status.textContent='الصفقة لم تعد متاحة.';return;}
+ const fd=new FormData(form),quantity=Number(fd.get('quantity'));
+ if(!Number.isInteger(quantity)||quantity<Number(deal.minimum_order_quantity||1)||quantity>Number(deal.max_quantity_per_order||50)){status.textContent='راجع الكمية والحد الأدنى والأقصى للصفقة.';return;}
+ if(!crypto?.randomUUID){status.textContent='المتصفح لا يدعم حماية تكرار الطلب.';return;}
+ button.disabled=true;status.textContent='جارٍ تسجيل طلب الشراء...';
  try{
   const {data,error}=await db.rpc('create_maaref_deal_order_atomic_v2',{
    p_deal_id:deal.id,p_idempotency_key:crypto.randomUUID(),p_buyer_type:'customer',
-   p_buyer_organization_id:null,p_quantity:quantity,p_contact_name:contactName.trim(),
-   p_contact_phone:contactPhone.trim(),p_delivery_address:deliveryAddress.trim(),
-   p_delivery_city:deliveryCity.trim(),p_delivery_latitude:null,p_delivery_longitude:null,
+   p_buyer_organization_id:null,p_quantity:quantity,p_contact_name:String(fd.get('contact_name')).trim(),
+   p_contact_phone:String(fd.get('contact_phone')).trim(),p_delivery_address:String(fd.get('delivery_address')).trim(),
+   p_delivery_city:String(fd.get('delivery_city')).trim(),p_delivery_latitude:null,p_delivery_longitude:null,
    p_order_note:'شراء مباشر من كتالوج معارف'
   });
   if(error)throw error;
-  alert('تم تسجيل طلب الشراء لدى معارف. رقم الطلب: '+data+' — حالة التجهيز: بانتظار تجهيز معارف.');
-  await loadPlatformDeals();
- }catch(error){alert('لم يتم تسجيل الطلب: '+(error.message||String(error)));}
+  status.textContent='تم تسجيل طلب الشراء لدى معارف. رقم الطلب: '+data+' — بانتظار تجهيز معارف.';
+  form.reset();await loadPlatformDeals();
+ }catch(error){status.textContent='لم يتم تسجيل الطلب: '+(error.message||String(error));}
  finally{button.disabled=false;}
 });
+
 $('#marketPromotionFilters')?.addEventListener('click',e=>{
  const button=e.target.closest('[data-promo-filter]');if(!button)return;
  marketplacePromotionFilter=button.dataset.promoFilter;
