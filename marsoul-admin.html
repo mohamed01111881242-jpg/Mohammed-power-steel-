@@ -32,7 +32,7 @@
 </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
-(()=>{'use strict';const db=supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY');const $=id=>document.getElementById(id);const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let couriers=[],selectedDocumentCourier=null,jobsCache=[],payoutsCache=[],opsRefreshBusy=false,opsLastRefresh=null;
+(()=>{'use strict';const db=supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY');const $=id=>document.getElementById(id);const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let couriers=[],selectedDocumentCourier=null,jobsCache=[],payoutsCache=[],opsEventCache=[],opsDocumentCache=[],opsRefreshBusy=false,opsLastRefresh=null;
 function note(id,t,bad=false){$(id).textContent=t;$(id).className='notice '+(bad?'error':'');}
 async function rpc(name,args={}){const r=await db.rpc(name,args);if(r.error)throw r.error;return r.data;}
 function show(on){$('auth').classList.toggle('hidden',on);$('panel').classList.toggle('hidden',!on);}
@@ -96,9 +96,21 @@ function renderOpsBoard(){
   else if(j.status==='failed')exceptions.push({at:j.created_at,id:j.job_id,kind:'job',title:'مهمة فاشلة تحتاج مراجعة',detail:'الحالة مسجلة فاشلة في النظام.',next:'افحص سجل الأحداث وسبب الفشل قبل أي قرار يدوي.',tab:'audit',age});
  }
  for(const p of ps){
-  if(p.status==='pending'||p.status==='approved')exceptions.push({at:p.created_at,id:p.payout_id,kind:'payout',title:p.status==='pending'?'طلب صرف ينتظر المراجعة':'طلب صرف معتمد ينتظر تأكيد الصرف',detail:'طلب صرف للمندوب: '+String(p.display_name||'غير معروف')+' · '+Number(p.amount_egp||0).toFixed(2)+' جنيه.',next:p.status==='pending'?'راجع المستحقات وبيانات الطلب قبل اتخاذ قرار.':'تحقق من تنفيذ التحويل خارج المنصة قبل تسجيل الصرف.',tab:'payouts',age:formatJobAge(p.created_at)});
- }
- exceptions.sort((a,b)=>new Date(a.at)-new Date(b.at));
+   if(p.status==='pending'||p.status==='approved')exceptions.push({at:p.created_at,id:p.payout_id,kind:'payout',title:p.status==='pending'?'طلب صرف ينتظر المراجعة':'طلب صرف معتمد ينتظر تأكيد الصرف',detail:'طلب صرف للمندوب: '+String(p.display_name||'غير معروف')+' · '+Number(p.amount_egp||0).toFixed(2)+' جنيه.',next:p.status==='pending'?'راجع المستحقات وبيانات الطلب قبل اتخاذ قرار.':'تحقق من تنفيذ التحويل خارج المنصة قبل تسجيل الصرف.',tab:'payouts',age:formatJobAge(p.created_at)});
+  }
+  for(const d of opsDocumentCache){
+   const courier=couriers.find(x=>x.courier_user_id===d.courier_user_id);
+   const name=courier?.display_name||'مندوب غير معروف';
+   if(d.review_status==='pending')exceptions.push({at:d.created_at,id:d.document_id,kind:'document',title:'مستند مندوب ينتظر المراجعة',detail:name+' · '+(d.document_type||'مستند')+' · '+(d.original_file_name||'اسم الملف غير متاح'),next:'افتح ملف المندوب وافحص المستند الأصلي قبل اعتماد المستند أو رفضه.',tab:'couriers',age:formatJobAge(d.created_at)});
+   else if(d.review_status==='rejected')exceptions.push({at:d.created_at,id:d.document_id,kind:'document',title:'مستند مرفوض يحتاج استكمالًا',detail:name+' · '+(d.document_type||'مستند')+' · '+(d.original_file_name||'اسم الملف غير متاح'),next:'راجع سبب الرفض مع المندوب وانتظر إعادة رفع مستند صالح؛ لا تعتمد الطلب قبل اكتماله.',tab:'couriers',age:formatJobAge(d.created_at)});
+  }
+  for(const ev of opsEventCache){
+   const type=String(ev.event_type||'').toLowerCase();
+   if(/fail|error|timeout|exception/.test(type)){
+    exceptions.push({at:ev.created_at,id:ev.event_id,kind:'event',title:'حدث تشغيلي مسجل كخطأ',detail:eventLabel(ev.event_type)+' · المهمة: '+String(ev.job_id||'غير مرتبطة')+' · المنفذ: '+String(ev.actor_label||'غير معروف'),next:'افتح سجل الأحداث وافحص التفاصيل قبل إعادة المحاولة أو اتخاذ إجراء يدوي.',tab:'audit',age:formatJobAge(ev.created_at)});
+   }
+  }
+  exceptions.sort((a,b)=>new Date(a.at)-new Date(b.at));
  const visibleExceptions=exceptions.slice(0,40);
  $('opsExceptions').innerHTML=visibleExceptions.length?'<p class="muted">عدد الحالات الظاهرة: '+exceptions.length+' · مرتبة من الأقدم إلى الأحدث. هذه قائمة متابعة وليست حكمًا تلقائيًا بوجود مخالفة أو تجاوز SLA.</p>'+visibleExceptions.map(x=>'<article class="item"><div class="row"><b>'+esc(x.title)+'</b><span class="muted">'+esc(x.age)+'</span></div><p class="muted">المرجع: '+esc(x.id)+' · '+esc(x.detail)+'</p><p>'+esc(x.next)+'</p><button type="button" class="secondary" data-ops-tab="'+x.tab+'">فتح السجل المرتبط</button></article>').join(''):'<div class="notice">لا توجد استثناءات ظاهرة من مصادر التشغيل الحالية.</div>';
 
@@ -109,6 +121,10 @@ async function refreshOpsBoard(){
  opsRefreshBusy=true;$('refreshOps').disabled=true;$('opsLoadState').textContent='جارٍ تحديث قوائم التشغيل من قاعدة البيانات...';
  try{
   await Promise.all([loadCouriers(),loadRequests(),loadPayouts()]);
+  const pendingProfiles=couriers.filter(x=>x.approval_status==='pending');
+  const docResults=await Promise.allSettled(pendingProfiles.map(x=>rpc('marsoul_admin_list_courier_documents',{p_courier_user_id:x.courier_user_id})));
+  opsDocumentCache=docResults.flatMap((r,i)=>r.status==='fulfilled'?r.value.map(d=>({...d,courier_user_id:pendingProfiles[i].courier_user_id})):[]);
+  try{opsEventCache=await rpc('marsoul_admin_list_event_log');}catch(eventError){opsEventCache=[];note('opsLoadState','تعذر تحميل سجل الأخطاء؛ بقية مؤشرات التشغيل ستظل متاحة: '+(eventError.message||'خطأ غير معروف'),true);}
   await loadJobs();await loadPartnerAssists();
   opsLastRefresh=new Date();renderOpsBoard();
   $('opsLoadState').textContent='تم تحديث مؤشرات التشغيل بنجاح. راجع قوائم العمل ذات الأعداد غير الصفرية.';
