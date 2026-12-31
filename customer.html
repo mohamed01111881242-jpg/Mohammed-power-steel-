@@ -951,7 +951,7 @@ function drawMarketplacePromotions(){
   const old=p.original_price!=null?'<del class="muted">'+Number(p.original_price).toLocaleString('ar-EG')+' جنيه</del>':'';
   const discount=p.discount_type==='percentage'?'<span class="pill">خصم '+Number(p.discount_value).toLocaleString('ar-EG')+'%</span>':p.discount_type==='fixed'?'<span class="pill">خصم '+Number(p.discount_value).toLocaleString('ar-EG')+' جنيه</span>':'';
   const saving=Number.isFinite(Number(p.original_price))&&Number.isFinite(Number(p.promotional_price))&&Number(p.original_price)>Number(p.promotional_price)?'<span class="promo-saving">توفير '+(Number(p.original_price)-Number(p.promotional_price)).toLocaleString('ar-EG')+' جنيه</span>':'';
-  const partner=org.is_verified===true?'<span class="market-promo-partner">شريك موثّق</span>':'';
+  const partner=(org.is_verified===true?'<span class="market-promo-partner">شريك موثّق</span>':'')+(p.placement==='featured'?'<span class="market-promo-featured">صفقة مميزة</span>':'');
   const img=p.image_url?'<img class="market-promo-image" src="'+esc(p.image_url)+'" alt="'+esc(p.title)+'" loading="lazy">':'<div class="market-promo-placeholder" aria-hidden="true">'+(p.promotion_type==='product'?'🛍️':p.promotion_type==='restaurant'?'🍽️':p.promotion_type==='delivery'?'🚚':'🛠️')+'</div>';
   const kind=promotionTypeLabels[p.promotion_type]||'عرض';
   const endsAt=Date.parse(p.ends_at);
