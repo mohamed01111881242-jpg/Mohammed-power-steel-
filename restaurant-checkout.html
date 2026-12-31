@@ -2,27 +2,40 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#b8242b">
+<meta name="theme-color" content="#313131">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <title>إتمام طلب المطعم | معارف</title>
 <style>
-:root{font-family:Tahoma,Arial,sans-serif;color:#302522;background:#fffaf0;line-height:1.7}
-*{box-sizing:border-box}body{margin:0}.top{background:#3b2020;color:#fff;padding:18px 16px}.top a{color:#ffe28a;text-decoration:none;font-weight:700}.top h1{margin:8px 0 0;font-size:24px}.wrap{width:min(760px,calc(100% - 24px));margin:20px auto 50px}.card{background:#fff;border:1px solid #efdfb1;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 8px 22px #563b1010}.muted{color:#77695d;font-size:14px}.line{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #f3ead4}.line:last-child{border:0}.total{font-size:20px;font-weight:900;color:#b52229}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}label{font-weight:700;font-size:14px}input,textarea{width:100%;border:1px solid #e5d7b3;border-radius:11px;padding:12px;font:inherit;background:#fff}textarea{min-height:70px}button{border:0;border-radius:12px;padding:12px 16px;background:#c9252b;color:white;font:inherit;font-weight:800;cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}.secondary{background:#fff1bd;color:#614300;border:1px solid #ead99f}.actions{display:flex;gap:10px;flex-wrap:wrap}.status{padding:12px;border-radius:12px;background:#fff8e6;color:#624a18;margin-top:12px;white-space:pre-wrap}.success{background:#eaf7ed;color:#17633c}.error{background:#fff0ed;color:#9b2929}.auth{display:grid;gap:12px}.auth .grid{grid-template-columns:1fr}.hint{background:#fff8e6;border:1px solid #f0dfad;padding:12px;border-radius:12px}#deliveryMap{height:330px;border:1px solid #e5d7b3;border-radius:14px;overflow:hidden;z-index:1}.map-actions{display:flex;gap:9px;flex-wrap:wrap}.map-actions button{flex:1}.map-link{display:inline-block;color:#9b2525;font-weight:700;margin-top:8px}.hidden{display:none!important}@media(max-width:560px){.grid{grid-template-columns:1fr}.wrap{margin-top:12px}.card{padding:14px}}
+:root{font-family:Tahoma,Arial,sans-serif;color:#252525;background:#f7f7f7;line-height:1.7}
+*{box-sizing:border-box}body{margin:0}.top{background:#313131;color:#fff;padding:18px 16px}.top a{color:#ffb58a;text-decoration:none;font-weight:700}.top h1{margin:8px 0 0;font-size:24px}.wrap{width:min(760px,calc(100% - 24px));margin:20px auto 50px}.card{background:#fff;border:1px solid #e7e7e7;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 8px 22px #31313110}.muted{color:#707070;font-size:14px}.line{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #e7e7e7}.line:last-child{border:0}.total{font-size:20px;font-weight:900;color:#ff5a00}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}label{font-weight:700;font-size:14px}input,textarea{width:100%;border:1px solid #d8d8d8;border-radius:11px;padding:12px;font:inherit;background:#fff}textarea{min-height:70px}button{border:0;border-radius:12px;padding:12px 16px;background:#ff5a00;color:white;font:inherit;font-weight:800;cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}.secondary{background:#fff0e8;color:#c94300;border:1px solid #ffd1b5}.actions{display:flex;gap:10px;flex-wrap:wrap}.status{padding:12px;border-radius:12px;background:#fff8e6;color:#313131;margin-top:12px;white-space:pre-wrap}.success{background:#eaf7ed;color:#17633c}.error{background:#fff0ed;color:#9b2929}.auth{display:grid;gap:12px}.auth .grid{grid-template-columns:1fr}.hint{background:#fff8e6;border:1px solid #e7e7e7;padding:12px;border-radius:12px}#deliveryMap{height:330px;border:1px solid #d8d8d8;border-radius:14px;overflow:hidden;z-index:1}.map-actions{display:flex;gap:9px;flex-wrap:wrap}.map-actions button{flex:1}.map-link{display:inline-block;color:#9b2525;font-weight:700;margin-top:8px}.hidden{display:none!important}@media(max-width:560px){.grid{grid-template-columns:1fr}.wrap{margin-top:12px}.card{padding:14px}}
 
 /* Checkout polish: clear hierarchy, thumb-friendly controls and resilient map sizing */
 .progress-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 18px}
-.progress-step{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #efdfb1;border-radius:12px;background:#fff;font-size:12px;color:#77695d}
-.progress-step b{display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;border-radius:50%;background:#fff1bd;color:#7a5100}
-.progress-step.active{border-color:#d9ad36;background:#fffaf0;color:#4b3210;font-weight:800}
-.progress-step.active b{background:#c9252b;color:#fff}
+.progress-step{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #e7e7e7;border-radius:12px;background:#fff;font-size:12px;color:#707070}
+.progress-step b{display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;border-radius:50%;background:#fff0e8;color:#c94300}
+.progress-step.active{border-color:#ff5a00;background:#f7f7f7;color:#313131;font-weight:800}
+.progress-step.active b{background:#ff5a00;color:#fff}
 #cartLines .line{align-items:flex-start}
-#cartLines .line strong:last-child{white-space:nowrap;color:#a91f25}
-#deliveryMap{height:310px;border:1px solid #ead9a7;border-radius:14px;overflow:hidden;background:#f6f1e4;z-index:1}
-.field input:focus,.field textarea:focus{outline:2px solid #d7ad56;border-color:#c9252b}
-#confirmOrder{min-height:54px;font-size:16px;box-shadow:0 8px 18px #b5222925}
+#cartLines .line strong:last-child{white-space:nowrap;color:#c94300}
+#deliveryMap{height:310px;border:1px solid #e7e7e7;border-radius:14px;overflow:hidden;background:#f7f7f7;z-index:1}
+.field input:focus,.field textarea:focus{outline:2px solid #ff5a00;border-color:#ff5a00}
+#confirmOrder{min-height:54px;font-size:16px;box-shadow:0 8px 18px #ff5a0025}
 #orderStatus:empty{display:none}
 @media(max-width:560px){.wrap{width:min(100% - 18px,760px);margin-top:12px}.card{padding:14px;border-radius:15px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.progress-steps{gap:5px}.progress-step{padding:8px 5px;gap:5px;font-size:10px;justify-content:center}.progress-step b{width:22px;height:22px;flex-basis:22px}.map-actions button{flex:1;min-width:0;padding:10px 8px;font-size:12px}#deliveryMap{height:260px}.top h1{font-size:21px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* Maaref checkout brand */
+:root{color:#252525;background:#f7f7f7}
+.top{background:#313131}
+.top a{color:#ffb58a}
+.card{border-color:#e7e7e7;box-shadow:0 8px 22px #3131310a}
+.total,#cartLines .line strong:last-child{color:#ff5a00}
+button{background:#ff5a00}
+.secondary{background:#fff0e8;color:#c94300;border-color:#ffd1b5}
+.progress-step.active{border-color:#ff5a00;background:#fff0e8;color:#313131}
+.progress-step.active b{background:#ff5a00;color:#fff}
+.field input:focus,.field textarea:focus{outline:2px solid #ff5a0033;border-color:#ff5a00}
+#confirmOrder{box-shadow:0 8px 18px #ff5a0025}
 </style>
 </head>
 <body>
