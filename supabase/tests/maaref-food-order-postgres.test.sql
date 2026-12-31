@@ -191,6 +191,16 @@ as $inspect$
  )
 $inspect$;
 
+create or replace function public.test_food_order_dispatch_metrics(p_request_id uuid)
+returns table(stage_status text,dispatch_count bigint,delivery_count bigint)
+language sql stable security definer set search_path=''
+as $inspect$
+ select
+  (select status from public.restaurant_order_operations where request_id=p_request_id),
+  (select count(*) from public.test_dispatch_invocations where food_order_request_id=p_request_id),
+  (select count(*) from public.service_requests where parent_request_id=p_request_id and request_type='delivery')
+$inspect$;
+
 
 insert into auth.users(id) values
  ('00000000-0000-4000-8000-000000000001'),
@@ -437,7 +447,7 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
 do $block$
-declare v_order uuid; v_delivery uuid; v_metrics record; v_state text;
+declare v_order uuid; v_delivery uuid; v_metrics record; v_dispatch_metrics record; v_state text;
 begin
  v_order:=public.test_food_order_request_id('10000000-0000-4000-8000-000000000005');
  v_state:=public.update_restaurant_order_stage_v2('00000000-0000-4000-8000-000000000201',v_order,'confirmed',25,null,null);
@@ -454,7 +464,8 @@ begin
   if sqlerrm='Invalid pickup GPS unexpectedly finalized ready state' then raise; end if;
   if position('accurate GPS' in sqlerrm)=0 then raise; end if;
  end;
- if (select status from public.restaurant_order_operations where request_id=v_order)<>'preparing' then
+ select * into v_dispatch_metrics from public.test_food_order_dispatch_metrics(v_order);
+ if v_dispatch_metrics.stage_status<>'preparing' then
   raise exception 'Failed delivery creation left the food order in ready state';
  end if;
  select * into v_metrics from public.test_food_order_metrics(v_order,'00000000-0000-4000-8000-000000000301','كبير');
@@ -470,10 +481,11 @@ begin
   'المطعم',30.1,31.1,10,now(),'العبور','إعادة المحاولة')<>v_delivery then
   raise exception 'Retry created a second delivery task';
  end if;
- if (select count(*) from public.test_dispatch_invocations where food_order_request_id=v_order)<>1 then
+ select * into v_dispatch_metrics from public.test_food_order_dispatch_metrics(v_order);
+ if v_dispatch_metrics.dispatch_count<>1 then
   raise exception 'Courier dispatch was not idempotent';
  end if;
- if (select count(*) from public.service_requests where parent_request_id=v_order and request_type='delivery')<>1 then
+ if v_dispatch_metrics.delivery_count<>1 then
   raise exception 'Duplicate delivery task was created';
  end if;
  v_state:='ready';
