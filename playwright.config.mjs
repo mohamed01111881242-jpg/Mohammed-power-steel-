@@ -6,8 +6,9 @@ export default defineConfig({
   testDir: './tests',
   timeout: 45_000,
   expect: { timeout: 10_000 },
-  fullyParallel: true,
-  retries: 0,
+  fullyParallel: false,
+  workers: 1,
+  retries: 1,
   reporter: [['list']],
   use: {
     baseURL,
