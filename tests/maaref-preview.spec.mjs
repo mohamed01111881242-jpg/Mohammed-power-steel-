@@ -97,6 +97,8 @@ test('customer and restaurant layouts fit a mobile viewport', async ({ browser }
         viewport: document.documentElement.clientWidth,
         content: document.documentElement.scrollWidth
       }));
+      const overflowing = await page.evaluate(() => [...document.querySelectorAll('body *')].map(el => { const r=el.getBoundingClientRect(); const cs=getComputedStyle(el); return {tag:el.tagName,id:el.id,cls:String(el.className||'').slice(0,90),left:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width),scrollWidth:el.scrollWidth,position:cs.position}; }).filter(x => x.right > document.documentElement.clientWidth + 2 || x.left < -2 || x.width > document.documentElement.clientWidth + 2).sort((a,b)=>b.right-a.right).slice(0,18));
+      console.log('MOBILE_OVERFLOW '+path+' '+JSON.stringify(overflowing));
       expect(dimensions.content, path + ' should not create page-level horizontal overflow')
         .toBeLessThanOrEqual(dimensions.viewport + 2);
       await mobilePage.close();
@@ -131,7 +133,9 @@ test('courier login screen remains usable on a mobile viewport', async ({ page }
     viewport: document.documentElement.clientWidth,
     content: document.documentElement.scrollWidth
   }));
-  expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 2);
+  const overflowing = await page.evaluate(() => [...document.querySelectorAll('body *')].map(el => { const r=el.getBoundingClientRect(); const cs=getComputedStyle(el); return {tag:el.tagName,id:el.id,cls:String(el.className||'').slice(0,90),left:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width),scrollWidth:el.scrollWidth,position:cs.position}; }).filter(x => x.right > document.documentElement.clientWidth + 2 || x.left < -2 || x.width > document.documentElement.clientWidth + 2).sort((a,b)=>b.right-a.right).slice(0,18));
+      console.log('MOBILE_OVERFLOW '+path+' '+JSON.stringify(overflowing));
+      expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 2);
   expect(writes).toEqual([]);
 });
 
@@ -167,7 +171,9 @@ test('owner and provider entry screens fit mobile width', async ({ page }) => {
       viewport: document.documentElement.clientWidth,
       content: document.documentElement.scrollWidth
     }));
-    expect(dimensions.content, path + ' should not overflow horizontally')
+    const overflowing = await page.evaluate(() => [...document.querySelectorAll('body *')].map(el => { const r=el.getBoundingClientRect(); const cs=getComputedStyle(el); return {tag:el.tagName,id:el.id,cls:String(el.className||'').slice(0,90),left:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width),scrollWidth:el.scrollWidth,position:cs.position}; }).filter(x => x.right > document.documentElement.clientWidth + 2 || x.left < -2 || x.width > document.documentElement.clientWidth + 2).sort((a,b)=>b.right-a.right).slice(0,18));
+      console.log('MOBILE_OVERFLOW '+path+' '+JSON.stringify(overflowing));
+      expect(dimensions.content, path + ' should not overflow horizontally')
       .toBeLessThanOrEqual(dimensions.viewport + 2);
   }
 });
