@@ -3,6 +3,7 @@
 
 do $roles$ begin create role anon nologin; exception when duplicate_object then null; end $roles$;
 do $roles$ begin create role authenticated nologin; exception when duplicate_object then null; end $roles$;
+do $roles$ begin create role service_role nologin; exception when duplicate_object then null; end $roles$;
 create schema auth;
 create schema private;
 
@@ -760,6 +761,13 @@ begin
  end if;
  if has_function_privilege('anon','public.approve_restaurant_food_order_delivery_quote_v2(uuid,uuid)','EXECUTE') then
   raise exception 'Anonymous role can approve a customer delivery quote';
+ end if;
+ if has_function_privilege('anon','public.save_customer_food_delivery_route_quote(uuid,uuid,uuid,numeric,numeric,timestamp with time zone)','EXECUTE')
+  or has_function_privilege('authenticated','public.save_customer_food_delivery_route_quote(uuid,uuid,uuid,numeric,numeric,timestamp with time zone)','EXECUTE') then
+  raise exception 'Untrusted role can issue a customer delivery quote token';
+ end if;
+ if not has_function_privilege('service_role','public.save_customer_food_delivery_route_quote(uuid,uuid,uuid,numeric,numeric,timestamp with time zone)','EXECUTE') then
+  raise exception 'Service role cannot issue a customer delivery quote token';
  end if;
  if not has_function_privilege('authenticated','public.approve_restaurant_food_order_delivery_quote_v2(uuid,uuid)','EXECUTE') then
   raise exception 'Authenticated customer cannot approve a delivery quote';
