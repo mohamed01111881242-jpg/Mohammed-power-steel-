@@ -45,3 +45,11 @@ assert.match(customer, /قيمة الأصناف والإضافات:/, 'cart must
 assert.match(checkout, /ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false/, 'restaurant checkout must remain fail-closed until atomic order creation is approved');
 
 console.log('Maaref customer/courier experience checks passed.');
+
+const kitchenQueue = readFileSync('maaref-restaurant-kitchen-queue.js', 'utf8');
+assert.match(restaurant, /maaref-restaurant-kitchen-queue\.js\?v=20261231-1/, 'restaurant app must load the kitchen queue enhancement');
+assert.match(kitchenQueue, /activeStates = new Set\(\['confirmed', 'preparing'\]\)/, 'kitchen queue must include only orders still requiring preparation');
+assert.match(kitchenQueue, /age >= 10/, 'kitchen queue must flag orders waiting too long to start');
+assert.match(kitchenQueue, /age >= expected/, 'kitchen queue must flag preparation exceeding its expected duration');
+assert.match(kitchenQueue, /replaceChildren\(\)/, 'kitchen queue must render using safe DOM nodes');
+assert.doesNotMatch(kitchenQueue, /\.rpc\(|\.insert\(|\.update\(|\.delete\(/, 'kitchen queue must remain read-only');
