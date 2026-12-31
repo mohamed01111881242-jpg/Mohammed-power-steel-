@@ -523,6 +523,85 @@ $function$;
 revoke all on function public.update_restaurant_order_stage_v2(uuid,uuid,text,integer,text,text) from public, anon;
 grant execute on function public.update_restaurant_order_stage_v2(uuid,uuid,text,integer,text,text) to authenticated;
 
+create or replace function public.customer_cancel_pending_food_order(
+  p_request_id uuid,
+  p_reason text default 'Customer cancelled before restaurant acceptance'
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user_id uuid := (select auth.uid());
+  v_restaurant_organization_id uuid;
+  v_current text;
+  v_now timestamptz := now();
+  v_reason text := left(btrim(coalesce(p_reason, 'Customer cancelled before restaurant acceptance')), 500);
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+
+  select op.restaurant_organization_id, op.status
+    into v_restaurant_organization_id, v_current
+  from public.restaurant_order_operations op
+  join public.service_requests r on r.id = op.request_id
+  where op.request_id = p_request_id
+    and r.request_type = 'food_order'
+    and r.created_by = v_user_id
+  for update of op;
+
+  if v_restaurant_organization_id is null then
+    raise exception 'Food order not found' using errcode = 'P0002';
+  end if;
+  if v_current <> 'pending' then
+    raise exception 'A food order can only be cancelled by the customer before restaurant acceptance';
+  end if;
+
+  update public.restaurant_order_operations
+  set status = 'cancelled',
+      cancellation_reason = v_reason,
+      cancelled_at = v_now,
+      stage_started_at = v_now,
+      updated_at = v_now,
+      updated_by = v_user_id
+  where request_id = p_request_id
+    and restaurant_organization_id = v_restaurant_organization_id;
+
+  update public.restaurant_menu_item_inventory i
+  set quantity_on_hand = i.quantity_on_hand + reservations.quantity,
+      updated_at = v_now
+  from (
+    select menu_item_id, variant_name, sum(quantity)::integer as quantity
+    from private.restaurant_order_inventory_reservations
+    where request_id = p_request_id
+    group by menu_item_id, variant_name
+  ) reservations
+  where i.menu_item_id = reservations.menu_item_id
+    and i.restaurant_organization_id = v_restaurant_organization_id
+    and i.variant_name = reservations.variant_name;
+
+  delete from private.restaurant_order_inventory_reservations
+  where request_id = p_request_id;
+
+  update public.service_requests
+  set status = 'cancelled', updated_at = v_now
+  where id = p_request_id and created_by = v_user_id and status = 'open';
+
+  insert into public.restaurant_order_stage_events (
+    request_id, restaurant_organization_id, from_status, to_status, actor_user_id, reason
+  ) values (
+    p_request_id, v_restaurant_organization_id, 'pending', 'cancelled', v_user_id, v_reason
+  );
+
+  return true;
+end;
+$function$;
+
+revoke all on function public.customer_cancel_pending_food_order(uuid,text) from public, anon;
+grant execute on function public.customer_cancel_pending_food_order(uuid,text) to authenticated;
+
 create or replace function public.list_restaurant_orders_v2(
   p_restaurant_organization_id uuid,
   p_limit integer default 80
