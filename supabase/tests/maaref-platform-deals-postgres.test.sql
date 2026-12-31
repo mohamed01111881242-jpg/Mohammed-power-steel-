@@ -30,9 +30,48 @@ returns boolean language sql stable security definer set search_path='' as $$
     and m.member_role=any(p_roles))
 $$;
 create or replace function private.is_platform_admin()
-returns boolean language sql stable security definer set search_path='' as $$
+returns boolean language sql stable security definer set search_path='' as $
  select exists(select 1 from public.platform_admins a where a.user_id=(select auth.uid()))
-$$;
+$;
+
+create table public.service_requests(
+ id uuid primary key,
+ created_by uuid not null references auth.users(id),
+ title text not null,
+ details text,
+ city text,
+ request_type text not null,
+ parent_request_id uuid references public.service_requests(id),
+ updated_at timestamptz not null default now()
+);
+create table public.restaurant_menu_items(
+ id uuid primary key,
+ organization_id uuid not null references public.organizations(id),
+ name text not null,
+ is_available boolean not null default true,
+ price_options jsonb not null default '[]'::jsonb
+);
+create table public.restaurant_order_items(
+ request_id uuid not null references public.service_requests(id),
+ line_total_egp numeric(12,2) not null
+);
+create or replace function public.create_food_order_atomic_v2(
+ p_idempotency_key uuid,p_customer_organization_id uuid,p_restaurant_organization_id uuid,
+ p_contact_name text,p_contact_phone text,p_dropoff_address text,
+ p_dropoff_latitude double precision,p_dropoff_longitude double precision,
+ p_dropoff_city text,p_items jsonb,p_order_note text default null
+) returns uuid language plpgsql security definer set search_path=''
+as $function$
+declare v_id uuid:=pg_catalog.gen_random_uuid();
+begin
+ insert into public.service_requests(id,created_by,title,details,city,request_type)
+ values(v_id,(select auth.uid()),'طلب طعام من مطعم ألف',p_order_note,p_dropoff_city,'food_order');
+ insert into public.service_requests(id,created_by,title,details,city,request_type,parent_request_id)
+ values(pg_catalog.gen_random_uuid(),(select auth.uid()),'توصيل طلب مطعم',p_order_note,p_dropoff_city,'delivery',v_id);
+ insert into public.restaurant_order_items(request_id,line_total_egp) values(v_id,150);
+ return v_id;
+end;
+$function$;
 
 \ir ../migrations/20270101120000_maaref_platform_deals_and_restaurant_participation.sql
 
@@ -43,11 +82,18 @@ insert into auth.users(id) values
 insert into public.organizations(id,name,account_type,city) values
  ('20000000-0000-4000-8000-000000000001','مطعم ألف','restaurant','العبور'),
  ('20000000-0000-4000-8000-000000000002','مطعم باء','restaurant','العبور'),
- ('20000000-0000-4000-8000-000000000003','شركة نقل','delivery_company','العبور');
+ ('20000000-0000-4000-8000-000000000003','شركة نقل','delivery_company','العبور'),
+ ('20000000-0000-4000-8000-000000000004','عميل تجريبي','customer','العبور');
 insert into public.memberships(organization_id,user_id,member_role) values
  ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','owner'),
  ('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','manager'),
- ('20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000003','owner');
+ ('20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000003','owner'),
+ ('20000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000001','owner');
+insert into public.restaurant_menu_items(id,organization_id,name) values
+ ('40000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','شاورما'),
+ ('40000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','أرز'),
+ ('40000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000001','خضار');
+
 insert into public.platform_deals(
  id,title,description,deal_type,components,customer_price_egp,original_price_egp,
  restaurant_target_price_egp,duration_hours,status,created_by
@@ -119,8 +165,37 @@ select public.admin_review_platform_deal_participation(
 update public.platform_deal_participations
 set status='approved'
 where organization_id='20000000-0000-4000-8000-000000000001';
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select public.create_food_order_from_platform_deal_atomic_v1(
+ '30000000-0000-4000-8000-000000000001',
+ '50000000-0000-4000-8000-000000000001',
+ '20000000-0000-4000-8000-000000000004',
+ '20000000-0000-4000-8000-000000000001',
+ 'عميل تجريبي','01000000000','عنوان التسليم',30.1,31.2,'العبور',
+ '[{"menu_item_id":"40000000-0000-4000-8000-000000000001","quantity":1,"variant_name":"السعر الأساسي","addons":[]},{"menu_item_id":"40000000-0000-4000-8000-000000000002","quantity":1,"variant_name":"السعر الأساسي","addons":[]},{"menu_item_id":"40000000-0000-4000-8000-000000000003","quantity":1,"variant_name":"السعر الأساسي","addons":[]}]'::jsonb,
+ 'اختبار طلب الصفقة'
+);
+reset role;
+do $
+begin
+ if (select count(*) from public.platform_deal_orders
+     where deal_id='30000000-0000-4000-8000-000000000001')<>1 then
+  raise exception 'deal checkout did not create its order relationship';
+ end if;
+ if not exists (
+  select 1 from public.service_requests r
+  where r.parent_request_id=(select request_id from public.platform_deal_orders
+   where deal_id='30000000-0000-4000-8000-000000000001')
+   and r.request_type='delivery'
+   and r.title like '[صفقة معارف]%'
+   and r.details like 'صفقة معارف:%'
+ ) then
+  raise exception 'deal identity was not carried into the courier delivery request';
+ end if;
+end $;
+
 set role anon;
-do $$
+do $
 begin
  if (select count(*) from public.platform_deal_participations
      where deal_id='30000000-0000-4000-8000-000000000001')<>1 then
