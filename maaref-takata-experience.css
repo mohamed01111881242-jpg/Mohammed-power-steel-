@@ -73,3 +73,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #courierOperations button:not(.light):not(.courier-sos-button){background:#ff5a00!important;color:#fff!important}
 #courierOperations .courier-sos-button{background:#b42318!important;color:#fff!important}
 #courierOperations .task .actions button:disabled{filter:grayscale(.25);opacity:.58}
+
+/* Navigation and live-state clarity for the customer and courier apps. */
+.customer-content section[id],#courierOperations section[id]{scroll-margin-top:88px}
+.market-bottom-nav a[aria-current="page"]{outline:2px solid #ff5a0020;outline-offset:-2px}
+#courierMobileNav button[aria-current="page"]{background:#fff0e8!important;color:#c94300!important}
+#courierMobileNav button[data-primary="true"]{background:#ff5a00!important;color:#fff!important}
+#courierConnectionBanner{box-shadow:0 5px 18px rgba(49,49,49,.08);border:1px solid #ffd5c2}
+@media(max-width:760px){
+ .customer-content section[id],#courierOperations section[id]{scroll-margin-top:74px}
+ #courierConnectionBanner{margin:7px 0 10px!important}
+}
