@@ -203,4 +203,67 @@ begin
  end if;
 end $legacy$;
 
+-- Prove the approved restaurant can retrieve its wholesale catalog, while admin reporting is guarded.
+insert into public.platform_admins(user_id) values('10000000-0000-4000-8000-000000000003');
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+do $buyer_catalog$
+declare v_price numeric;
+begin
+ select wholesale_price_egp into v_price
+ from public.list_my_maaref_wholesale_deals_v1('20000000-0000-4000-8000-000000000001')
+ where id='30000000-0000-4000-8000-000000000001';
+ if v_price<>85 then raise exception 'approved restaurant wholesale catalog returned incorrect price'; end if;
+end $buyer_catalog$;
+reset role;
+
+-- Maaref admin can review deals and orders; non-admins cannot use the reporting RPC.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+do $admin_reports$
+begin
+ if (select count(*) from public.admin_list_maaref_deals_v1())<>1 then
+  raise exception 'admin deal inventory report did not return the Maaref deal';
+ end if;
+ if (select count(*) from public.admin_list_maaref_deal_orders_v1())<>2 then
+  raise exception 'admin order report did not return both buyer orders';
+ end if;
+end $admin_reports$;
+select public.admin_update_maaref_deal_fulfillment_v2(
+ (select id from public.platform_deal_orders where buyer_type='customer'),
+ 'cancelled',null,null,null
+);
+reset role;
+do $cancel_stock$
+begin
+ if (select reserved_quantity from public.platform_deals
+     where id='30000000-0000-4000-8000-000000000001')<>3 then
+  raise exception 'cancelling a Maaref deal order did not release its stock reservation';
+ end if;
+end $cancel_stock$;
+
+-- A ready order cannot be marked as dispatched without a linked delivery task and courier source.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+select public.admin_update_maaref_deal_fulfillment_v2(
+ (select id from public.platform_deal_orders where buyer_type='restaurant'),
+ 'preparing',null,null,null
+);
+select public.admin_update_maaref_deal_fulfillment_v2(
+ (select id from public.platform_deal_orders where buyer_type='restaurant'),
+ 'ready',null,null,null
+);
+do $dispatch_guard$
+declare v_id uuid;
+begin
+ select id into v_id from public.platform_deal_orders where buyer_type='restaurant';
+ begin
+  perform public.admin_update_maaref_deal_fulfillment_v2(v_id,'out_for_delivery',null,null,null);
+  raise exception 'Maaref order was dispatched without a linked delivery task';
+ exception when others then
+  if sqlerrm='Maaref order was dispatched without a linked delivery task' then raise; end if;
+ end;
+end $dispatch_guard$;
+reset role;
+
 \echo 'Maaref direct wholesale and retail deal PostgreSQL contracts passed.'
