@@ -266,3 +266,10 @@ assert.match(restaurant, /id="platformDeals"/, 'restaurant app must have a dedic
 assert.match(restaurant, /submit_platform_deal_participation/, 'restaurant participation must use the guarded RPC');
 assert.match(admin, /id="platformDealAdminForm"/, 'owner dashboard must create platform-owned deals');
 assert.match(admin, /duration_hours:Number\(fd.get\('duration_hours'\)\)/, 'owner deal creation must set a bounded duration');
+
+const platformDealsPostgresTest = readFileSync('supabase/tests/maaref-platform-deals-postgres.test.sql', 'utf8');
+assert.match(platformDealsPostgresTest, /deal expiry must be exactly 48 hours/, 'deal duration must be calculated by the database clock');
+assert.match(platformDealsPostgresTest, /two restaurants must be able to participate/, 'deal participation must support multiple restaurants');
+assert.match(platformDealsPostgresTest, /pending participation leaked to customer/, 'customers must not see unapproved restaurant participation');
+assert.match(platformDealsPostgresTest, /non-restaurant organization joined a meal deal/, 'only restaurants may participate');
+assert.match(workflow, /maaref-platform-deals-postgres\.test\.sql/, 'CI must run isolated platform deal PostgreSQL tests');
