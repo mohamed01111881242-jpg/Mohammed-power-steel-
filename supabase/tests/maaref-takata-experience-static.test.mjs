@@ -40,6 +40,8 @@ assert.doesNotMatch(customer, /maaref-temp-courier\.js/, 'temporary courier must
 
 assert.match(customer, /maaref-customer-scroll-navigation-v3/, 'customer navigation must follow the visible section');
 assert.match(customer, /IntersectionObserver/, 'customer scroll navigation must use visibility rather than hash-only state');
+assert.match(customer, /href&&href!=='#'\?document\.querySelector\(href\)/, 'hash-only navigation links must never be passed to querySelector');
+assert.match(customer, /target:section/, 'active customer navigation must compare against the resolved section');
 assert.match(customer, /customerMenuToggle.*setAttribute\('aria-expanded','false'\)/s, 'customer menu must close accessibly after navigation');
 assert.match(courier, /maaref-courier-live-navigation-v2/, 'courier navigation must follow the active work area');
 assert.match(courier, /courierConnectionBanner/, 'courier must clearly disclose offline and pending-sync state');
