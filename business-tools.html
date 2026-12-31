@@ -4,7 +4,21 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>إدارة المطعم وطلب المندوب | معارف</title>
 <style>
-:root{font-family:Tahoma,Arial,sans-serif;color:#252525;background:#f7f7f7}*{box-sizing:border-box}body{margin:0}.wrap{max-width:950px;margin:auto;padding:18px}.top,.card{background:#fff;border:1px solid #e1e9e4;border-radius:14px;padding:16px;margin:12px 0}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.muted{color:#68776e;font-size:14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px;margin:8px 0}.field input,.field select,.field textarea{font:inherit;border:1px solid #cfdcd4;border-radius:9px;padding:11px;width:100%;background:#fff}.btn{border:0;border-radius:9px;background:#ff5a00;color:white;padding:11px 15px;font:inherit;cursor:pointer}.btn.light{background:#e8f1eb;color:#145c45}.btn.danger{background:#fff0ed;color:#a32e20}.btn:disabled{opacity:.5}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.item{border:1px solid #e1e9e4;border-radius:10px;padding:12px;margin:8px 0}.hidden{display:none}.read-only .item .row{display:none}.notice{background:#fff8e8;padding:11px;border-radius:9px;margin:10px 0}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button.active{background:#145c45;color:#fff}@media(max-width:650px){.grid{grid-template-columns:1fr}.wrap{padding:10px}}
+:root{font-family:Tahoma,Arial,sans-serif;color:#252525;background:#f7f7f7}*{box-sizing:border-box}body{margin:0}.wrap{max-width:950px;margin:auto;padding:18px}.top,.card{background:#fff;border:1px solid #e7e7e7;border-radius:14px;padding:16px;margin:12px 0}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.muted{color:#707070;font-size:14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px;margin:8px 0}.field input,.field select,.field textarea{font:inherit;border:1px solid #d8d8d8;border-radius:9px;padding:11px;width:100%;background:#fff}.btn{border:0;border-radius:9px;background:#ff5a00;color:white;padding:11px 15px;font:inherit;cursor:pointer}.btn.light{background:#f0f0f0;color:#313131}.btn.danger{background:#fff0ed;color:#a32e20}.btn:disabled{opacity:.5}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.item{border:1px solid #e7e7e7;border-radius:10px;padding:12px;margin:8px 0}.hidden{display:none}.read-only .item .row{display:none}.notice{background:#fff8e8;padding:11px;border-radius:9px;margin:10px 0}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button.active{background:#313131;color:#fff}@media(max-width:650px){.grid{grid-template-columns:1fr}.wrap{padding:10px}}
+
+/* Maaref orange-charcoal finish */
+:root{color:#252525;background:#f7f7f7}
+.top,.card{border-color:#e7e7e7}
+.btn,.tabs button.active{background:#ff5a00;color:#fff}
+.btn.light{background:#f0f0f0;color:#313131;border-color:#e2e2e2}
+.btn.danger{background:#fff0ed;color:#a32e20}
+.field input:focus,.field select:focus,.field textarea:focus{outline:3px solid #ff5a0022;border-color:#ff5a00}
+#restaurantPanel,#restaurantMenuPanel{border-color:#e7e7e7;background:#fff;box-shadow:0 8px 24px #3131310a}
+#restaurantPanel h2,#restaurantMenuPanel h2{color:#c94300}
+#restaurantPanel .btn.light,#restaurantMenuPanel .btn.light{background:#fff0e8;color:#c94300;border:1px solid #ffd1b5}
+#restaurantPanel input:focus,#restaurantPanel select:focus,#restaurantPanel textarea:focus,#restaurantMenuPanel input:focus,#restaurantMenuPanel select:focus,#restaurantMenuPanel textarea:focus{outline:3px solid #ff5a0022;border-color:#ff5a00}
+#restaurantMenuPanel .item{border-color:#e7e7e7;background:#fff}
+#restaurantPanel .notice{border:1px solid #e7e7e7}
 </style>
 <style id="restaurant-management-brand">
 #restaurantPanel,#restaurantMenuPanel{border-color:#efd98d;background:linear-gradient(180deg,#fff9e7,#fff 48%);box-shadow:0 8px 24px rgba(133,86,0,.07)}
