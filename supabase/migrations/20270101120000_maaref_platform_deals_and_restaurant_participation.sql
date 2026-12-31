@@ -135,4 +135,11 @@ $$;
 revoke all on function public.submit_platform_deal_participation(uuid,uuid,numeric,text) from public, anon;
 grant execute on function public.submit_platform_deal_participation(uuid,uuid,numeric,text) to authenticated;
 
+create or replace function public.platform_deal_server_now()
+returns timestamptz
+language sql stable security invoker set search_path = ''
+as $ select now(); $;
+revoke all on function public.platform_deal_server_now() from public;
+grant execute on function public.platform_deal_server_now() to anon, authenticated;
+
 commit;
