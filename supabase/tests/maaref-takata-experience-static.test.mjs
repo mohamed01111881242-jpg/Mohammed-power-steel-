@@ -115,6 +115,7 @@ assert.match(foodOrderPostgresTest, /Quote approval retry duplicated courier dis
 assert.match(foodOrderPostgresTest, /Another customer approved a food delivery quote/, 'food-order integration must prove quote ownership isolation');
 assert.ok(foodOrderReadyDispatchMigration.indexOf('update_restaurant_order_stage_v2') >= 0 && foodOrderReadyDispatchMigration.indexOf('create_restaurant_food_order_delivery_request') > foodOrderReadyDispatchMigration.indexOf('update_restaurant_order_stage_v2'), 'ready transition and delivery creation must share one server transaction');
 assert.match(restaurant, /mark_restaurant_food_order_ready_and_prepare_delivery_v2/, 'restaurant ready action must create its delivery task through the atomic RPC');
+assert.doesNotMatch(restaurant, /data-send-courier|createRestaurantCourierTask|create_restaurant_food_order_delivery_request/, 'restaurant UI must not expose a second non-atomic post-ready delivery creation path');
 assert.match(foodOrderDeliveryQuoteMigration, /approve_restaurant_food_order_delivery_quote_v2/, 'customer quote approval must be enforced by a server RPC');
 assert.match(foodOrderDeliveryQuoteMigration, /approval_token=gen_random_uuid\(\)/, 'recalculated delivery quotes must rotate their approval token so stale customer screens cannot approve a new amount');
 assert.match(foodOrderDeliveryQuoteMigration, /quote no longer matches the current road route/i, 'approval must verify the quote against the latest persisted route snapshot');
