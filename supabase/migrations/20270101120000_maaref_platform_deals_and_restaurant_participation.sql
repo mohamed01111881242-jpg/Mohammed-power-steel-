@@ -144,7 +144,8 @@ begin
     select 1 from public.platform_deals d
     where d.id = p_deal_id and d.status = 'active'
       and d.starts_at <= now() and d.ends_at > now()
-  ) then raise exception 'This Maaref deal is not accepting partners'; end if;
+      and d.deal_type='meal_bundle'
+  ) then raise exception 'This Maaref meal deal is not accepting restaurant partners'; end if;
 
   insert into public.platform_deal_participations(
     deal_id, organization_id, proposed_execution_price_egp, note, status, reviewed_by, reviewed_at
@@ -296,7 +297,7 @@ begin
   where m.id=(v_item->>'menu_item_id')::uuid
     and m.organization_id=p_restaurant_organization_id
     and m.is_available=true
-    and jsonb_array_length(coalesce(m.price_options,'[]'::jsonb))=0
+    and case when jsonb_typeof(coalesce(m.price_options,'[]'::jsonb))='array' then jsonb_array_length(coalesce(m.price_options,'[]'::jsonb))=0 else false end
   for share;
   if v_menu_name is null then
    raise exception 'A deal component is not available in the selected restaurant menu';
