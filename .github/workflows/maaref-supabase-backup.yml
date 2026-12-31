@@ -117,7 +117,16 @@ jobs:
           expected="$(stat -c '%s' "$BACKUP_FILE")"
           actual="$(aws s3api head-object --bucket "$B2_BUCKET" --key "$key" --endpoint-url "$endpoint" --query ContentLength --output text)"
           test "$expected" = "$actual"
-          echo "Encrypted object size verified: $key"
+          # Read the uploaded bytes back and verify the remote checksum, not only ContentLength.
+          verify_dir="$RUNNER_TEMP/maaref-backup-verify"
+          mkdir -p "$verify_dir"
+          aws s3 cp "s3://$B2_BUCKET/$key" "$verify_dir/archive.gpg" --endpoint-url "$endpoint" --only-show-errors
+          aws s3 cp "s3://$B2_BUCKET/$key.sha256" "$verify_dir/archive.gpg.sha256" --endpoint-url "$endpoint" --only-show-errors
+          (cd "$verify_dir" && sha256sum -c archive.gpg.sha256)
+          # Confirm the encrypted archive is structurally decryptable with the configured passphrase.
+          printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --decrypt "$verify_dir/archive.gpg" > /dev/null
+          rm -rf "$verify_dir"
+          echo "Encrypted object size, remote SHA-256 and GPG integrity verified: $key"
       - name: Remove local sensitive exports
         if: always()
         run: rm -rf "$RUNNER_TEMP/maaref-backup" "$RUNNER_TEMP/maaref-backup.tar.gz" "$RUNNER_TEMP/maaref-backup.tar.gz.gpg" "$RUNNER_TEMP/maaref-backup.tar.gz.gpg.sha256"
