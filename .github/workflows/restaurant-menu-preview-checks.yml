@@ -6,7 +6,7 @@ on:
       - feature/maaref-restaurant-menu-preview-20261231
     paths:
       - "customer.html"
-      - "restaurant.html"
+      - "restaurant.html"\n      - "restaurant-checkout.html"\n      - "restaurant-checkout.html"
       - "supabase/tests/restaurant-menu-preview-static.test.mjs"
       - ".github/workflows/restaurant-menu-preview-checks.yml"
   pull_request:
