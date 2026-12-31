@@ -101,7 +101,7 @@ assert.match(restaurant, /MAAREF_PREVIEW_READ_ONLY/);
 assert.match(businessTools, /MAAREF_PREVIEW_READ_ONLY/);
 assert.match(businessTools, /نسخة معاينة للقراءة فقط/);
 
-// Customer experience must not expose assistant or temporary-courier booking.
+// Customer experience must not expose assistant or temporary-courier booking. Provider workspace keeps temporary courier tools restaurant-only and preview writes blocked.
 assert.doesNotMatch(customer, /maarefAiWidget|maarefAiHistory|platform-assistant|maaref-temp-courier\.js|#temp-bookings/);
 assert.match(restaurant, /window\.MAAREF_TEMP_DB=db/);
 assert.match(restaurant, /maaref-temp-courier\.js/);
