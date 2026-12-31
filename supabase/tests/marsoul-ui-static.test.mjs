@@ -109,4 +109,10 @@ assert.ok(admin.includes('marsoul_admin_list_event_log') && admin.includes('id="
 assert.ok(eventLogMigration.includes('private.is_platform_admin()') && eventLogMigration.includes('security definer') && eventLogMigration.includes('limit 250'), 'Marsoul event history must be bounded and restricted to platform administrators');
 assert.ok(eventLogMigration.includes('from public.marsoul_delivery_events') && eventLogMigration.includes('revoke all on function public.marsoul_admin_list_event_log() from public, anon'), 'Event history must read the existing server event stream and deny public execution');
 
+const adminAuditMigration = fs.readFileSync('supabase/migrations/20261231213000_marsoul_admin_mutation_audit.sql','utf8');
+assert.ok(admin.includes('marsoul_admin_list_audit_log') && admin.includes('before_state') && admin.includes('after_state'), 'Marsoul timeline must merge administrative before/after audit records with delivery events');
+assert.ok(adminAuditMigration.includes('create table public.marsoul_admin_audit_log') && adminAuditMigration.includes('after update of approval_status') && adminAuditMigration.includes('after update of review_status') && adminAuditMigration.includes('after update of status'), 'Courier approvals, document reviews and payout transitions must be captured by database triggers');
+assert.ok(adminAuditMigration.includes('private.is_platform_admin()') && adminAuditMigration.includes('revoke all on public.marsoul_admin_audit_log from public,anon,authenticated'), 'Administrative audit records must remain inaccessible except through the admin-gated RPC');
+assert.ok(!adminAuditMigration.includes('destination_reference') && !adminAuditMigration.includes('storage_path'), 'Audit metadata must not copy payout destination references or private document storage paths');
+
 console.log('Marsoul UI static contract passed.');
