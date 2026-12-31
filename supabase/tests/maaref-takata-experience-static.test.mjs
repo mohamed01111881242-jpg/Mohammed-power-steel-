@@ -108,7 +108,7 @@ assert.match(foodOrderPostgresTest, /Restaurant rejection did not restore stock/
 assert.match(foodOrderPostgresTest, /Cross-customer cancellation unexpectedly succeeded/, 'food-order integration must prove customer ownership isolation');
 assert.match(foodOrderPostgresTest, /RLS exposed another customer address/, 'address-book integration must prove row-level ownership isolation');
 assert.match(foodOrderPostgresTest, /Restaurant ready transition failed/, 'food-order integration must cover restaurant preparation and ready transitions');
-assert.match(experienceWorkflow, /maaref-food-order-postgres\.test\.sql/, 'CI must apply the full food-order migration to a disposable PostgreSQL fixture');
+assert.match(workflow, /maaref-food-order-postgres\.test\.sql/, 'CI must apply the full food-order migration to a disposable PostgreSQL fixture');
 
 assert.ok(foodOrderMigration.includes("or coalesce(v_item->>'menu_item_id', '') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'"), 'atomic order RPC must validate a complete UUID before casting the menu item id');
 assert.ok(foodOrderMigration.includes("or coalesce(v_item->>'quantity', '') !~ '^(?:[1-9]|[1-4][0-9]|50)$'"), 'atomic order RPC must reject invalid quantities before casting');
