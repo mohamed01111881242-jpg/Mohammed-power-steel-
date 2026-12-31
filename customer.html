@@ -1912,7 +1912,7 @@ document.addEventListener('click',function(event){
 <script>
 // Keep customer areas as tidy nested pages: one main section open at a time.
 document.querySelectorAll('.customer-fold').forEach(fold=>fold.addEventListener('toggle',()=>{if(!fold.open)return;document.querySelectorAll('.customer-fold[open]').forEach(other=>{if(other!==fold&&!other.contains(fold))other.open=false;});}));
-document.querySelectorAll('.customer-sidebar a[href^="#"]').forEach(link=>link.addEventListener('click',()=>{const target=document.querySelector(link.getAttribute('href'));const fold=target?.closest('.customer-fold');if(fold)fold.open=true;if(window.matchMedia('(max-width:760px)').matches){document.getElementById('customerSidebar')?.classList.remove('open');document.getElementById('customerMenuToggle')?.setAttribute('aria-expanded','false');}}));
+document.querySelectorAll('.customer-sidebar a[href^="#"]').forEach(link=>link.addEventListener('click',()=>{const href=link.getAttribute('href');if(!href||href==='#')return;const target=document.querySelector(href);const fold=target?.closest('.customer-fold');if(fold)fold.open=true;if(window.matchMedia('(max-width:760px)').matches){document.getElementById('customerSidebar')?.classList.remove('open');document.getElementById('customerMenuToggle')?.setAttribute('aria-expanded','false');}}));
 </script>
 
 <script>
@@ -2173,9 +2173,9 @@ a{accent-color:#ff5a00}
 (()=>{'use strict';
 const nav=document.querySelector('.market-bottom-nav');if(!nav||nav.dataset.scrollV3)return;nav.dataset.scrollV3='1';
 const links=[...nav.querySelectorAll('a[href^="#"]')];
-const pairs=links.map(a=>({a,target:document.querySelector(a.getAttribute('href'))})).filter(x=>x.target);
+const pairs=links.map(a=>{const href=a.getAttribute('href');return {a,target:href&&href!=='#'?document.querySelector(href):null};}).filter(x=>x.target);
 if(!pairs.length)return;
-const mark=target=>{for(const {a,t} of pairs){const active=t===target;if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}};
+const mark=target=>{for(const {a,target:section} of pairs){const active=section===target;if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}};
 const observer=new IntersectionObserver(entries=>{
  const visible=entries.filter(e=>e.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio);
  if(visible[0])mark(visible[0].target);
