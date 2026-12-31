@@ -97,7 +97,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const { data: route, error: routeError } = await admin.from("delivery_route_details")
-    .select("trip_type,pickup_address,pickup_latitude,pickup_longitude,dropoff_address,dropoff_latitude,dropoff_longitude")
+    .select("trip_type,pickup_address,pickup_latitude,pickup_longitude,dropoff_address,dropoff_latitude,dropoff_longitude,updated_at")
     .eq("delivery_request_id", requestId).maybeSingle();
   if (routeError || !route) return json({ error: "بيانات الاستلام والتسليم غير مكتملة." }, 409);
 
@@ -115,60 +115,31 @@ Deno.serve(async (req: Request) => {
     }
 
     const distanceKm = Math.round((road.distance / 1000) * 100) / 100;
-    const { data: priceRows, error: priceError } = await admin.rpc("calculate_delivery_price", {
-      p_organization_id: companyId,
-      p_trip_type: route.trip_type,
-      p_road_distance_km: distanceKm,
-    });
-    if (priceError || !priceRows?.length) {
-      return json({ error: "لا توجد تعريفة نشطة لهذه الشركة ونوع الرحلة. اطلب من الشركة أو إدارة معارف ضبط سعر الكيلومتر." }, 409);
-    }
-    const price = priceRows[0];
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-    // Persist the trusted OSRM route snapshot before inserting its quote.
-    // The route-change trigger invalidates previous quotes on this update.
-    const routeSnapshot = {
-      road_distance_meters: Math.round(road.distance),
-      road_duration_seconds: Math.ceil(road.duration),
-      route_geometry: road.geometry,
-      route_provider: "osrm",
-    };
-    const { error: routeSnapshotError } = await admin.from("delivery_route_details")
-      .update(routeSnapshot).eq("delivery_request_id", requestId);
-    if (routeSnapshotError) return json({ error: "تم حساب الطريق لكن تعذر حفظ تفاصيله بأمان." }, 500);
 
-    // Route-change trigger intentionally clears all previous quote metadata. Save the
-    // new quote snapshot in a separate update after that invalidation has completed.
-    const quoteSnapshot = {
-      quoted_delivery_fee_egp: price.delivery_fee_egp,
-      pricing_rule_id: price.pricing_rule_id,
-      quote_created_at: new Date().toISOString(),
-      quote_expires_at: expiresAt,
-    };
-    const { error: quoteSnapshotError } = await admin.from("delivery_route_details")
-      .update(quoteSnapshot).eq("delivery_request_id", requestId);
-    if (quoteSnapshotError) return json({ error: "تم حفظ الطريق لكن تعذر تثبيت عرض السعر الحالي." }, 500);
-
-    const saveQuoteRpc = isFoodOrderCustomer
-      ? "save_customer_food_delivery_route_quote"
-      : "save_delivery_route_quote";
-    const { data: quoteId, error: quoteSaveError } = await admin.rpc(saveQuoteRpc, {
+    // Persist the route snapshot, active tariff result and quote row in one database transaction.
+    // The RPC locks the request and route row, checks the route version, and rolls back all writes on failure.
+    const { data: savedQuote, error: quoteSaveError } = await admin.rpc("save_delivery_route_quote_atomic", {
       p_delivery_request_id: requestId,
       p_organization_id: companyId,
-      p_pricing_rule_id: price.pricing_rule_id,
-      p_road_distance_km: distanceKm,
-      p_delivery_fee_egp: price.delivery_fee_egp,
+      p_expected_route_updated_at: route.updated_at,
+      p_road_distance_meters: Math.round(road.distance),
+      p_road_duration_seconds: Math.ceil(road.duration),
+      p_route_geometry: road.geometry,
       p_quote_expires_at: expiresAt,
     });
-    if (quoteSaveError) return json({ error: "تم حساب السعر لكن تعذر حفظ عرض أجرة التوصيل بشكل آمن." }, 500);
-
+    if (quoteSaveError || !savedQuote?.success) {
+      console.error("Atomic delivery quote persistence failed", quoteSaveError);
+      return json({ error: "تغير مسار الطلب أو تعذر تثبيت عرض السعر بالكامل. أعد حساب الطريق." }, 409);
+    }
+    const price = savedQuote.pricing;
     // The exact route geometry is returned only to the customer who created the request.
     // A company receives distance and price only while a public request is open or it is an active partner recipient.
 
     return json({
       success: true,
-      quote_id: isFoodOrderCustomer ? null : quoteId,
-      quote_token: isFoodOrderCustomer ? quoteId : null,
+      quote_id: isFoodOrderCustomer ? null : savedQuote.quote_id,
+      quote_token: isFoodOrderCustomer ? savedQuote.quote_token : null,
       company_organization_id: companyId,
       trip_type: route.trip_type,
       road_distance_km: distanceKm,
@@ -177,7 +148,7 @@ Deno.serve(async (req: Request) => {
       price_per_km_egp: price.price_per_km_egp,
       minimum_fee_egp: price.minimum_fee_egp,
       delivery_fee_egp: price.delivery_fee_egp,
-      quote_expires_at: expiresAt,
+      quote_expires_at: savedQuote.quote_expires_at,
       route_geometry: isRequester ? road.geometry : null,
       route_provider: isRequester ? "osrm" : null,
       note: "المسافة محسوبة على الطريق. السعر صالح لمدة 15 دقيقة، ويعاد حسابه عند تغيير المسار أو التعريفة.",
