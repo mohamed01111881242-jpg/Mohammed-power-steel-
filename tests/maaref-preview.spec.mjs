@@ -26,23 +26,23 @@ async function openReadOnly(page, path) {
   return writes;
 }
 
-test('customer storefront loads in Arabic with the legacy green palette', async ({ page }) => {
+test('customer storefront loads in Arabic with the modern charcoal and orange brand', async ({ page }) => {
   const writes = await openReadOnly(page, '/customer.html');
   await expect(page).toHaveTitle(/معارف/);
   await expect(page.locator('.hero')).toBeVisible();
   const hero = await page.locator('.hero').evaluate(el => getComputedStyle(el).backgroundImage);
-  expect(hero).toContain('rgb(18, 59, 44)');
+  expect(hero).toContain('rgb(32, 33, 36)');
   expect(writes).toEqual([]);
 });
 
-test('restaurant workspace opens safely at its login gate with legacy red palette', async ({ page }) => {
+test('restaurant workspace opens safely at its login gate with the modern orange brand', async ({ page }) => {
   const writes = await openReadOnly(page, '/restaurant.html');
   await expect(page).toHaveTitle(/المطعم/);
   await expect(page.locator('#authView')).toBeVisible();
   await expect(page.locator('#email')).toBeVisible();
   await expect(page.locator('#password')).toBeVisible();
   const button = await page.locator('#signIn').evaluate(el => getComputedStyle(el).backgroundColor);
-  expect(button).toBe('rgb(180, 35, 42)');
+  expect(button).toBe('rgb(255, 90, 31)');
   await expect(page.locator('#app')).toBeHidden();
   expect(writes).toEqual([]);
 });
@@ -51,8 +51,8 @@ test('checkout page renders but remains fail-closed without submitting an order'
   const writes = await openReadOnly(page, '/restaurant-checkout.html');
   await expect(page.locator('h1')).toContainText('إتمام طلب الوجبة');
   await expect(page.locator('#confirmOrder')).toBeHidden();
-  const rootBackground = await page.locator('html').evaluate(el => getComputedStyle(el).backgroundColor);
-  expect(rootBackground).toBe('rgb(255, 250, 240)');
+  const pageBackground = await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor);
+  expect(pageBackground).toBe('rgb(246, 246, 246)');
   expect(writes).toEqual([]);
 });
 
@@ -62,6 +62,29 @@ test('unified app shell loads the customer iframe', async ({ page }) => {
   await expect(page.locator('#serviceFrame')).toHaveAttribute('src', './customer.html');
   await expect(page.frameLocator('#serviceFrame').locator('.hero')).toBeVisible();
   expect(writes).toEqual([]);
+});
+
+
+test('modern charcoal and orange brand is consistent across all main workspaces', async ({ page }) => {
+  const checks = [
+    ['/customer.html', '--green'],
+    ['/restaurant.html', '--restaurant-brand'],
+    ['/restaurant-checkout.html', '--checkout-brand'],
+    ['/app.html', '--green'],
+    ['/courier.html', '--brand'],
+    ['/provider.html', '--green'],
+    ['/admin.html', '--brand']
+  ];
+  for (const [path, variable] of checks) {
+    const writes = await openReadOnly(page, path);
+    const colors = await page.evaluate(name => ({
+      accent: getComputedStyle(document.documentElement).getPropertyValue(name).trim(),
+      background: getComputedStyle(document.body).backgroundColor
+    }), variable);
+    expect(colors.accent, path + ' should use the modern orange accent').toBe('#ff5a1f');
+    expect(colors.background, path + ' should use the modern neutral background').toBe('rgb(246, 246, 246)');
+    expect(writes).toEqual([]);
+  }
 });
 
 test('customer and restaurant layouts fit a mobile viewport', async ({ browser }) => {
