@@ -140,6 +140,8 @@ assert.match(customer, /courier_location_updated_at/, 'customer must display the
 assert.match(customer, /عرض موقع المندوب على الخريطة/, 'customer must have a real map link when a fresh courier position exists');
 assert.match(customer, /يتجدد تلقائيًا أثناء فتح الصفحة/, 'customer must disclose automatic refresh of courier position');
 assert.match(liveTrackingMigration, /r\.created_by = \(select auth\.uid\(\)\)/, 'live courier location must be restricted to the food-order owner');
+assert.match(liveTrackingMigration, /op\.updated_at/, 'tracking kitchen timestamp must use the verified restaurant operations update column');
+assert.doesNotMatch(liveTrackingMigration, /stage_started_at/, 'tracking migration must not reference a column absent from restaurant_order_operations');
 assert.match(liveTrackingMigration, /interval '2 minutes'/, 'live courier location must expire when stale');
 assert.match(liveTrackingMigration, /d\.status not in \('completed','cancelled'\)/, 'live courier location must stop after terminal delivery states');
 assert.match(liveTrackingMigration, /a\.assignment_status in \('accepted','heading_to_pickup','picked_up','heading_to_customer'\)/, 'courier location must not be exposed before the courier accepts the assignment');
