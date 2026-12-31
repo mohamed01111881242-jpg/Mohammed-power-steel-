@@ -1702,15 +1702,32 @@ $('#requestForm').addEventListener('submit',handleCustomerRequestSubmit);
 let restaurantMenuCache=[];
 let restaurantCart=[];
 let restaurantCartRestaurantId='';
-try{const savedRestaurantCart=JSON.parse(sessionStorage.getItem('maaref_restaurant_checkout_cart')||'null');if(savedRestaurantCart&&Array.isArray(savedRestaurantCart.items)){restaurantCart=savedRestaurantCart.items;restaurantCartRestaurantId=String(savedRestaurantCart.restaurantId||'');}}catch(_){}
+function normalizeRestaurantCartItem(raw){
+ if(!raw||typeof raw!=='object'||!String(raw.itemId||'').trim()||!String(raw.name||'').trim())return null;
+ const price=Number(raw.price),extras=Array.isArray(raw.addons)?raw.addons.map(a=>({name:String(a?.name||'').slice(0,100),price:Number(a?.price)})):[],quantity=Math.max(1,Math.min(50,Math.floor(Number(raw.quantity)||1)));
+ if(!Number.isFinite(price)||price<0||extras.some(a=>!a.name||!Number.isFinite(a.price)||a.price<0))return null;
+ const extrasTotal=extras.reduce((n,a)=>n+a.price,0);
+ return {...raw,name:String(raw.name).slice(0,140),quantity,price,addons:extras,extrasTotal,lineTotal:(price+extrasTotal)*quantity};
+}
+try{
+ const savedRestaurantCart=JSON.parse(sessionStorage.getItem('maaref_restaurant_checkout_cart')||'null');
+ if(savedRestaurantCart&&Array.isArray(savedRestaurantCart.items)){
+  restaurantCart=savedRestaurantCart.items.map(normalizeRestaurantCartItem).filter(Boolean);
+  restaurantCartRestaurantId=restaurantCart.length?String(savedRestaurantCart.restaurantId||''):'';
+  if(!restaurantCartRestaurantId)restaurantCart=[];
+ }
+}catch(_){restaurantCart=[];restaurantCartRestaurantId='';}
 loadProviders();
 function persistRestaurantCart(){try{if(restaurantCart.length){const r=providers.find(x=>x.id===restaurantCartRestaurantId);let prior={};try{prior=JSON.parse(sessionStorage.getItem('maaref_restaurant_checkout_cart')||'{}')||{};}catch(_){}sessionStorage.setItem('maaref_restaurant_checkout_cart',JSON.stringify({restaurantId:restaurantCartRestaurantId,restaurantName:r?.name||prior.restaurantName||'',restaurantCity:r?.city||prior.restaurantCity||'',items:restaurantCart}));}else sessionStorage.removeItem('maaref_restaurant_checkout_cart');}catch(_){}}
 function refreshRestaurantCart(){
  persistRestaurantCart();
  const count=restaurantCart.reduce((n,x)=>n+x.quantity,0),total=restaurantCart.reduce((n,x)=>n+x.lineTotal,0);
  $('#restaurantCartStatus').textContent=restaurantCart.length?'🛒 '+count+' قطعة · '+total.toFixed(2)+' جنيه':'سلة الطعام فارغة.';
- $('#restaurantCartHint').textContent=restaurantCart.length?'الأسعار تشمل الأصناف والإضافات فقط؛ التوصيل يُحدد منفصلًا.':'اختار أصنافك من المطعم ثم راجع السلة هنا.';
- $('#restaurantCheckoutButton').disabled=!restaurantCart.length;
+ $('#restaurantCartHint').textContent=restaurantCart.length?'قيمة الأصناف والإضافات: '+total.toFixed(2)+' جنيه. رسوم التوصيل وأي رسوم أخرى تظهر منفصلة قبل التأكيد.':'اختار أصنافك من المطعم ثم راجع السلة هنا.';
+ $('#restaurantCheckoutButton').disabled=!restaurantCart.length||!restaurantCartRestaurantId;
+ $('#restaurantCartBar').setAttribute('aria-live','polite');
+ $('#restaurantCartBar').setAttribute('aria-label','ملخص سلة الطعام');
+
  let lines=document.getElementById('restaurantCartLines');
  if(!lines){lines=document.createElement('div');lines.id='restaurantCartLines';lines.className='restaurant-cart-lines';document.getElementById('restaurantCartBar').appendChild(lines);}
  lines.innerHTML=restaurantCart.map((x,i)=>'<div class="restaurant-cart-line"><span>'+esc(x.name)+' <small>× '+x.quantity+' · '+(Number(x.lineTotal)||0).toFixed(2)+' ج</small></span><span class="restaurant-cart-controls"><button type="button" data-cart-minus="'+i+'" aria-label="تقليل كمية '+esc(x.name)+'">−</button><b>'+x.quantity+'</b><button type="button" data-cart-plus="'+i+'" aria-label="زيادة كمية '+esc(x.name)+'">+</button><button type="button" class="restaurant-cart-remove" data-cart-remove="'+i+'" aria-label="حذف '+esc(x.name)+' من السلة">حذف</button></span></div>').join('');
@@ -1826,7 +1843,8 @@ $('#restaurantMenuList').addEventListener('click',async e=>{
   restaurantCart=[];
  }
  restaurantCartRestaurantId=restaurant.id;
- const card=b.closest('.item'),chosen=[...card.querySelectorAll('input[data-addon]:checked')].map(el=>({name:el.value,price:Number(el.dataset.addonPrice||0)})),quantity=Math.max(1,Math.min(50,Number(card.querySelector('[data-item-quantity]')?.value)||1)),variantIndex=Number(card.querySelector('[data-item-variant]')?.value||0),variants=Array.isArray(item.price_options)?item.price_options:[],variant=variants[variantIndex],unitPrice=Number(variant?variant.price:item.price_egp||0),extrasTotal=chosen.reduce((n,a)=>n+a.price,0),lineTotal=(unitPrice+extrasTotal)*quantity;
+ const card=b.closest('.item'),chosen=[...card.querySelectorAll('input[data-addon]:checked')].map(el=>({name:String(el.value||'').trim(),price:Number(el.dataset.addonPrice||0)})),rawQuantity=Number(card.querySelector('[data-item-quantity]')?.value),quantity=Math.max(1,Math.min(50,Math.floor(Number.isFinite(rawQuantity)?rawQuantity:1))),variantIndex=Number(card.querySelector('[data-item-variant]')?.value||0),variants=Array.isArray(item.price_options)?item.price_options:[],variant=variants[variantIndex],unitPrice=Number(variant?variant.price:item.price_egp||0),extrasTotal=chosen.reduce((n,a)=>n+a.price,0),lineTotal=(unitPrice+extrasTotal)*quantity;
+ if(!Number.isFinite(unitPrice)||unitPrice<0||!Number.isFinite(extrasTotal)||chosen.some(a=>!a.name||!Number.isFinite(a.price)||a.price<0)||!Number.isFinite(lineTotal)){alert('تعذر إضافة الصنف لأن السعر أو إحدى الإضافات غير صحيحة. راجع قائمة المطعم.');return;}
  const cartKey=item.id+'|'+(variant?.name||'السعر الأساسي')+'|'+chosen.map(a=>a.name).sort().join(',');
  const existing=restaurantCart.find(x=>x.cartKey===cartKey);
  if(existing){existing.quantity=Math.min(50,existing.quantity+quantity);existing.lineTotal=(existing.price+existing.extrasTotal)*existing.quantity;}
