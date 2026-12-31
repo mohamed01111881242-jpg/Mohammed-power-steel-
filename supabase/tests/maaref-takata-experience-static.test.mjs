@@ -28,4 +28,11 @@ for (const id of ['courierMapPanel', 'courier-tasks', 'courier-wallet', 'courier
   assert.match(courier, new RegExp('id=["\\\\"]' + id + '["\\\\"]'), 'courier navigation target must exist: ' + id);
 }
 
+
+assert.match(customer, /maaref-customer-smart-search-v1/, 'customer app must include smart search suggestions');
+assert.match(customer, /maarefSearchSuggestions/, 'customer smart search must render an accessible suggestions list');
+assert.match(customer, /aria-controls/, 'customer smart search must connect the input to its suggestions list');
+assert.match(customer, /ArrowDown/, 'customer smart search must support keyboard navigation');
+assert.match(theme, /\.maaref-search-suggestions/, 'smart search suggestions must have responsive styling');
+
 console.log('Maaref customer/courier experience checks passed.');
