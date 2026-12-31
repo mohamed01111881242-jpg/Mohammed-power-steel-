@@ -70,3 +70,19 @@ input:focus,select:focus,textarea:focus{outline-color:var(--maaref-orange);borde
 .badge-deal,.deal-badge,.offer-badge{background:var(--maaref-deal);color:var(--maaref-charcoal)}
 :focus-visible{outline:2px solid var(--maaref-orange);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* Recolor fixed legacy surfaces without changing operational status meanings. */
+.hero{background:linear-gradient(115deg,#313131 0%,#FF5A00 100%)!important;color:#fff!important}
+body:has(.wrap>.brand) .brand{background:linear-gradient(120deg,#313131,#FF5A00)!important;color:#fff!important}
+.btn.primary,.hero-actions button{background:#FF5A00!important;color:#313131!important;border-color:#FF5A00!important}
+body:has(.toprow) .top{background:linear-gradient(110deg,#313131,#FF5A00)!important;color:#fff!important}
+.nav button{background:#313131!important;color:#fff!important;border-color:#4A4A4A!important}
+.nav button.active{background:#FF5A00!important;color:#313131!important;border-color:#FF5A00!important}
+.tabs button{background:#EEEEEE!important;color:#313131!important;border-color:#E2E2E2!important}
+.tabs button.active{background:#FF5A00!important;color:#313131!important;border-color:#FF5A00!important}
+.role-icon,.step i{background:#FFF0E8!important;color:#FF5A00!important}
+.role-main{background:linear-gradient(135deg,#fff,#FFF4EC)!important;border-color:#FFB38A!important}
+.role-card:hover,.service-card:hover{border-color:#FF9A66!important}
+.text-link,.role-arrow{color:#E64F00!important}
+.eyebrow,.hero .eyebrow{color:#CAFF00!important}
+.metric-fill{background:linear-gradient(90deg,#CAFF00,#FF5A00)!important}

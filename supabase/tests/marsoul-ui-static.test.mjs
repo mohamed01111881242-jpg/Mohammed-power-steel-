@@ -58,6 +58,7 @@ assert.ok(admin.includes('الأرقام المعروضة قديمة؛ لا تع
 
 assert.ok(maarefTheme.includes('--maaref-orange:#FF5A00') && maarefTheme.includes('--maaref-charcoal:#313131'), 'Maaref theme must use the approved orange and charcoal brand palette');
 assert.ok(maarefTheme.includes('button.success') && maarefTheme.includes('button.danger'), 'Brand color overrides must preserve semantic success and danger states');
+assert.ok(maarefTheme.includes('.hero{background:linear-gradient') && maarefTheme.includes('.nav button.active'), 'Legacy hero and navigation surfaces must use the new orange/charcoal palette');
 for (const page of themePages) assert.ok(fs.readFileSync(page,'utf8').includes('href="./maaref-theme.css"'), 'Maaref theme stylesheet missing from '+page);
 
 assert.ok(admin.includes("signInWithPassword"), 'Admin login must use email/password');
