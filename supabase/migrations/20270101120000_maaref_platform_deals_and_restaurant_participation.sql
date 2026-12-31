@@ -9,7 +9,7 @@ create table if not exists public.platform_deals (
   deal_type text not null default 'meal_bundle'
     check (deal_type in ('meal_bundle','bulk_goods','service_bundle')),
   components jsonb not null default '[]'::jsonb
-    check (jsonb_typeof(components) = 'array' and jsonb_array_length(components) between 1 and 30),
+    check (case when jsonb_typeof(components) = 'array' then jsonb_array_length(components) between 1 and 30 else false end),
   original_price_egp numeric(12,2) check (original_price_egp is null or original_price_egp >= 0),
   customer_price_egp numeric(12,2) not null check (customer_price_egp > 0),
   restaurant_target_price_egp numeric(12,2) check (restaurant_target_price_egp is null or restaurant_target_price_egp > 0),
