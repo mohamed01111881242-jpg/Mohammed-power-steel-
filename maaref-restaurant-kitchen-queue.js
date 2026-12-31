@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const rootId = 'maarefKitchenQueue';
-  const activeStates = new Set(['confirmed', 'preparing']);
+  const activeStates = new Set(['pending', 'confirmed', 'preparing']);
   const minute = 60 * 1000;
   function getRoot() {
     const list = document.getElementById('ordersList');
@@ -44,6 +44,7 @@
           : Number.isFinite(expected) && expected > 0 && age >= expected);
         return { order, age, late };
       }).sort((a, b) => (b.age ?? -1) - (a.age ?? -1));
+    const pending = queue.filter(x => x.order.order_status === 'pending').length;
     const confirmed = queue.filter(x => x.order.order_status === 'confirmed').length;
     const preparing = queue.filter(x => x.order.order_status === 'preparing').length;
     const late = queue.filter(x => x.late).length;
@@ -54,7 +55,7 @@
     title.textContent = 'طابور تجهيز المطبخ';
     const totals = document.createElement('span');
     totals.className = 'pill';
-    totals.textContent = 'بانتظار البدء: ' + confirmed + ' · قيد التحضير: ' + preparing + ' · متأخر: ' + late;
+    totals.textContent = 'طلبات جديدة: ' + pending + ' · بانتظار البدء: ' + confirmed + ' · قيد التحضير: ' + preparing + ' · متأخر: ' + late;
     heading.append(title, totals);
     root.append(heading);
     if (!queue.length) {
@@ -74,8 +75,8 @@
       name.textContent = String(order.request_title || 'طلب مطعم');
       const meta = document.createElement('div');
       meta.className = 'muted';
-      meta.textContent = (order.order_status === 'confirmed' ? 'بانتظار بدء التجهيز' : 'قيد التحضير') +
-        ' · ' + (age === null ? (order.order_status === 'preparing' ? 'وقت بدء التحضير غير متاح' : 'وقت الطلب غير متاح') : (order.order_status === 'preparing' ? 'مدة التحضير ' : 'بانتظار البدء ') + age + ' دقيقة');
+      meta.textContent = (order.order_status === 'pending' ? 'بانتظار قرار المطعم' : order.order_status === 'confirmed' ? 'بانتظار بدء التجهيز' : 'قيد التحضير') +
+        ' · ' + (age === null ? (order.order_status === 'preparing' ? 'وقت بدء التحضير غير متاح' : 'وقت الطلب غير متاح') : (order.order_status === 'preparing' ? 'مدة التحضير ' : order.order_status === 'pending' ? 'منذ وصول الطلب ' : 'بانتظار البدء ') + age + ' دقيقة');
       details.append(name, meta);
       const status = document.createElement('span');
       status.className = 'pill' + (isLate ? ' red' : order.order_status === 'preparing' ? ' green' : '');
