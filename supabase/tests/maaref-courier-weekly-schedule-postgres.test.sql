@@ -64,6 +64,26 @@ begin
   if v_result->>'status'<>'submitted' then raise exception 'schedule was not submitted'; end if;
   begin
     perform public.submit_my_platform_courier_weekly_schedule(
+      (now() at time zone 'Africa/Cairo')::date - extract(dow from now() at time zone 'Africa/Cairo')::integer + 1,
+      (now() at time zone 'Africa/Cairo')::date - extract(dow from now() at time zone 'Africa/Cairo')::integer + 7,
+      'Africa/Cairo',
+      jsonb_build_array(jsonb_build_object('weekday',1,'start','09:00','end','17:00'))
+    );
+    raise exception 'non-Sunday weekly schedule was unexpectedly accepted';
+  exception when sqlstate '22023' then null;
+  end;
+  begin
+    perform public.submit_my_platform_courier_weekly_schedule(
+      (now() at time zone 'Africa/Cairo')::date - extract(dow from now() at time zone 'Africa/Cairo')::integer - 7,
+      (now() at time zone 'Africa/Cairo')::date - extract(dow from now() at time zone 'Africa/Cairo')::integer - 1,
+      'Africa/Cairo',
+      jsonb_build_array(jsonb_build_object('weekday',1,'start','09:00','end','17:00'))
+    );
+    raise exception 'past weekly schedule was unexpectedly accepted';
+  exception when sqlstate '22023' then null;
+  end;
+  begin
+    perform public.submit_my_platform_courier_weekly_schedule(
       (now() at time zone 'Africa/Cairo')::date - extract(dow from now() at time zone 'Africa/Cairo')::integer,
       (now() at time zone 'Africa/Cairo')::date - extract(dow from now() at time zone 'Africa/Cairo')::integer + 6,
       'Africa/Cairo',
