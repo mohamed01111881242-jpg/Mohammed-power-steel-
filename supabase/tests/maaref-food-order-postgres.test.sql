@@ -131,6 +131,28 @@ create table public.delivery_courier_profiles (
 
 \i supabase/migrations/20261231180000_maaref_food_order_domain_foundation.sql
 
+-- Test-only SECURITY DEFINER inspectors keep assertions privileged without granting
+-- customers broad SELECT access to restaurant items or private reservation ledgers.
+create or replace function public.test_food_order_request_id(p_key uuid)
+returns uuid language sql stable security definer set search_path=''
+as $inspect$
+ select request_id from private.food_order_idempotency
+ where idempotency_key=p_key order by created_at desc limit 1
+$inspect$;
+create or replace function public.test_food_order_metrics(
+ p_request_id uuid,p_menu_item_id uuid,p_variant_name text
+)
+returns table(order_count bigint,food_total numeric,stock integer,reservation_count bigint)
+language sql stable security definer set search_path=''
+as $inspect$
+ select
+  (select count(*) from public.service_requests where request_type='food_order'),
+  (select coalesce(sum(i.line_total_egp),0)::numeric from public.restaurant_order_items i where i.request_id=p_request_id),
+  (select i.quantity_on_hand from public.restaurant_menu_item_inventory i where i.menu_item_id=p_menu_item_id and i.variant_name=p_variant_name),
+  (select count(*) from private.restaurant_order_inventory_reservations r where r.request_id=p_request_id)
+$inspect$;
+
+
 insert into auth.users(id) values
  ('00000000-0000-4000-8000-000000000001'),
  ('00000000-0000-4000-8000-000000000002'),
@@ -167,8 +189,7 @@ do $block$
 declare
  v_order uuid;
  v_repeat uuid;
- v_total numeric;
- v_stock integer;
+ v_metrics record;
 begin
  v_order:=public.create_food_order_atomic_v2(
   '10000000-0000-4000-8000-000000000001',
@@ -187,17 +208,11 @@ begin
   'بدون بصل'
  );
  if v_order<>v_repeat then raise exception 'Idempotent retry returned a different request'; end if;
- select sum(line_total_egp) into v_total from public.restaurant_order_items where request_id=v_order;
- if v_total<>220 then raise exception 'Server price calculation mismatch: %',v_total; end if;
- select quantity_on_hand into v_stock from public.restaurant_menu_item_inventory
- where menu_item_id='00000000-0000-4000-8000-000000000301' and variant_name='كبير';
- if v_stock<>8 then raise exception 'Inventory was not reserved exactly once: %',v_stock; end if;
- if (select count(*) from public.service_requests where request_type='food_order')<>1 then
-  raise exception 'Idempotent retry created a duplicate food order';
- end if;
- if (select count(*) from private.restaurant_order_inventory_reservations where request_id=v_order)<>1 then
-  raise exception 'Inventory reservation was not recorded exactly once';
- end if;
+ select * into v_metrics from public.test_food_order_metrics(v_order,'00000000-0000-4000-8000-000000000301','كبير');
+ if v_metrics.food_total<>220 then raise exception 'Server price calculation mismatch: %',v_metrics.food_total; end if;
+ if v_metrics.stock<>8 then raise exception 'Inventory was not reserved exactly once: %',v_metrics.stock; end if;
+ if v_metrics.order_count<>1 then raise exception 'Idempotent retry created a duplicate food order'; end if;
+ if v_metrics.reservation_count<>1 then raise exception 'Inventory reservation was not recorded exactly once'; end if;
 end $block$;
 
 -- A reused idempotency key with a different payload must fail closed.
@@ -221,9 +236,9 @@ end $block$;
 
 -- Malformed UUID, invalid quantity, invalid add-on and insufficient stock roll back every write.
 do $block$
-declare v_before integer; v_stock integer;
+declare v_before record; v_after record;
 begin
- select count(*) into v_before from public.service_requests where request_type='food_order';
+ select * into v_before from public.test_food_order_metrics(null,'00000000-0000-4000-8000-000000000301','كبير');
  begin
   perform public.create_food_order_atomic_v2(
    '10000000-0000-4000-8000-000000000002',
@@ -254,11 +269,9 @@ begin
  exception when others then
   if sqlerrm='Unknown add-on unexpectedly accepted' then raise; end if;
  end;
- select count(*) into v_stock from public.service_requests where request_type='food_order';
- if v_stock<>v_before then raise exception 'Invalid order payload left partial order rows'; end if;
- select quantity_on_hand into v_stock from public.restaurant_menu_item_inventory
- where menu_item_id='00000000-0000-4000-8000-000000000301' and variant_name='كبير';
- if v_stock<>8 then raise exception 'Invalid order payload changed inventory'; end if;
+ select * into v_after from public.test_food_order_metrics(null,'00000000-0000-4000-8000-000000000301','كبير');
+ if v_after.order_count<>v_before.order_count then raise exception 'Invalid order payload left partial order rows'; end if;
+ if v_after.stock<>8 then raise exception 'Invalid order payload changed inventory'; end if;
 end $block$;
 
 -- Stock exhaustion must reject the order without leaving parent rows or a reservation.
@@ -295,18 +308,15 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001'
 
 -- Customer cancels before acceptance: inventory is restored exactly once.
 do $block$
-declare v_order uuid; v_stock integer;
+declare v_order uuid; v_metrics record;
 begin
- select id into v_order from public.service_requests where request_type='food_order' limit 1;
+ v_order:=public.test_food_order_request_id('10000000-0000-4000-8000-000000000001');
  if not public.customer_cancel_pending_food_order(v_order,'تغيير العنوان') then
   raise exception 'Customer cancellation did not return success';
  end if;
- select quantity_on_hand into v_stock from public.restaurant_menu_item_inventory
- where menu_item_id='00000000-0000-4000-8000-000000000301' and variant_name='كبير';
- if v_stock<>10 then raise exception 'Customer cancellation did not restore stock: %',v_stock; end if;
- if exists(select 1 from private.restaurant_order_inventory_reservations where request_id=v_order) then
-  raise exception 'Customer cancellation left a stock reservation';
- end if;
+ select * into v_metrics from public.test_food_order_metrics(v_order,'00000000-0000-4000-8000-000000000301','كبير');
+ if v_metrics.stock<>10 then raise exception 'Customer cancellation did not restore stock: %',v_metrics.stock; end if;
+ if v_metrics.reservation_count<>0 then raise exception 'Customer cancellation left a stock reservation'; end if;
 end $block$;
 
 -- A second customer cannot cancel the first customer's order.
@@ -316,7 +326,7 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002'
 do $block$
 declare v_order uuid;
 begin
- select id into v_order from public.service_requests where request_type='food_order' limit 1;
+ v_order:=public.test_food_order_request_id('10000000-0000-4000-8000-000000000001');
  begin
   perform public.customer_cancel_pending_food_order(v_order,'محاولة غير مصرح بها');
   raise exception 'Cross-customer cancellation unexpectedly succeeded';
@@ -388,21 +398,18 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
 do $block$
-declare v_order uuid; v_stock integer; v_state text;
+declare v_order uuid; v_metrics record; v_state text;
 begin
- select id into v_order from public.service_requests where request_type='food_order' and status='open' order by created_at desc limit 1;
+ v_order:=public.test_food_order_request_id('10000000-0000-4000-8000-000000000005');
  v_state:=public.update_restaurant_order_stage_v2('00000000-0000-4000-8000-000000000201',v_order,'confirmed',25,null,null);
  if v_state<>'confirmed' then raise exception 'Restaurant acceptance failed'; end if;
  v_state:=public.update_restaurant_order_stage_v2('00000000-0000-4000-8000-000000000201',v_order,'preparing',null,null,null);
  if v_state<>'preparing' then raise exception 'Restaurant preparation transition failed'; end if;
  v_state:=public.update_restaurant_order_stage_v2('00000000-0000-4000-8000-000000000201',v_order,'ready',null,null,null);
  if v_state<>'ready' then raise exception 'Restaurant ready transition failed'; end if;
- if exists(select 1 from private.restaurant_order_inventory_reservations where request_id=v_order) then
-  raise exception 'Ready order retained a stock reservation';
- end if;
- select quantity_on_hand into v_stock from public.restaurant_menu_item_inventory
- where menu_item_id='00000000-0000-4000-8000-000000000301' and variant_name='كبير';
- if v_stock<>9 then raise exception 'Ready order did not commit inventory deduction: %',v_stock; end if;
+ select * into v_metrics from public.test_food_order_metrics(v_order,'00000000-0000-4000-8000-000000000301','كبير');
+ if v_metrics.reservation_count<>0 then raise exception 'Ready order retained a stock reservation'; end if;
+ if v_metrics.stock<>9 then raise exception 'Ready order did not commit inventory deduction: %',v_metrics.stock; end if;
  if (select count(*) from public.list_restaurant_orders_v2('00000000-0000-4000-8000-000000000201',80) where request_id=v_order)<>1 then
   raise exception 'Restaurant order queue did not return the order';
  end if;
@@ -432,15 +439,14 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
 do $block$
-declare v_order uuid; v_stock integer;
+declare v_order uuid; v_metrics record;
 begin
- select id into v_order from public.service_requests where request_type='food_order' and status='open' order by created_at desc limit 1;
+ v_order:=public.test_food_order_request_id('10000000-0000-4000-8000-000000000006');
  if public.update_restaurant_order_stage_v2('00000000-0000-4000-8000-000000000201',v_order,'rejected',null,null,'المطعم مغلق')<>'rejected' then
   raise exception 'Restaurant rejection failed';
  end if;
- select quantity_on_hand into v_stock from public.restaurant_menu_item_inventory
- where menu_item_id='00000000-0000-4000-8000-000000000301' and variant_name='كبير';
- if v_stock<>9 then raise exception 'Restaurant rejection did not restore stock: %',v_stock; end if;
+ select * into v_metrics from public.test_food_order_metrics(v_order,'00000000-0000-4000-8000-000000000301','كبير');
+ if v_metrics.stock<>9 then raise exception 'Restaurant rejection did not restore stock: %',v_metrics.stock; end if;
  if not exists(select 1 from public.restaurant_order_stage_events where request_id=v_order and to_status='rejected' and reason='المطعم مغلق') then
   raise exception 'Restaurant rejection reason was not audited';
  end if;
