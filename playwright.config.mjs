@@ -16,6 +16,8 @@ export default defineConfig({
     headless: true,
     viewport: { width: 1365, height: 900 },
     ignoreHTTPSErrors: false,
+    serviceWorkers: 'block',
+    extraHTTPHeaders: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure'
   }
