@@ -44,6 +44,7 @@ end;
 $function$;
 revoke all on function public.submit_my_platform_courier_weekly_schedule(date,date,text,jsonb) from public,anon;
 grant execute on function public.submit_my_platform_courier_weekly_schedule(date,date,text,jsonb) to authenticated;
+revoke all on function private.submit_my_platform_courier_weekly_schedule(date,date,text,jsonb) from public,anon,authenticated;
 
 create or replace function public.list_my_platform_courier_weekly_schedules()
 returns table(
