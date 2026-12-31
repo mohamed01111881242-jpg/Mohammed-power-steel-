@@ -20,6 +20,7 @@ on:
       - "supabase/tests/marsoul-independent-core-contract.sql"
       - "supabase/tests/marsoul-cod-runtime.sql"
       - "supabase/tests/marsoul-restaurant-dispatch-runtime.sql"
+      - "supabase/tests/marsoul-admin-exception-lifecycle.sql"
       - "supabase/tests/account-auth-isolation.integration.mjs"
       - "supabase/tests/provider-authenticated-isolation.browser.mjs"
       - "provider.html"
@@ -729,6 +730,9 @@ jobs:
           echo "canonical_migrations|total_with_forty-seven_test_bootstraps"
           echo "$result"
           test "$result" = "240|287"
+
+      - name: Verify Marsoul durable exception lifecycle security and audit on disposable PostgreSQL
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsoul-admin-exception-lifecycle.sql
 
       - name: Verify fail-closed platform feature controls on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/platform-feature-controls-fail-closed.sql
