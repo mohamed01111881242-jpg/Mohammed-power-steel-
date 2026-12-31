@@ -6,6 +6,7 @@ const courier = readFileSync('courier.html', 'utf8');
 const checkout = readFileSync('restaurant-checkout.html', 'utf8');
 const restaurant = readFileSync('restaurant.html', 'utf8');
 const theme = readFileSync('maaref-takata-experience.css', 'utf8');
+const foodOrderMigration = readFileSync('supabase/migrations/20261231180000_maaref_food_order_domain_foundation.sql', 'utf8');
 
 assert.match(customer, /maaref-takata-experience\.css\?v=1/, 'customer app must load the shared experience layer');
 assert.match(courier, /maaref-takata-experience\.css\?v=1/, 'courier app must load the shared experience layer');
@@ -64,3 +65,26 @@ assert.match(kitchenQueue, /order\.kitchen_updated_at/, 'preparation duration mu
 assert.match(kitchenQueue, /مدة التحضير/, 'kitchen queue must distinguish preparation duration from waiting time');
 assert.match(kitchenQueue, /replaceChildren\(\)/, 'kitchen queue must render using safe DOM nodes');
 assert.doesNotMatch(kitchenQueue, /\.rpc\(|\.insert\(|\.update\(|\.delete\(/, 'kitchen queue must remain read-only');
+
+assert.match(foodOrderMigration, /create or replace function public\.create_food_order_atomic_v2/, 'food checkout must have one authoritative server transaction');
+assert.match(foodOrderMigration, /private\.food_order_idempotency/, 'food order creation must persist idempotency state');
+assert.match(foodOrderMigration, /for update/, 'idempotency and inventory rows must be locked during order creation');
+assert.match(foodOrderMigration, /payload_fingerprint is distinct from v_fingerprint/, 'reusing an idempotency key with changed order data must fail');
+assert.match(foodOrderMigration, /restaurant_menu_item_inventory/, 'food order transaction must enforce restaurant inventory');
+assert.match(foodOrderMigration, /quantity_on_hand = quantity_on_hand - v_quantity/, 'tracked inventory must decrement in the same transaction');
+assert.match(foodOrderMigration, /update_restaurant_order_stage_v2/, 'restaurant lifecycle must be server-enforced');
+assert.match(foodOrderMigration, /v_current = 'pending' and v_next in \('confirmed','rejected'\)/, 'restaurant must explicitly accept or reject a new order');
+assert.match(foodOrderMigration, /A reason is required for rejection or cancellation/, 'rejection and cancellation must be auditable');
+assert.match(foodOrderMigration, /restaurant_order_stage_events/, 'every restaurant stage transition must have an audit event');
+assert.match(foodOrderMigration, /list_restaurant_orders_v2/, 'restaurant app must receive authoritative stage timestamps');
+assert.match(foodOrderMigration, /list_customer_food_order_delivery_progress_impl/, 'customer delivery progress must use the atomic order lifecycle');
+assert.doesNotMatch(foodOrderMigration, /insert into public\.offers/, 'atomic food checkout must not fabricate a customer-accepted restaurant offer');
+assert.match(restaurant, /list_restaurant_orders_v2/, 'restaurant app must read the v2 authoritative order contract');
+assert.match(restaurant, /update_restaurant_order_stage_v2/, 'restaurant app must write stage changes through the guarded RPC');
+assert.match(restaurant, /data-status="rejected"/, 'restaurant app must support explicit rejection with a reason');
+assert.match(restaurant, /data-stock-save/, 'restaurant app must expose per-variant inventory controls');
+assert.match(restaurant, /restaurant_menu_item_inventory/, 'restaurant app must persist inventory through the protected table');
+assert.match(restaurant, /subscribeRestaurantOrderChanges/, 'restaurant app must subscribe to realtime order-stage changes');
+assert.match(customer, /create_food_order_atomic_v2/, 'customer food orders must use the atomic RPC instead of multi-step inserts');
+assert.match(customer, /ATOMIC_FOOD_ORDER_ENABLED=false/, 'customer food checkout must remain closed until staging database tests pass');
+assert.match(customer, /restaurant_status==='pending'/, 'customer must see the restaurant acceptance-pending state');
