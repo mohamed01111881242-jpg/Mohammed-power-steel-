@@ -81,16 +81,14 @@ assert.match(restaurant, /id="menuQrImage"/);
 assert.match(restaurant, /api\.qrserver\.com\/v1\/create-qr-code/);
 assert.match(restaurant, /refreshMenuShare\(\);/);
 
-// Brand consistency: customer, provider, checkout, app shell and PWA assets use Maaref palette.
-assert.match(customer, /\.hero[^}]*linear-gradient\([^}]*#123b2c[^}]*#176b4a/);
-assert.doesNotMatch(customer, /linear-gradient\(115deg,#0d3929 0%,#176b4a/);
-assert.match(businessTools, /\.btn\{[^}]*background:#b8242b/);
-assert.match(businessTools, /tabs button\.active\{background:#b8242b/);
-assert.match(checkout, /theme-color" content="#302522"/);
-assert.match(checkout, /button\{[^}]*background:#b8242b/);
-assert.match(app, /--dark:#123b2c;--green:#176b4a/);
-assert.match(manifest, /"theme_color": "#123b2c"/);
-assert.match(icon, /fill="#176b4a"/);
+// Brand consistency: all public and operational workspaces use the modern charcoal + orange system.
+assert.match(customer, /MAAREF MODERN BRAND SYSTEM[\s\S]*?#ff5a1f/);
+assert.match(businessTools, /MAAREF MODERN BRAND SYSTEM[\s\S]*?#ff5a1f/);
+assert.match(checkout, /theme-color" content="#202124"/);
+assert.match(checkout, /MAAREF MODERN BRAND SYSTEM[\s\S]*?#ff5a1f/);
+assert.match(app, /MAAREF MODERN BRAND SYSTEM[\s\S]*?#ff5a1f/);
+assert.match(manifest, /"theme_color": "#202124"/);
+assert.match(icon, /fill="#ff5a1f"/);
 assert.match(serviceWorker, /maaref-shell-v8/);
 
 // Restaurant menu images are uploaded to the existing org-scoped bucket, not pasted as external URLs.
@@ -110,7 +108,7 @@ assert.match(businessTools, /maaref-temp-courier\.js/);
 assert.doesNotMatch(businessTools, /maaref-ai-widget\.js/);
 assert.match(tempCourier, /path\.indexOf\('restaurant'\)>=0/);
 assert.match(tempCourier, /path\.indexOf\('business-tools'\)>=0/);
-assert.match(tempCourier, /#176b4a/);
+assert.match(tempCourier, /#ff5a1f/);
 assert.doesNotMatch(tempCourier, /#176345|#123d2e/);
 
 console.log('Restaurant menu deep-link, share, QR, checkout handoff, and inline JS checks passed.');
