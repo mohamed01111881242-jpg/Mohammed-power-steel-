@@ -45,7 +45,7 @@ begin
   values(v_item->>'exception_key',v_item->>'source_type',(v_item->>'source_id')::uuid,
     v_item->>'reason_code',left(v_item->>'title',240),left(coalesce(v_item->>'details',''),2000))
   on conflict(exception_key) do update set
-    title=excluded.title,details=excluded.details,source_last_seen_at=now(),updated_at=now()
+    title=excluded.title,details=excluded.details,source_last_seen_at=now()
   returning id into v_id;
  end loop;
  return query select * from public.marsoul_admin_exceptions
