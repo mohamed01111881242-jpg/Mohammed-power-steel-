@@ -302,7 +302,7 @@ $('#menuList').addEventListener('click',async e=>{
   const {error}=await db.from('restaurant_menu_item_inventory').upsert({
    menu_item_id:b.dataset.stockSave,restaurant_organization_id:current.organization_id,
    variant_name:b.dataset.stockVariant,track_inventory:!!row.querySelector('[data-stock-track]')?.checked,
-   quantity_on_hand:quantity,is_available:!!row.querySelector('[data-stock-available]')?.checked
+   quantity_on_hand:quantity,is_available:!!row.querySelector('[data-stock-available]')?.checked,updated_by:user?.id||null
   },{onConflict:'menu_item_id,variant_name'});
   if(error){alert('تعذر حفظ المخزون: '+error.message);b.disabled=false;return;}
   await loadMenu();return;
