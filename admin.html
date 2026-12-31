@@ -697,7 +697,7 @@ tbody tr:hover{background:rgba(112,158,189,.07)!important}
 <div class="card"><div class="section-head"><h3>مراجعة كتالوج المنتجات</h3><button class="btn-light" id="refreshMarketplaceProducts" type="button">تحديث المنتجات</button></div><p class="muted">المنتجات لا تظهر للعملاء إلا بعد اعتمادها. راجع السعر والوصف والصورة والنشاط قبل النشر.</p><div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0"><input id="adminProductSearch" type="search" maxlength="100" placeholder="ابحث باسم المنتج أو النشاط أو التصنيف"><select id="adminProductStatus"><option value="all">كل الحالات</option><option value="pending">بانتظار المراجعة</option><option value="active">منشور</option><option value="paused">متوقف</option><option value="rejected">مرفوض</option><option value="draft">مسودة</option></select></div><div id="adminProductCounts" class="muted" aria-live="polite"></div><div id="marketplaceProductModerationList" class="list"><div class="empty">جارٍ تحميل المنتجات...</div></div></div>
 <div class="card" id="platformDealAdminCard">
  <div class="section-head"><h3>إنشاء صفقة مستقلة من معارف</h3><span class="pill">ملكية المنصة</span></div>
- <p class="muted">الصفقة لا تتبع مطعمًا محددًا. أنشئ باقة ومكونات وسعر العميل ومدة العرض، ثم انشرها لتستقبل عروض المطاعم.</p>
+ <p class="muted">معارف هي المورد والبائع وصاحبة المخزون. حدّد سعر التجزئة للعميل وسعر الجملة للمطعم والمخزون والحدود والمدة؛ لا توجد مشاركة مطاعم في التنفيذ.</p>
  <form id="platformDealAdminForm" class="grid">
   <label class="field">اسم الصفقة<input name="title" required minlength="3" maxlength="140" placeholder="وجبة شاورما + أرز + خضار"></label>
   <label class="field">نوع الصفقة<select name="deal_type"><option value="meal_bundle">باقة وجبات</option></select></label>
@@ -705,25 +705,33 @@ tbody tr:hover{background:rgba(112,158,189,.07)!important}
   <label class="field full">مكونات الصفقة (كل مكون في سطر)<textarea name="components" required placeholder="ساندوتش شاورما&#10;أرز&#10;خضار"></textarea></label>
   <label class="field">سعر العميل للوحدة / الباقة (جنيه)<input name="customer_price_egp" type="number" min="0.01" step="0.01" required></label>
   <label class="field">السعر الأصلي (اختياري)<input name="original_price_egp" type="number" min="0" step="0.01"></label>
-  <label class="field">المبلغ المستهدف للوحدة للمطعم (اختياري)<input name="restaurant_target_price_egp" type="number" min="0.01" step="0.01"></label>
+  <label class="field">سعر الجملة للمطعم (جنيه / وحدة)<input name="wholesale_price_egp" type="number" min="0.01" step="0.01" required></label>
+   <label class="field">مخزون معارف المتاح<input name="stock_quantity" type="number" min="0" max="10000000" step="1" required value="0"></label>
+   <label class="field">أقصى كمية للطلب الواحد<input name="max_quantity_per_order" type="number" min="1" max="10000" step="1" required value="50"></label>
+   <label class="field full">ملاحظات التجهيز والتوريد<textarea name="fulfillment_notes" maxlength="1000"></textarea></label>
   <label class="field">الحد الأدنى للكمية<input name="minimum_order_quantity" type="number" min="1" max="50" value="1" required></label>
   <label class="field">وحدة القياس<input name="quantity_unit" maxlength="30" value="وجبة" required></label>
   <label class="field">مدة الصفقة بالساعات<input name="duration_hours" type="number" min="1" max="720" value="48" required></label>
   <label class="field">رابط صورة HTTPS (اختياري)<input name="image_url" type="url" placeholder="https://..."></label>
-  <div class="actions full"><button type="submit">نشر الصفقة واستقبال عروض المطاعم</button></div>
+  <div class="actions full"><button type="submit">إنشاء صفقة معارف ونشرها للبيع المباشر</button></div>
   <p id="platformDealAdminStatus" class="notice full">يبدأ احتساب المدة من وقت النشر، وينتهي الموعد تلقائيًا حسب ساعة قاعدة البيانات.</p>
  </form>
 </div>
-<div class="card" id="platformDealParticipationModeration">
- <div class="section-head"><h3>مراجعة عروض المطاعم للمشاركة</h3><button type="button" class="btn-light" id="refreshPlatformDealParticipations">تحديث المشاركات</button></div>
- <p class="muted">اعتماد المشاركة يجعل المطعم ظاهرًا ضمن خيارات تنفيذ الصفقة للعميل. راجع تطابق أسماء المكونات وسعر منيو المطعم مع سعر الصفقة؛ الخادم يرفض الطلب إذا اختلف الإجمالي. لا يعني الاعتماد وحده تنفيذ طلب أو تسوية مالية.</p>
- <div class="card" id="platformDealAdminListPanel">
- <div class="section-head"><h3>الصفقات المنشورة وإدارة المدة</h3><button type="button" class="btn-light" id="refreshPlatformDealAdminList">تحديث الصفقات</button></div>
- <div id="platformDealAdminList" class="list"><div class="empty">جارٍ تحميل صفقات المنصة...</div></div>
-</div>
-<div id="platformDealParticipationList" class="list"><div class="empty">جارٍ تحميل عروض المطاعم...</div></div>
-</div>
-<div id="marketPromotionModerationList" class="list"><div class="empty">جارٍ تحميل طلبات الإعلانات...</div></div>
+<div class="card" id="platformDealAdminListPanel">
+  <div class="section-head"><h3>صفقات معارف والمخزون</h3><button type="button" class="btn-light" id="refreshPlatformDealAdminList">تحديث الصفقات</button></div>
+  <div id="platformDealAdminList" class="list"><div class="empty">جارٍ تحميل صفقات معارف...</div></div>
+ </div>
+ <div class="card" id="platformWholesaleBuyerAdmin">
+  <div class="section-head"><h3>اعتماد المطاعم كمشترين بالجملة</h3><button type="button" class="btn-light" id="refreshPlatformWholesaleBuyers">تحديث الحسابات</button></div>
+  <p class="muted">هذا اعتماد أهلية شراء تجاري فقط؛ لا يمنح المطعم أي دور في إنشاء الصفقة أو تنفيذها.</p>
+  <div class="grid"><label class="field">حساب المطعم<select id="platformWholesaleBuyerOrg"><option value="">جارٍ تحميل المطاعم...</option></select></label><button type="button" id="approvePlatformWholesaleBuyer">اعتماد شراء الجملة</button></div>
+  <div id="platformWholesaleBuyerList" class="list"></div>
+ </div>
+ <div class="card" id="platformDealOrdersAdmin">
+  <div class="section-head"><h3>طلبات شراء معارف والتجهيز</h3><button type="button" class="btn-light" id="refreshPlatformDealOrders">تحديث الطلبات</button></div>
+  <div id="platformDealOrdersAdminList" class="list"><div class="empty">جارٍ تحميل طلبات الشراء...</div></div>
+ </div>
+ <div id="marketPromotionModerationList" class="list"><div class="empty">جارٍ تحميل طلبات الإعلانات...</div></div>
 </section>
 
 <section class="page" id="platformAds">
@@ -1476,55 +1484,77 @@ $('#platformDealAdminForm')?.addEventListener('submit',async e=>{
  e.preventDefault();const form=e.currentTarget,btn=form.querySelector('[type="submit"]'),status=$('#platformDealAdminStatus'),fd=new FormData(form);
  const components=String(fd.get('components')||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(name=>({name}));
  if(components.length<1||components.length>30){status.textContent='أدخل من مكون واحد إلى 30 مكونًا.';return;}
- const payload={title:String(fd.get('title')||'').trim(),description:String(fd.get('description')||'').trim(),deal_type:fd.get('deal_type'),components,customer_price_egp:Number(fd.get('customer_price_egp')),original_price_egp:fd.get('original_price_egp')?Number(fd.get('original_price_egp')):null,restaurant_target_price_egp:fd.get('restaurant_target_price_egp')?Number(fd.get('restaurant_target_price_egp')):null,minimum_order_quantity:Number(fd.get('minimum_order_quantity')||1),quantity_unit:String(fd.get('quantity_unit')||'وحدة').trim(),duration_hours:Number(fd.get('duration_hours')),image_url:fd.get('image_url')?String(fd.get('image_url')).trim():null,status:'active'};
+ const payload={title:String(fd.get('title')||'').trim(),description:String(fd.get('description')||'').trim(),deal_type:fd.get('deal_type'),components,customer_price_egp:Number(fd.get('customer_price_egp')),original_price_egp:fd.get('original_price_egp')?Number(fd.get('original_price_egp')):null,wholesale_price_egp:Number(fd.get('wholesale_price_egp')),stock_quantity:Number(fd.get('stock_quantity')),reserved_quantity:0,sold_quantity:0,max_quantity_per_order:Number(fd.get('max_quantity_per_order')),minimum_order_quantity:Number(fd.get('minimum_order_quantity')||1),quantity_unit:String(fd.get('quantity_unit')||'وحدة').trim(),duration_hours:Number(fd.get('duration_hours')),fulfillment_notes:String(fd.get('fulfillment_notes')||'').trim(),image_url:fd.get('image_url')?String(fd.get('image_url')).trim():null,status:'active'};
+ if(!Number.isFinite(payload.customer_price_egp)||payload.customer_price_egp<=0||!Number.isFinite(payload.wholesale_price_egp)||payload.wholesale_price_egp<=0||payload.wholesale_price_egp>payload.customer_price_egp){status.textContent='تحقق من سعر التجزئة وسعر الجملة؛ يجب أن يكونا موجبين وسعر الجملة لا يتجاوز سعر التجزئة.';return;}
+ if(!Number.isInteger(payload.stock_quantity)||payload.stock_quantity<0||!Number.isInteger(payload.max_quantity_per_order)||payload.max_quantity_per_order<1){status.textContent='المخزون والحد الأقصى يجب أن يكونا أعدادًا صحيحة.';return;}
  if(payload.original_price_egp!==null&&payload.original_price_egp<=payload.customer_price_egp){status.textContent='السعر الأصلي يجب أن يكون أعلى من سعر العميل لإظهار التوفير.';return;}
  if(payload.image_url&&!/^https:\/\//i.test(payload.image_url)){status.textContent='رابط الصورة يجب أن يبدأ بـ HTTPS.';return;}
- btn.disabled=true;status.textContent='جارٍ إنشاء الصفقة...';
+ btn.disabled=true;status.textContent='جارٍ إنشاء صفقة معارف...';
  const {data,error}=await cloud.from('platform_deals').insert(payload).select('id').single();
  btn.disabled=false;
  if(error){status.textContent='تعذر إنشاء الصفقة: '+error.message;return;}
- form.reset();form.elements.duration_hours.value='48';status.textContent='تم إنشاء الصفقة ونشرها لاستقبال عروض المطاعم. رقم الصفقة: '+data.id;await loadPlatformDealsAdmin();
+ form.reset();form.elements.duration_hours.value='48';form.elements.stock_quantity.value='0';form.elements.max_quantity_per_order.value='50';
+ status.textContent='تم إنشاء صفقة البيع المباشر من معارف. رقم الصفقة: '+data.id;await loadPlatformDealsAdmin();
 });
-
-
-
 async function loadPlatformDealsAdmin(){
  const host=$('#platformDealAdminList');if(!host)return;
  if(!cloudUser){host.innerHTML=empty('سجّل الدخول بحساب الإدارة أولًا.');return;}
- const {data,error}=await cloud.from('platform_deals').select('id,title,status,customer_price_egp,quantity_unit,minimum_order_quantity,starts_at,ends_at,platform_deal_participations(id,status)').order('created_at',{ascending:false}).limit(100);
- if(error){host.innerHTML=empty('تعذر تحميل صفقات المنصة: '+esc(error.message));return;}
+ const {data,error}=await cloud.from('platform_deals').select('id,title,status,customer_price_egp,wholesale_price_egp,quantity_unit,minimum_order_quantity,max_quantity_per_order,stock_quantity,reserved_quantity,sold_quantity,starts_at,ends_at').order('created_at',{ascending:false}).limit(100);
+ if(error){host.innerHTML=empty('تعذر تحميل صفقات معارف: '+esc(error.message));return;}
  const states={draft:'مسودة',pending:'بانتظار النشر',active:'منشورة',paused:'متوقفة',rejected:'مرفوضة'};
- host.innerHTML=(data||[]).map(d=>'<article class="order"><div class="order-top"><strong>'+esc(d.title)+'</strong><span class="pill '+(d.status==='active'?'green':'')+'">'+esc(states[d.status]||d.status)+'</span></div><p class="muted">'+Number(d.customer_price_egp).toLocaleString('ar-EG')+' جنيه / '+esc(d.quantity_unit||'وحدة')+' · حد أدنى '+Number(d.minimum_order_quantity||1)+' · عروض مطاعم '+(d.platform_deal_participations||[]).length+'</p><p class="muted">'+new Date(d.starts_at).toLocaleString('ar-EG')+' — '+new Date(d.ends_at).toLocaleString('ar-EG')+'</p>'+(d.status==='active'?'<button class="btn-light" data-platform-deal-admin-status="paused" data-id="'+d.id+'">إيقاف الصفقة</button>':d.status==='paused'?'<button data-platform-deal-admin-status="active" data-id="'+d.id+'">إعادة النشر</button>':'')+'</article>').join('')||empty('لم تنشئ معارف صفقات بعد.');
+ host.innerHTML=(data||[]).map(d=>'<article class="order"><div class="order-top"><strong>'+esc(d.title)+'</strong><span class="pill '+(d.status==='active'?'green':'')+'">'+esc(states[d.status]||d.status)+'</span></div><p>تجزئة: '+Number(d.customer_price_egp).toLocaleString('ar-EG')+' · جملة: '+Number(d.wholesale_price_egp||0).toLocaleString('ar-EG')+' جنيه / '+esc(d.quantity_unit||'وحدة')+'</p><p class="muted">المخزون: '+Number(d.stock_quantity||0)+' · محجوز: '+Number(d.reserved_quantity||0)+' · مباع: '+Number(d.sold_quantity||0)+' · الحد الأدنى '+Number(d.minimum_order_quantity||1)+'</p><p class="muted">'+new Date(d.starts_at).toLocaleString('ar-EG')+' — '+new Date(d.ends_at).toLocaleString('ar-EG')+'</p><div class="actions"><button class="btn-light" data-platform-deal-admin-status="paused" data-id="'+d.id+'" '+(d.status!=='active'?'disabled':'')+'>إيقاف الصفقة</button><button data-platform-deal-admin-status="active" data-id="'+d.id+'" '+(d.status!=='paused'?'disabled':'')+'>إعادة النشر</button></div></article>').join('')||empty('لم تنشئ معارف صفقات بعد.');
 }
 $('#refreshPlatformDealAdminList')?.addEventListener('click',loadPlatformDealsAdmin);
 $('#platformDealAdminList')?.addEventListener('click',async e=>{
- const b=e.target.closest('[data-platform-deal-admin-status]');if(!b)return;
+ const b=e.target.closest('[data-platform-deal-admin-status]');if(!b||b.disabled)return;
  const status=b.dataset.platformDealAdminStatus;
- if(!confirm(status==='paused'?'إيقاف ظهور الصفقة للعملاء ومنع عروض مشاركة جديدة؟':'إعادة نشر الصفقة إذا كانت ما زالت ضمن مدتها؟'))return;
+ if(!confirm(status==='paused'?'إيقاف الصفقة ومنع طلبات شراء جديدة؟':'إعادة نشر الصفقة إذا كان مخزونها ومدتها يسمحان؟'))return;
  b.disabled=true;
  const {error}=await cloud.from('platform_deals').update({status,updated_at:new Date().toISOString()}).eq('id',b.dataset.id);
  if(error){alert('تعذر تحديث الصفقة: '+error.message);b.disabled=false;return;}
  await loadPlatformDealsAdmin();
 });
-
-async function loadPlatformDealParticipationModeration(){
- const host=$('#platformDealParticipationList');if(!host)return;
- if(!cloudUser){host.innerHTML=empty('سجّل الدخول بحساب الإدارة أولًا.');return;}
- host.innerHTML=empty('جارٍ تحميل عروض المطاعم...');
- const {data,error}=await cloud.from('platform_deal_participations').select('id,deal_id,organization_id,proposed_execution_price_egp,note,status,created_at,platform_deals(title,customer_price_egp,ends_at),organizations(name,city)').order('created_at',{ascending:false}).limit(100);
- if(error){host.innerHTML=empty('تعذر تحميل المشاركات: '+esc(error.message));return;}
- const labels={submitted:'بانتظار المراجعة',approved:'معتمد',rejected:'مرفوض',withdrawn:'مسحوب'};
- host.innerHTML=(data||[]).map(p=>'<article class="order"><div class="order-top"><strong>'+esc(p.platform_deals?.title||'صفقة معارف')+'</strong><span class="pill '+(p.status==='approved'?'green':'')+'">'+esc(labels[p.status]||p.status)+'</span></div><p>'+esc(p.organizations?.name||'مطعم')+' · '+esc(p.organizations?.city||'')+'</p><p class="muted">سعر التنفيذ المقترح للوحدة: '+Number(p.proposed_execution_price_egp).toLocaleString('ar-EG')+' جنيه · سعر العميل: '+Number(p.platform_deals?.customer_price_egp||0).toLocaleString('ar-EG')+' جنيه</p><p>'+esc(p.note||'لا توجد ملاحظات.')+'</p>'+(p.status==='submitted'?'<div class="actions"><button data-deal-review="'+p.id+'" data-status="approved">اعتماد المطعم</button><button class="btn-light" data-deal-review="'+p.id+'" data-status="rejected">رفض المشاركة</button></div>':'')+'</article>').join('')||empty('لا توجد عروض مشاركة حتى الآن.');
+async function loadPlatformWholesaleBuyers(){
+ const select=$('#platformWholesaleBuyerOrg'),host=$('#platformWholesaleBuyerList');if(!select||!host)return;
+ const [orgs,buyers]=await Promise.all([
+  cloud.from('organizations').select('id,name,city').eq('account_type','restaurant').order('name'),
+  cloud.from('platform_wholesale_buyers').select('organization_id,is_approved,notes,approved_at,organizations(name,city)').order('created_at',{ascending:false})
+ ]);
+ if(orgs.error){select.innerHTML='<option value="">تعذر تحميل المطاعم</option>';host.innerHTML=empty(esc(orgs.error.message));return;}
+ select.innerHTML='<option value="">اختر المطعم</option>'+(orgs.data||[]).map(o=>'<option value="'+o.id+'">'+esc(o.name)+' · '+esc(o.city||'')+'</option>').join('');
+ if(buyers.error){host.innerHTML=empty('تعذر تحميل أهلية المشترين: '+esc(buyers.error.message));return;}
+ host.innerHTML=(buyers.data||[]).map(b=>'<article class="order"><strong>'+esc(b.organizations?.name||b.organization_id)+'</strong><p class="muted">'+esc(b.organizations?.city||'')+' · '+(b.is_approved?'مسموح بالشراء بالجملة':'غير معتمد')+'</p><button type="button" class="btn-light" data-wholesale-buyer-toggle="'+b.organization_id+'" data-approved="'+(!b.is_approved)+'">'+(b.is_approved?'إيقاف أهلية الجملة':'اعتماد مشتري جملة')+'</button></article>').join('')||empty('لم تسجل أهلية شراء جملة لأي مطعم بعد.');
 }
-$('#refreshPlatformDealParticipations')?.addEventListener('click',loadPlatformDealParticipationModeration);
-$('#platformDealParticipationList')?.addEventListener('click',async e=>{
- const b=e.target.closest('[data-deal-review]');if(!b)return;
- const status=b.dataset.status;
- if(!confirm(status==='approved'?'اعتماد المطعم لتنفيذ الصفقة وإظهاره للعميل؟':'رفض مشاركة المطعم؟'))return;
+$('#refreshPlatformWholesaleBuyers')?.addEventListener('click',loadPlatformWholesaleBuyers);
+$('#approvePlatformWholesaleBuyer')?.addEventListener('click',async()=>{
+ const organizationId=$('#platformWholesaleBuyerOrg')?.value;if(!organizationId){alert('اختر حساب المطعم أولًا.');return;}
+ const {error}=await cloud.from('platform_wholesale_buyers').upsert({organization_id:organizationId,is_approved:true,approved_by:cloudUser.id,approved_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:'organization_id'});
+ if(error){alert('تعذر اعتماد المشتري: '+error.message);return;}
+ await loadPlatformWholesaleBuyers();
+});
+$('#platformWholesaleBuyerList')?.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-wholesale-buyer-toggle]');if(!b)return;
+ const approved=b.dataset.approved==='true';
+ const {error}=await cloud.from('platform_wholesale_buyers').update({is_approved:approved,approved_by:cloudUser.id,approved_at:approved?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq('organization_id',b.dataset.wholesaleBuyerToggle);
+ if(error){alert('تعذر تحديث أهلية الشراء: '+error.message);return;}
+ await loadPlatformWholesaleBuyers();
+});
+async function loadPlatformDealOrdersAdmin(){
+ const host=$('#platformDealOrdersAdminList');if(!host)return;
+ const {data,error}=await cloud.from('platform_deal_orders').select('id,buyer_type,buyer_organization_id,quantity,unit_price_egp,total_egp,status,contact_name,contact_phone,delivery_address,delivery_city,created_at,platform_deals(title)').order('created_at',{ascending:false}).limit(100);
+ if(error){host.innerHTML=empty('تعذر تحميل طلبات معارف: '+esc(error.message));return;}
+ const statuses=['confirmed','preparing','ready','out_for_delivery','delivered','cancelled'];
+ const labels={confirmed:'مؤكد',preparing:'قيد التجهيز بمعارف',ready:'جاهز للتسليم',out_for_delivery:'خرج للتوصيل',delivered:'تم التسليم',cancelled:'ملغي'};
+ host.innerHTML=(data||[]).map(o=>'<article class="order"><strong>'+esc(o.platform_deals?.title||'صفقة معارف')+'</strong><p>'+(o.buyer_type==='restaurant'?'مشتري مطعم بالجملة':'عميل تجزئة')+' · '+Number(o.quantity)+' × '+Number(o.unit_price_egp).toLocaleString('ar-EG')+' = '+Number(o.total_egp).toLocaleString('ar-EG')+' جنيه</p><p class="muted">'+esc(o.contact_name)+' · '+esc(o.contact_phone)+' · '+esc(o.delivery_address)+' · '+esc(o.delivery_city)+'</p><p class="muted">الحالة: '+esc(labels[o.status]||o.status)+' · '+new Date(o.created_at).toLocaleString('ar-EG')+'</p><div class="actions"><select data-deal-order-status="'+o.id+'">'+statuses.map(s=>'<option value="'+s+'" '+(o.status===s?'selected':'')+'>'+labels[s]+'</option>').join('')+'</select><button type="button" data-deal-order-save="'+o.id+'">حفظ حالة التجهيز</button></div></article>').join('')||empty('لا توجد طلبات شراء من معارف حتى الآن.');
+}
+$('#refreshPlatformDealOrders')?.addEventListener('click',loadPlatformDealOrdersAdmin);
+$('#platformDealOrdersAdminList')?.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-deal-order-save]');if(!b)return;
+ const id=b.dataset.dealOrderSave,status=$('[data-deal-order-status="'+id+'"]')?.value;
  b.disabled=true;
- const {error}=await cloud.rpc('admin_review_platform_deal_participation',{p_participation_id:b.dataset.dealReview,p_status:status});
- if(error){alert('تعذر مراجعة المشاركة: '+error.message);b.disabled=false;return;}
- await loadPlatformDealParticipationModeration();
+ const {error}=await cloud.rpc('admin_update_maaref_deal_fulfillment_v2',{p_order_id:id,p_status:status,p_delivery_task_id:null,p_courier_source:null,p_tracking_reference:null});
+ if(error){alert('تعذر تحديث حالة تجهيز معارف: '+error.message);b.disabled=false;return;}
+ await loadPlatformDealOrdersAdmin();
 });
 
 async function loadPromotionModeration(){
