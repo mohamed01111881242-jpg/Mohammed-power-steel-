@@ -1,7 +1,10 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
 
-const read = (name) => fs.readFileSync(new URL(`../../${name}`, import.meta.url), 'utf8');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
 const customer = read('customer.html');
 const restaurant = read('restaurant.html');
 const businessTools = read('business-tools.html');
@@ -20,10 +23,19 @@ assert.match(restaurant, /maaref-temp-courier\.js/,
   'The restaurant app must retain the temporary courier module.');
 assert.match(businessTools, /maaref-temp-courier\.js/,
   'Restaurant business tools must retain the temporary courier module.');
-for (const page of ['index.html', 'provider.html', 'courier.html', 'marsoul.html', 'bus.html', 'qafla.html']) {
-  assert.doesNotMatch(read(page), /maaref-temp-courier\.js/,
-    `Temporary courier module leaked into non-restaurant page: ${page}`);
+
+const allowedTemporaryCourierPages = new Set(['restaurant.html', 'business-tools.html']);
+for (const name of fs.readdirSync(root).filter((file) => file.endsWith('.html'))) {
+  const source = read(name);
+  if (allowedTemporaryCourierPages.has(name)) {
+    assert.match(source, /maaref-temp-courier\.js/,
+      `${name} is an approved restaurant surface and must retain the temporary courier module.`);
+  } else {
+    assert.doesNotMatch(source, /maaref-temp-courier\.js/,
+      `Temporary courier module leaked into non-restaurant page: ${name}`);
+  }
 }
+
 for (const [name, source] of [['customer.html', customer], ['restaurant.html', restaurant], ['business-tools.html', businessTools]]) {
   assert.match(source, /maaref-theme\.css/,
     `${name} must load the shared Maaref brand theme.`);
