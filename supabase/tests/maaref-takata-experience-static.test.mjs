@@ -174,6 +174,10 @@ assert.match(courier, /list_my_platform_courier_weekly_schedules/, 'courier must
 assert.match(courier, /لن تتغير صلاحية استقبال المهام قبل الاعتماد/, 'a submitted schedule must not silently activate courier availability');
 assert.match(weeklyCourierScheduleMigration, /admin_review_platform_courier_weekly_schedule/, 'weekly schedules must have an explicit management review contract');
 assert.match(weeklyCourierScheduleMigration, /status='approved'/, 'only approved weekly schedules may affect courier availability');
+assert.match(weeklyCourierScheduleMigration, /Weekly schedules must start on Sunday/, 'server must enforce Sunday week boundaries');
+assert.match(weeklyCourierScheduleMigration, /Past weekly schedules cannot be submitted/, 'server must reject past weekly schedule submissions');
+assert.match(weeklyCourierSchedulePostgresTest, /past weekly schedule was unexpectedly accepted/, 'PostgreSQL integration test must cover past schedule rejection');
+assert.match(weeklyCourierSchedulePostgresTest, /non-Sunday weekly schedule was unexpectedly accepted/, 'PostgreSQL integration test must cover Sunday week boundary enforcement');
 assert.match(weeklyCourierScheduleMigration, /platform_courier_weekly_schedules/, 'weekly schedule lifecycle must use the existing schedule table');
 assert.match(weeklyCourierScheduleMigration, /revoke all on function public\.admin_review_platform_courier_weekly_schedule/, 'weekly schedule review RPC must not be public');
 assert.match(weeklyCourierScheduleMigration, /grant execute on function public\.admin_review_platform_courier_weekly_schedule[\s\S]*to authenticated/, 'authenticated admin review must be explicitly granted and permission checked in function');
