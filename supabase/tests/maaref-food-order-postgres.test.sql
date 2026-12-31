@@ -9,7 +9,7 @@ create schema private;
 create table auth.users (id uuid primary key);
 create or replace function auth.uid()
 returns uuid language sql stable
-as $ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $;
+as $auth$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $auth$;
 grant usage on schema auth to anon, authenticated;
 grant execute on function auth.uid() to public;
 
@@ -28,26 +28,26 @@ create table private.test_org_memberships (
 );
 create or replace function private.is_org_member(p_org uuid)
 returns boolean language sql stable security definer set search_path=''
-as $$
+as $block$
   select exists (
     select 1 from private.test_org_memberships m
     where m.organization_id=p_org and m.user_id=(select auth.uid())
   )
-$$;
+$block$;
 create or replace function private.has_org_role(p_org uuid,p_roles text[])
 returns boolean language sql stable security definer set search_path=''
-as $$
+as $block$
   select exists (
     select 1 from private.test_org_memberships m
     where m.organization_id=p_org and m.user_id=(select auth.uid())
       and m.member_role=any(p_roles)
   )
-$$;
+$block$;
 create or replace function public.platform_feature_is_enabled(p_key text)
-returns boolean language sql stable as $$ select p_key='delivery_orders' $$;
+returns boolean language sql stable as $block$ select p_key='delivery_orders' $block$;
 create or replace function public.set_updated_at()
-returns trigger language plpgsql as $$
-begin new.updated_at=now(); return new; end $$;
+returns trigger language plpgsql as $block$
+begin new.updated_at=now(); return new; end $block$;
 
 create table public.service_requests (
   id uuid primary key default gen_random_uuid(),
@@ -163,7 +163,7 @@ insert into public.restaurant_menu_item_inventory(
 -- Customer creates an order; all prices are recalculated from the restaurant menu.
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
-do $$
+do $block$
 declare
  v_order uuid;
  v_repeat uuid;
@@ -198,10 +198,10 @@ begin
  if (select count(*) from private.restaurant_order_inventory_reservations where request_id=v_order)<>1 then
   raise exception 'Inventory reservation was not recorded exactly once';
  end if;
-end $$;
+end $block$;
 
 -- A reused idempotency key with a different payload must fail closed.
-do $$
+do $block$
 begin
  begin
   perform public.create_food_order_atomic_v2(
@@ -217,10 +217,10 @@ begin
   if sqlerrm='Changed payload unexpectedly reused an idempotency key' then raise; end if;
   if position('idempotency key' in sqlerrm)=0 then raise; end if;
  end;
-end $$;
+end $block$;
 
 -- Malformed UUID, invalid quantity, invalid add-on and insufficient stock roll back every write.
-do $$
+do $block$
 declare v_before integer; v_stock integer;
 begin
  select count(*) into v_before from public.service_requests where request_type='food_order';
@@ -259,7 +259,7 @@ begin
  select quantity_on_hand into v_stock from public.restaurant_menu_item_inventory
  where menu_item_id='00000000-0000-4000-8000-000000000301' and variant_name='كبير';
  if v_stock<>8 then raise exception 'Invalid order payload changed inventory'; end if;
-end $$;
+end $block$;
 
 -- Stock exhaustion must reject the order without leaving parent rows or a reservation.
 reset role;
@@ -268,7 +268,7 @@ set quantity_on_hand=1
 where menu_item_id='00000000-0000-4000-8000-000000000301' and variant_name='كبير';
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
-do $
+do $block$
 declare v_before integer; v_after integer;
 begin
  select count(*) into v_before from public.service_requests where request_type='food_order';
@@ -285,7 +285,7 @@ begin
  end;
  select count(*) into v_after from public.service_requests where request_type='food_order';
  if v_after<>v_before then raise exception 'Insufficient stock left a partial order'; end if;
-end $;
+end $block$;
 reset role;
 update public.restaurant_menu_item_inventory
 set quantity_on_hand=10
@@ -294,7 +294,7 @@ set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 
 -- Customer cancels before acceptance: inventory is restored exactly once.
-do $$
+do $block$
 declare v_order uuid; v_stock integer;
 begin
  select id into v_order from public.service_requests where request_type='food_order' limit 1;
@@ -307,13 +307,13 @@ begin
  if exists(select 1 from private.restaurant_order_inventory_reservations where request_id=v_order) then
   raise exception 'Customer cancellation left a stock reservation';
  end if;
-end $$;
+end $block$;
 
 -- A second customer cannot cancel the first customer's order.
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
-do $$
+do $block$
 declare v_order uuid;
 begin
  select id into v_order from public.service_requests where request_type='food_order' limit 1;
@@ -323,13 +323,13 @@ begin
  exception when others then
   if sqlerrm='Cross-customer cancellation unexpectedly succeeded' then raise; end if;
  end;
-end $$;
+end $block$;
 
 -- Customer address book: max 8, one default, owner isolation and default promotion.
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
-do $$
+do $block$
 declare v_id uuid; v_second uuid; i integer; v_count integer;
 begin
  v_id:=public.save_customer_delivery_address(null,'المنزل','عميل الاختبار','01012345678','العبور','شارع 1','1','2',30.1,31.1,true);
@@ -353,13 +353,13 @@ begin
  if (select count(*) from public.customer_delivery_addresses where user_id=auth.uid() and is_default)<>1 then
   raise exception 'Deleting the default address did not promote another address';
  end if;
-end $$;
+end $block$;
 
 -- A different account sees no saved addresses and cannot delete another account's address.
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
-do $$
+do $block$
 declare v_count integer; v_other_id uuid;
 begin
  select count(*) into v_count from public.customer_delivery_addresses;
@@ -368,13 +368,13 @@ begin
  if public.delete_customer_delivery_address(v_other_id) then
   raise exception 'Cross-customer address deletion unexpectedly succeeded';
  end if;
-end $$;
+end $block$;
 
 -- Restaurant manager workflow and inventory release on rejection.
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
-do $$
+do $block$
 declare v_order uuid;
 begin
  v_order:=public.create_food_order_atomic_v2(
@@ -383,11 +383,11 @@ begin
   'عميل الاختبار','01012345678','شارع الاختبار',30.123,31.456,'العبور',
   '[{"menu_item_id":"00000000-0000-4000-8000-000000000301","quantity":1,"variant_name":"كبير"}]'::jsonb,null
  );
-end $$;
+end $block$;
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
-do $$
+do $block$
 declare v_order uuid; v_stock integer; v_state text;
 begin
  select id into v_order from public.service_requests where request_type='food_order' and status='open' order by created_at desc limit 1;
@@ -412,13 +412,13 @@ begin
  exception when others then
   if sqlerrm='Invalid backward order transition unexpectedly accepted' then raise; end if;
  end;
-end $$;
+end $block$;
 
 -- A pending order rejected by the restaurant restores its inventory and records a reason.
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
-do $$
+do $block$
 declare v_order uuid;
 begin
  v_order:=public.create_food_order_atomic_v2(
@@ -427,11 +427,11 @@ begin
   'عميل الاختبار','01012345678','شارع الاختبار',30.123,31.456,'العبور',
   '[{"menu_item_id":"00000000-0000-4000-8000-000000000301","quantity":1,"variant_name":"كبير"}]'::jsonb,null
  );
-end $$;
+end $block$;
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
-do $$
+do $block$
 declare v_order uuid; v_stock integer;
 begin
  select id into v_order from public.service_requests where request_type='food_order' and status='open' order by created_at desc limit 1;
@@ -444,11 +444,11 @@ begin
  if not exists(select 1 from public.restaurant_order_stage_events where request_id=v_order and to_status='rejected' and reason='المطعم مغلق') then
   raise exception 'Restaurant rejection reason was not audited';
  end if;
-end $$;
+end $block$;
 
 -- Anonymous clients cannot execute privileged RPCs; authenticated customers cannot list restaurant orders.
 reset role;
-do $$
+do $block$
 begin
  if has_function_privilege('anon','public.create_food_order_atomic_v2(uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text)','EXECUTE') then
   raise exception 'Anonymous role can execute atomic food order RPC';
@@ -456,6 +456,6 @@ begin
  if has_function_privilege('authenticated','public.list_restaurant_orders_v2(uuid,integer)','EXECUTE') is false then
   raise exception 'Authenticated role must reach manager-guarded restaurant list RPC';
  end if;
-end $$;
+end $block$;
 
 \echo 'Maaref full food-order PostgreSQL integration tests passed.'
