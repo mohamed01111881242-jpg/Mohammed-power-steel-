@@ -301,7 +301,7 @@ begin
 end $block$;
 reset role;
 update public.restaurant_menu_item_inventory
-set quantity_on_hand=10
+set quantity_on_hand=8
 where menu_item_id='00000000-0000-4000-8000-000000000301' and variant_name='كبير';
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
