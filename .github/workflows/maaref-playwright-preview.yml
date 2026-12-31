@@ -29,7 +29,8 @@ permissions:
 
 jobs:
   chromium-smoke:
-    runs-on: ubuntu-latest
+    # Pin a supported runner instead of ubuntu-latest (which moved to Ubuntu 26.04).
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Check out preview branch
