@@ -5,6 +5,7 @@ import vm from 'node:vm';
 const customer = readFileSync('customer.html', 'utf8');
 const restaurant = readFileSync('restaurant.html', 'utf8');
 const checkout = readFileSync('restaurant-checkout.html', 'utf8');
+const tempCourier = readFileSync('maaref-temp-courier.js', 'utf8');
 const isolatedFiles = [
   ['customer.html', 'restaurant-menu-preview/customer.html'],
   ['customer.html', 'restaurant-menu-preview/index.html'],
@@ -69,5 +70,11 @@ assert.match(restaurant, /id="showPublicMenuQr"/);
 assert.match(restaurant, /id="menuQrImage"/);
 assert.match(restaurant, /api\.qrserver\.com\/v1\/create-qr-code/);
 assert.match(restaurant, /refreshMenuShare\(\);/);
+
+// Customer experience must not expose assistant or temporary-courier booking.
+assert.doesNotMatch(customer, /maarefAiWidget|maarefAiHistory|platform-assistant|maaref-temp-courier\\.js|#temp-bookings/);
+assert.match(restaurant, /window\\.MAAREF_TEMP_DB=db/);
+assert.match(restaurant, /maaref-temp-courier\\.js/);
+assert.match(tempCourier, /path\\.indexOf\\('restaurant'\\)>=0/);
 
 console.log('Restaurant menu deep-link, share, QR, checkout handoff, and inline JS checks passed.');
