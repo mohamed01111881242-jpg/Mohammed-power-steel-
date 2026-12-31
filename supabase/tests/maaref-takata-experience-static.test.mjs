@@ -116,7 +116,7 @@ assert.match(foodOrderPostgresTest, /Another customer approved a food delivery q
 assert.ok(foodOrderReadyDispatchMigration.indexOf('update_restaurant_order_stage_v2') >= 0 && foodOrderReadyDispatchMigration.indexOf('create_restaurant_food_order_delivery_request') > foodOrderReadyDispatchMigration.indexOf('update_restaurant_order_stage_v2'), 'ready transition and delivery creation must share one server transaction');
 assert.match(restaurant, /mark_restaurant_food_order_ready_and_prepare_delivery_v2/, 'restaurant ready action must create its delivery task through the atomic RPC');
 assert.match(foodOrderDeliveryQuoteMigration, /approve_restaurant_food_order_delivery_quote_v2/, 'customer quote approval must be enforced by a server RPC');
-assert.match(foodOrderDeliveryQuoteMigration, /id=gen_random_uuid\(\)/, 'recalculated delivery quotes must rotate their approval token so stale customer screens cannot approve a new amount');
+assert.match(foodOrderDeliveryQuoteMigration, /approval_token=gen_random_uuid\(\)/, 'recalculated delivery quotes must rotate their approval token so stale customer screens cannot approve a new amount');
 assert.match(foodOrderDeliveryQuoteMigration, /quote no longer matches the current road route/i, 'approval must verify the quote against the latest persisted route snapshot');
 assert.match(foodOrderPostgresTest, /reused a stale quote id/, 'PostgreSQL integration must prove quote identity rotation on recalculation');
 assert.match(foodOrderDeliveryQuoteMigration, /delivery_fee_egp=v_quote\.delivery_fee_egp/, 'delivery fee must be stored only from the server quote');
