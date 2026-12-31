@@ -35,4 +35,12 @@ assert.match(customer, /aria-controls/, 'customer smart search must connect the 
 assert.match(customer, /ArrowDown/, 'customer smart search must support keyboard navigation');
 assert.match(theme, /\.maaref-search-suggestions/, 'smart search suggestions must have responsive styling');
 
+
+assert.match(customer, /function normalizeRestaurantCartItem/, 'restored restaurant cart items must be normalized before rendering');
+assert.match(customer, /restaurantCart=savedRestaurantCart\.items\.map\(normalizeRestaurantCartItem\)\.filter\(Boolean\)/, 'invalid restored cart lines must be discarded');
+assert.match(customer, /Number\.isFinite\(unitPrice\)/, 'restaurant item prices must be finite before adding to cart');
+assert.match(customer, /chosen\.some\(a=>!a\.name\|\|!Number\.isFinite\(a\.price\)\|\|a\.price<0\)/, 'invalid add-on prices must be rejected');
+assert.match(customer, /قيمة الأصناف والإضافات:/, 'cart must clearly disclose the items and add-ons subtotal');
+assert.match(customer, /ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false/, 'restaurant checkout must remain fail-closed until atomic order creation is approved');
+
 console.log('Maaref customer/courier experience checks passed.');
