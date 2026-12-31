@@ -130,23 +130,23 @@ create table public.delivery_courier_profiles (
 \i supabase/migrations/20261231180000_maaref_food_order_domain_foundation.sql
 
 insert into auth.users(id) values
- ('00000000-0000-0000-0000-000000000001'),
- ('00000000-0000-0000-0000-000000000002'),
- ('00000000-0000-0000-0000-000000000003');
+ ('00000000-0000-4000-8000-000000000001'),
+ ('00000000-0000-4000-8000-000000000002'),
+ ('00000000-0000-4000-8000-000000000003');
 insert into public.organizations(id,name,account_type,is_listed,city) values
- ('00000000-0000-0000-0000-000000000101','عميل الاختبار الأول','customer',true,'العبور'),
- ('00000000-0000-0000-0000-000000000102','عميل الاختبار الثاني','customer',true,'العبور'),
- ('00000000-0000-0000-0000-000000000201','مطعم الاختبار','restaurant',true,'العبور');
+ ('00000000-0000-4000-8000-000000000101','عميل الاختبار الأول','customer',true,'العبور'),
+ ('00000000-0000-4000-8000-000000000102','عميل الاختبار الثاني','customer',true,'العبور'),
+ ('00000000-0000-4000-8000-000000000201','مطعم الاختبار','restaurant',true,'العبور');
 insert into private.test_org_memberships values
- ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000101','owner'),
- ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000102','owner'),
- ('00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000201','owner'),
- ('00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000201','admin'),
- ('00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000201','manager');
+ ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000101','owner'),
+ ('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000102','owner'),
+ ('00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000201','owner'),
+ ('00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000201','admin'),
+ ('00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000201','manager');
 
 insert into public.restaurant_menu_items(id,organization_id,name,price_egp,is_available,addons,price_options)
 values (
- '00000000-0000-0000-0000-000000000301','00000000-0000-0000-0000-000000000201',
+ '00000000-0000-4000-8000-000000000301','00000000-0000-4000-8000-000000000201',
  'وجبة اختبار',85,true,
  '[{"name":"صوص","price":10},{"name":"جبنة","price":15}]'::jsonb,
  '[{"name":"كبير","price":100},{"name":"صغير","price":70}]'::jsonb
@@ -154,13 +154,13 @@ values (
 insert into public.restaurant_menu_item_inventory(
  menu_item_id,restaurant_organization_id,variant_name,track_inventory,quantity_on_hand,is_available
 ) values (
- '00000000-0000-0000-0000-000000000301','00000000-0000-0000-0000-000000000201',
+ '00000000-0000-4000-8000-000000000301','00000000-0000-4000-8000-000000000201',
  'كبير',true,10,true
 );
 
 -- Customer creates an order; all prices are recalculated from the restaurant menu.
 set role authenticated;
-select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 do $$
 declare
  v_order uuid;
@@ -169,26 +169,26 @@ declare
  v_stock integer;
 begin
  v_order:=public.create_food_order_atomic_v2(
-  '10000000-0000-0000-0000-000000000001',
-  '00000000-0000-0000-0000-000000000101',
-  '00000000-0000-0000-0000-000000000201',
+  '10000000-0000-4000-8000-000000000001',
+  '00000000-0000-4000-8000-000000000101',
+  '00000000-0000-4000-8000-000000000201',
   'عميل الاختبار','01012345678','شارع الاختبار، عمارة 1',30.123,31.456,'العبور',
-  '[{"menu_item_id":"00000000-0000-0000-0000-000000000301","quantity":2,"variant_name":"كبير","addons":["صوص"]}]'::jsonb,
+  '[{"menu_item_id":"00000000-0000-4000-8000-000000000301","quantity":2,"variant_name":"كبير","addons":["صوص"]}]'::jsonb,
   'بدون بصل'
  );
  v_repeat:=public.create_food_order_atomic_v2(
-  '10000000-0000-0000-0000-000000000001',
-  '00000000-0000-0000-0000-000000000101',
-  '00000000-0000-0000-0000-000000000201',
+  '10000000-0000-4000-8000-000000000001',
+  '00000000-0000-4000-8000-000000000101',
+  '00000000-0000-4000-8000-000000000201',
   'عميل الاختبار','01012345678','شارع الاختبار، عمارة 1',30.123,31.456,'العبور',
-  '[{"menu_item_id":"00000000-0000-0000-0000-000000000301","quantity":2,"variant_name":"كبير","addons":["صوص"]}]'::jsonb,
+  '[{"menu_item_id":"00000000-0000-4000-8000-000000000301","quantity":2,"variant_name":"كبير","addons":["صوص"]}]'::jsonb,
   'بدون بصل'
  );
  if v_order<>v_repeat then raise exception 'Idempotent retry returned a different request'; end if;
  select sum(line_total_egp) into v_total from public.restaurant_order_items where request_id=v_order;
  if v_total<>220 then raise exception 'Server price calculation mismatch: %',v_total; end if;
  select quantity_on_hand into v_stock from public.restaurant_menu_item_inventory
- where menu_item_id='00000000-0000-0000-0000-000000000301' and variant_name='كبير';
+ where menu_item_id='00000000-0000-4000-8000-000000000301' and variant_name='كبير';
  if v_stock<>8 then raise exception 'Inventory was not reserved exactly once: %',v_stock; end if;
  if (select count(*) from public.service_requests where request_type='food_order')<>1 then
   raise exception 'Idempotent retry created a duplicate food order';
@@ -203,11 +203,11 @@ do $$
 begin
  begin
   perform public.create_food_order_atomic_v2(
-   '10000000-0000-0000-0000-000000000001',
-   '00000000-0000-0000-0000-000000000101',
-   '00000000-0000-0000-0000-000000000201',
+   '10000000-0000-4000-8000-000000000001',
+   '00000000-0000-4000-8000-000000000101',
+   '00000000-0000-4000-8000-000000000201',
    'عميل الاختبار','01012345678','شارع الاختبار، عمارة 1',30.123,31.456,'العبور',
-   '[{"menu_item_id":"00000000-0000-0000-0000-000000000301","quantity":3,"variant_name":"كبير","addons":["صوص"]}]'::jsonb,
+   '[{"menu_item_id":"00000000-0000-4000-8000-000000000301","quantity":3,"variant_name":"كبير","addons":["صوص"]}]'::jsonb,
    'بدون بصل'
   );
   raise exception 'Changed payload unexpectedly reused an idempotency key';
@@ -224,8 +224,8 @@ begin
  select count(*) into v_before from public.service_requests where request_type='food_order';
  begin
   perform public.create_food_order_atomic_v2(
-   '10000000-0000-0000-0000-000000000002',
-   '00000000-0000-0000-0000-000000000101','00000000-0000-0000-0000-000000000201',
+   '10000000-0000-4000-8000-000000000002',
+   '00000000-0000-4000-8000-000000000101','00000000-0000-4000-8000-000000000201',
    'عميل الاختبار','01012345678','عنوان',30,31,'العبور',
    '[{"menu_item_id":"not-a-uuid","quantity":1}]'::jsonb,null);
   raise exception 'Malformed UUID unexpectedly accepted';
@@ -234,20 +234,20 @@ begin
  end;
  begin
   perform public.create_food_order_atomic_v2(
-   '10000000-0000-0000-0000-000000000003',
-   '00000000-0000-0000-0000-000000000101','00000000-0000-0000-0000-000000000201',
+   '10000000-0000-4000-8000-000000000003',
+   '00000000-0000-4000-8000-000000000101','00000000-0000-4000-8000-000000000201',
    'عميل الاختبار','01012345678','عنوان',30,31,'العبور',
-   '[{"menu_item_id":"00000000-0000-0000-0000-000000000301","quantity":0}]'::jsonb,null);
+   '[{"menu_item_id":"00000000-0000-4000-8000-000000000301","quantity":0}]'::jsonb,null);
   raise exception 'Zero quantity unexpectedly accepted';
  exception when others then
   if sqlerrm='Zero quantity unexpectedly accepted' then raise; end if;
  end;
  begin
   perform public.create_food_order_atomic_v2(
-   '10000000-0000-0000-0000-000000000004',
-   '00000000-0000-0000-0000-000000000101','00000000-0000-0000-0000-000000000201',
+   '10000000-0000-4000-8000-000000000004',
+   '00000000-0000-4000-8000-000000000101','00000000-0000-4000-8000-000000000201',
    'عميل الاختبار','01012345678','عنوان',30,31,'العبور',
-   '[{"menu_item_id":"00000000-0000-0000-0000-000000000301","quantity":1,"variant_name":"كبير","addons":["غير موجود"]}]'::jsonb,null);
+   '[{"menu_item_id":"00000000-0000-4000-8000-000000000301","quantity":1,"variant_name":"كبير","addons":["غير موجود"]}]'::jsonb,null);
   raise exception 'Unknown add-on unexpectedly accepted';
  exception when others then
   if sqlerrm='Unknown add-on unexpectedly accepted' then raise; end if;
@@ -255,7 +255,7 @@ begin
  select count(*) into v_stock from public.service_requests where request_type='food_order';
  if v_stock<>v_before then raise exception 'Invalid order payload left partial order rows'; end if;
  select quantity_on_hand into v_stock from public.restaurant_menu_item_inventory
- where menu_item_id='00000000-0000-0000-0000-000000000301' and variant_name='كبير';
+ where menu_item_id='00000000-0000-4000-8000-000000000301' and variant_name='كبير';
  if v_stock<>8 then raise exception 'Invalid order payload changed inventory'; end if;
 end $$;
 
@@ -268,7 +268,7 @@ begin
   raise exception 'Customer cancellation did not return success';
  end if;
  select quantity_on_hand into v_stock from public.restaurant_menu_item_inventory
- where menu_item_id='00000000-0000-0000-0000-000000000301' and variant_name='كبير';
+ where menu_item_id='00000000-0000-4000-8000-000000000301' and variant_name='كبير';
  if v_stock<>10 then raise exception 'Customer cancellation did not restore stock: %',v_stock; end if;
  if exists(select 1 from private.restaurant_order_inventory_reservations where request_id=v_order) then
   raise exception 'Customer cancellation left a stock reservation';
@@ -278,7 +278,7 @@ end $$;
 -- A second customer cannot cancel the first customer's order.
 reset role;
 set role authenticated;
-select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
 do $$
 declare v_order uuid;
 begin
@@ -294,7 +294,7 @@ end $$;
 -- Customer address book: max 8, one default, owner isolation and default promotion.
 reset role;
 set role authenticated;
-select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 do $$
 declare v_id uuid; v_second uuid; i integer; v_count integer;
 begin
@@ -324,7 +324,7 @@ end $$;
 -- A different account sees no saved addresses and cannot delete another account's address.
 reset role;
 set role authenticated;
-select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
 do $$
 declare v_count integer; v_other_id uuid;
 begin
@@ -339,41 +339,41 @@ end $$;
 -- Restaurant manager workflow and inventory release on rejection.
 reset role;
 set role authenticated;
-select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 do $$
 declare v_order uuid;
 begin
  v_order:=public.create_food_order_atomic_v2(
-  '10000000-0000-0000-0000-000000000005',
-  '00000000-0000-0000-0000-000000000101','00000000-0000-0000-0000-000000000201',
+  '10000000-0000-4000-8000-000000000005',
+  '00000000-0000-4000-8000-000000000101','00000000-0000-4000-8000-000000000201',
   'عميل الاختبار','01012345678','شارع الاختبار',30.123,31.456,'العبور',
-  '[{"menu_item_id":"00000000-0000-0000-0000-000000000301","quantity":1,"variant_name":"كبير"}]'::jsonb,null
+  '[{"menu_item_id":"00000000-0000-4000-8000-000000000301","quantity":1,"variant_name":"كبير"}]'::jsonb,null
  );
 end $$;
 reset role;
 set role authenticated;
-select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
 do $$
 declare v_order uuid; v_stock integer; v_state text;
 begin
  select id into v_order from public.service_requests where request_type='food_order' and status='open' order by created_at desc limit 1;
- v_state:=public.update_restaurant_order_stage_v2('00000000-0000-0000-0000-000000000201',v_order,'confirmed',25,null,null);
+ v_state:=public.update_restaurant_order_stage_v2('00000000-0000-4000-8000-000000000201',v_order,'confirmed',25,null,null);
  if v_state<>'confirmed' then raise exception 'Restaurant acceptance failed'; end if;
- v_state:=public.update_restaurant_order_stage_v2('00000000-0000-0000-0000-000000000201',v_order,'preparing',null,null,null);
+ v_state:=public.update_restaurant_order_stage_v2('00000000-0000-4000-8000-000000000201',v_order,'preparing',null,null,null);
  if v_state<>'preparing' then raise exception 'Restaurant preparation transition failed'; end if;
- v_state:=public.update_restaurant_order_stage_v2('00000000-0000-0000-0000-000000000201',v_order,'ready',null,null,null);
+ v_state:=public.update_restaurant_order_stage_v2('00000000-0000-4000-8000-000000000201',v_order,'ready',null,null,null);
  if v_state<>'ready' then raise exception 'Restaurant ready transition failed'; end if;
  if exists(select 1 from private.restaurant_order_inventory_reservations where request_id=v_order) then
   raise exception 'Ready order retained a stock reservation';
  end if;
  select quantity_on_hand into v_stock from public.restaurant_menu_item_inventory
- where menu_item_id='00000000-0000-0000-0000-000000000301' and variant_name='كبير';
+ where menu_item_id='00000000-0000-4000-8000-000000000301' and variant_name='كبير';
  if v_stock<>9 then raise exception 'Ready order did not commit inventory deduction: %',v_stock; end if;
- if (select count(*) from public.list_restaurant_orders_v2('00000000-0000-0000-0000-000000000201',80) where request_id=v_order)<>1 then
+ if (select count(*) from public.list_restaurant_orders_v2('00000000-0000-4000-8000-000000000201',80) where request_id=v_order)<>1 then
   raise exception 'Restaurant order queue did not return the order';
  end if;
  begin
-  perform public.update_restaurant_order_stage_v2('00000000-0000-0000-0000-000000000201',v_order,'confirmed',null,null,null);
+  perform public.update_restaurant_order_stage_v2('00000000-0000-4000-8000-000000000201',v_order,'confirmed',null,null,null);
   raise exception 'Invalid backward order transition unexpectedly accepted';
  exception when others then
   if sqlerrm='Invalid backward order transition unexpectedly accepted' then raise; end if;
@@ -383,29 +383,29 @@ end $$;
 -- A pending order rejected by the restaurant restores its inventory and records a reason.
 reset role;
 set role authenticated;
-select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 do $$
 declare v_order uuid;
 begin
  v_order:=public.create_food_order_atomic_v2(
-  '10000000-0000-0000-0000-000000000006',
-  '00000000-0000-0000-0000-000000000101','00000000-0000-0000-0000-000000000201',
+  '10000000-0000-4000-8000-000000000006',
+  '00000000-0000-4000-8000-000000000101','00000000-0000-4000-8000-000000000201',
   'عميل الاختبار','01012345678','شارع الاختبار',30.123,31.456,'العبور',
-  '[{"menu_item_id":"00000000-0000-0000-0000-000000000301","quantity":1,"variant_name":"كبير"}]'::jsonb,null
+  '[{"menu_item_id":"00000000-0000-4000-8000-000000000301","quantity":1,"variant_name":"كبير"}]'::jsonb,null
  );
 end $$;
 reset role;
 set role authenticated;
-select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
 do $$
 declare v_order uuid; v_stock integer;
 begin
  select id into v_order from public.service_requests where request_type='food_order' and status='open' order by created_at desc limit 1;
- if public.update_restaurant_order_stage_v2('00000000-0000-0000-0000-000000000201',v_order,'rejected',null,null,'المطعم مغلق')<>'rejected' then
+ if public.update_restaurant_order_stage_v2('00000000-0000-4000-8000-000000000201',v_order,'rejected',null,null,'المطعم مغلق')<>'rejected' then
   raise exception 'Restaurant rejection failed';
  end if;
  select quantity_on_hand into v_stock from public.restaurant_menu_item_inventory
- where menu_item_id='00000000-0000-0000-0000-000000000301' and variant_name='كبير';
+ where menu_item_id='00000000-0000-4000-8000-000000000301' and variant_name='كبير';
  if v_stock<>9 then raise exception 'Restaurant rejection did not restore stock: %',v_stock; end if;
  if not exists(select 1 from public.restaurant_order_stage_events where request_id=v_order and to_status='rejected' and reason='المطعم مغلق') then
   raise exception 'Restaurant rejection reason was not audited';
