@@ -9,6 +9,7 @@ on:
       - "business-tools.html"
       - "maaref.webmanifest"
       - "maaref-icon.svg"
+      - "maaref-sw.js"
       - "restaurant-menu-preview/**"
       - "supabase/tests/restaurant-menu-preview-static.test.mjs"
       - "restaurant.html"
