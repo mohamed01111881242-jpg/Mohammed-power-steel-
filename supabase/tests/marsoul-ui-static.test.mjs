@@ -43,6 +43,14 @@ assert.ok(courier.includes('صيغة البريد الإلكتروني غير ص
 assert.ok(courier.includes("button.disabled=true") && courier.includes("finally{"), 'Courier signup must prevent duplicate clicks and always restore the submit button');
 assert.ok(courier.includes('أُرسل طلب إنشاء الحساب') && courier.includes('لم نتمكن من إكمال التسجيل'), 'Courier signup must distinguish email-confirmation flow from network/service failures');
 assert.ok(courier.includes('user_already_exists') && courier.includes('signInWithPassword({email,password})'), 'Existing Maaref Auth accounts must be reused for Marsoul courier profile registration instead of creating duplicate Auth users');
+
+assert.ok(admin.includes('id="operations"') && admin.includes('مركز تشغيل مرسول'), 'Marsoul admin must open with a dedicated operations cockpit');
+assert.ok(admin.includes('opsKpis') && admin.includes('opsQueues') && admin.includes('renderOpsBoard'), 'Operations cockpit must summarize live work queues from server-backed records');
+assert.ok(admin.includes("awaiting_customer_approval") && admin.includes("status==='ready'||j.status==='dispatching'"), 'Operations cockpit must expose customer approvals and unassigned dispatch work');
+assert.ok(admin.includes('pendingPayouts') && admin.includes('pendingCouriers'), 'Operations cockpit must track courier onboarding and payout backlogs');
+assert.ok(admin.includes('setInterval(()=>{if(document.visibilityState===\'visible\')refreshOpsBoard();},30000)'), 'Operations cockpit must refresh periodically only while the admin tab is visible');
+assert.ok(admin.includes('الأرقام المعروضة قديمة؛ لا تعتمد عليها حتى ينجح التحديث'), 'Operations cockpit must warn when a refresh fails instead of presenting stale data as current');
+
 assert.ok(admin.includes("signInWithPassword"), 'Admin login must use email/password');
 assert.ok(customer.includes('marsoul_customer_list_pending_fees') && customer.includes('marsoul_customer_approve_fee'), 'Customer approval page must use the protected fee approval RPCs');
 assert.ok(customer.includes("data?.status==='dispatching'") && customer.includes('أقرب المندوبين المتاحين'), 'Customer approval page must explain automatic geo dispatch results');
