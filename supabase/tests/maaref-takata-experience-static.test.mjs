@@ -285,3 +285,6 @@ assert.match(platformDealsMigration, /minimum_order_quantity integer not null de
 assert.match(platformDealsMigration, /wholesale_unit_price_egp numeric/, 'platform deals must support a wholesale unit price');
 assert.match(admin, /name="minimum_order_quantity"/, 'owner deal form must configure minimum quantity');
 assert.match(restaurant, /سعر الجملة للمطعم/, 'restaurant app must show the wholesale price context');
+
+assert.match(customer, /platform_deal=/, 'deal partner cards must deep-link to the selected restaurant menu');
+assert.match(customer, /activeDeal\.platform_deal_participations/, 'selected restaurant menu must confirm its approved deal participation');
