@@ -132,14 +132,22 @@ Deno.serve(async (req: Request) => {
       road_duration_seconds: Math.ceil(road.duration),
       route_geometry: road.geometry,
       route_provider: "osrm",
+    };
+    const { error: routeSnapshotError } = await admin.from("delivery_route_details")
+      .update(routeSnapshot).eq("delivery_request_id", requestId);
+    if (routeSnapshotError) return json({ error: "تم حساب الطريق لكن تعذر حفظ تفاصيله بأمان." }, 500);
+
+    // Route-change trigger intentionally clears all previous quote metadata. Save the
+    // new quote snapshot in a separate update after that invalidation has completed.
+    const quoteSnapshot = {
       quoted_delivery_fee_egp: price.delivery_fee_egp,
       pricing_rule_id: price.pricing_rule_id,
       quote_created_at: new Date().toISOString(),
       quote_expires_at: expiresAt,
     };
-    const { error: routeSnapshotError } = await admin.from("delivery_route_details")
-      .update(routeSnapshot).eq("delivery_request_id", requestId);
-    if (routeSnapshotError) return json({ error: "تم حساب الطريق لكن تعذر حفظ تفاصيله بأمان." }, 500);
+    const { error: quoteSnapshotError } = await admin.from("delivery_route_details")
+      .update(quoteSnapshot).eq("delivery_request_id", requestId);
+    if (quoteSnapshotError) return json({ error: "تم حفظ الطريق لكن تعذر تثبيت عرض السعر الحالي." }, 500);
 
     const saveQuoteRpc = isFoodOrderCustomer
       ? "save_customer_food_delivery_route_quote"
