@@ -291,3 +291,5 @@ assert.match(customer, /activeDeal\.platform_deal_participations/, 'selected res
 
 assert.match(admin, /id="platformDealAdminList"/, 'owner dashboard must list and control active Maaref deals');
 assert.match(admin, /data-platform-deal-admin-status/, 'owner dashboard must pause or resume platform deals');
+
+assert.match(customer, /if\(selectedRestaurantId\)drawRestaurantMenus\(\)/, 'deal deep links must render the selected restaurant menu with deal context after deal data loads');
