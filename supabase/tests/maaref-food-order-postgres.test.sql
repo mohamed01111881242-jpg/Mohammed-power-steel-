@@ -677,11 +677,28 @@ begin
 end
 $assert$;
 
+-- A stale token from before route recalculation must not approve the latest amount.
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+do $assert$
+declare v_order uuid; v_old_token uuid;
+begin
+ v_order:=public.test_food_order_request_id('10000000-0000-4000-8000-000000000005');
+ v_old_token:=current_setting('test.old_delivery_quote_token')::uuid;
+ begin
+  perform public.approve_restaurant_food_order_delivery_quote_v2(v_order,v_old_token);
+  raise exception 'Stale delivery quote token unexpectedly approved';
+ exception when others then
+  if sqlerrm='Stale delivery quote token unexpectedly approved' then raise; end if;
+ end;
+end
+$assert$;
+
 -- A different customer cannot approve this quote.
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
 do $block$
-declare v_order uuid; v_quote_token uuid; v_old_token uuid;
+declare v_order uuid; v_quote_token uuid;
 begin
  v_order:=public.test_food_order_request_id('10000000-0000-4000-8000-000000000005');
  v_quote_token:=public.test_food_delivery_quote_token(v_order);
