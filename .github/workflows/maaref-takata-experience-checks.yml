@@ -12,7 +12,7 @@ on:
       - ".github/workflows/maaref-takata-experience-checks.yml"
   pull_request:
     branches:
-      - release/maaref-clean-predeploy-20261230
+      - feature/maaref-restaurant-menu-preview-20261231
     paths:
       - "customer.html"
       - "courier.html"
