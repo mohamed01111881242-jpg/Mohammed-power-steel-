@@ -134,7 +134,7 @@ const SUPABASE_KEY='sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const MAAREF_PREVIEW_READ_ONLY=/^[a-f0-9]{8}-/i.test(location.hostname);
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let user=null,orgs=[],current=null,orders=[],menuRows=[],inventoryRows=[],restaurantOrderChannel=null,filter='all',knownOrderIds=new Set(),ordersBaselineLoaded=false,soundEnabled=localStorage.getItem('maaref_restaurant_sound')==='1',restaurantMetrics=null,pickupLocation=null,deliveryStatuses={},deliveryPartnerOptions=[],deliveryPartners=[];
+let user=null,orgs=[],current=null,orders=[],menuRows=[],inventoryRows=[],restaurantOrderChannel=null,restaurantRealtimeRetryTimer=null,restaurantRealtimeFallbackTimer=null,restaurantRealtimeGeneration=0,restaurantRealtimeBackoff=1000,filter='all',knownOrderIds=new Set(),ordersBaselineLoaded=false,soundEnabled=localStorage.getItem('maaref_restaurant_sound')==='1',restaurantMetrics=null,pickupLocation=null,deliveryStatuses={},deliveryPartnerOptions=[],deliveryPartners=[];
 const days=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 function statusName(s){return ({pending:'طلب جديد — ينتظر قرار المطعم',confirmed:'بانتظار بدء التجهيز',preparing:'قيد التحضير',ready:'جاهز للاستلام',rejected:'مرفوض',cancelled:'ملغي'})[s]||s||'—';}
 function statusClass(s){return ['ready','confirmed'].includes(s)?'green':['rejected','cancelled'].includes(s)?'red':s==='preparing'?'red':'';}
@@ -166,12 +166,46 @@ $('#showPublicMenuQr')?.addEventListener('click',()=>{
  $('#menuQrStatus').textContent='امسح الرمز بكاميرا الهاتف لفتح منيو هذا المطعم.';
 });
 async function chooseOrg(){current=orgs[Number($('#orgSelect').value)||0];if(!current)return;subscribeRestaurantOrderChanges();refreshMenuShare();const o=current.organizations;$('#orgName').textContent=o.name;$('#orgMeta').textContent=(o.city||'')+' · '+(['owner','admin','manager'].includes(current.member_role)?'صلاحية إدارة':'صلاحية عرض فقط');const can=['owner','admin','manager'].includes(current.member_role);document.querySelectorAll('#menuForm input,#menuForm textarea,#menuForm button,#hoursRows input,#saveHours,#pickupAddress,#detectPickupLocation,#savePickupLocation,#deliveryPartnerSelect,#deliveryPartnerPriority,#addDeliveryPartner').forEach(el=>el.disabled=!can);await Promise.all([loadOrders(),loadMenu(),loadHours(),loadMetrics(),loadPickupLocation(),loadDeliveryPartners()]);}
+function clearRestaurantRealtimeTimers(){
+ if(restaurantRealtimeRetryTimer){clearTimeout(restaurantRealtimeRetryTimer);restaurantRealtimeRetryTimer=null;}
+ if(restaurantRealtimeFallbackTimer){clearInterval(restaurantRealtimeFallbackTimer);restaurantRealtimeFallbackTimer=null;}
+}
+function scheduleRestaurantRealtimeRecovery(generation,organizationId){
+ if(generation!==restaurantRealtimeGeneration||current?.organization_id!==organizationId)return;
+ if(!restaurantRealtimeFallbackTimer){
+  restaurantRealtimeFallbackTimer=setInterval(()=>{
+   if(document.visibilityState==='visible'&&current?.organization_id===organizationId)loadOrders();
+  },45000);
+ }
+ if(restaurantRealtimeRetryTimer)return;
+ const delay=Math.min(30000,restaurantRealtimeBackoff);
+ restaurantRealtimeBackoff=Math.min(30000,restaurantRealtimeBackoff*2);
+ restaurantRealtimeRetryTimer=setTimeout(()=>{
+  restaurantRealtimeRetryTimer=null;
+  if(generation===restaurantRealtimeGeneration&&current?.organization_id===organizationId)subscribeRestaurantOrderChanges();
+ },delay);
+}
 function subscribeRestaurantOrderChanges(){
+ restaurantRealtimeGeneration++;
+ const generation=restaurantRealtimeGeneration;
+ clearRestaurantRealtimeTimers();
  if(restaurantOrderChannel){db.removeChannel(restaurantOrderChannel);restaurantOrderChannel=null;}
  if(!current)return;
- restaurantOrderChannel=db.channel('maaref-restaurant-orders-'+current.organization_id)
-  .on('postgres_changes',{event:'*',schema:'public',table:'restaurant_order_operations',filter:'restaurant_organization_id=eq.'+current.organization_id},()=>{loadOrders();})
-  .subscribe(status=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('Restaurant live order updates unavailable; manual refresh remains available.');});
+ const organizationId=current.organization_id;
+ restaurantOrderChannel=db.channel('maaref-restaurant-orders-'+organizationId)
+  .on('postgres_changes',{event:'*',schema:'public',table:'restaurant_order_operations',filter:'restaurant_organization_id=eq.'+organizationId},()=>{if(generation===restaurantRealtimeGeneration)loadOrders();})
+  .subscribe(status=>{
+   if(generation!==restaurantRealtimeGeneration)return;
+   if(status==='SUBSCRIBED'){
+    restaurantRealtimeBackoff=1000;
+    clearRestaurantRealtimeTimers();
+    return;
+   }
+   if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
+    console.warn('Restaurant realtime connection interrupted; retrying with bounded backoff and temporary polling.');
+    scheduleRestaurantRealtimeRecovery(generation,organizationId);
+   }
+  });
 }
 function parseLines(raw){return raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(line=>{const i=line.lastIndexOf(':');if(i<1)throw new Error('اكتب كل سطر بالشكل: الاسم: السعر');const name=line.slice(0,i).trim(),price=Number(line.slice(i+1).trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.'));if(!name||!Number.isFinite(price)||price<0)throw new Error('راجع اسم وسعر كل اختيار أو إضافة.');return {name,price};}).slice(0,30);}
 async function loadOrders(){if(!current)return;$('#ordersList').innerHTML='<div class="empty">جارٍ تحميل الطلبات...</div>';const {data,error}=await db.rpc('list_restaurant_orders_v2',{p_restaurant_organization_id:current.organization_id,p_limit:100});if(error){$('#ordersList').innerHTML='<div class="notice">تعذر تحميل الطلبات: '+esc(error.message)+'</div>';return;}orders=data||[];deliveryStatuses={};await Promise.all(orders.filter(x=>x.order_status==='ready').map(async x=>{try{const {data:s,error:se}=await db.rpc('get_restaurant_food_order_delivery_status',{p_food_order_request_id:x.request_id});if(!se)deliveryStatuses[x.request_id]=s||{};}catch(_){}}));const ids=new Set(orders.map(x=>x.request_id));if(ordersBaselineLoaded){const added=orders.filter(x=>!knownOrderIds.has(x.request_id));if(added.length){if(soundEnabled)beep();notifyNewRestaurantOrders(added.filter(x=>x.order_status==='pending'));}}knownOrderIds=ids;ordersBaselineLoaded=true;renderOrders();renderStats();}
