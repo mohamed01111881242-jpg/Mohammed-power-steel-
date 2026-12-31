@@ -537,7 +537,7 @@ declare
   v_restaurant_organization_id uuid;
   v_current text;
   v_now timestamptz := now();
-  v_reason text := left(btrim(coalesce(p_reason, 'Customer cancelled before restaurant acceptance')), 500);
+  v_reason text := left(coalesce(nullif(btrim(p_reason), ''), 'Customer cancelled before restaurant acceptance'), 500);
 begin
   if v_user_id is null then
     raise exception 'Authentication required' using errcode = '42501';
