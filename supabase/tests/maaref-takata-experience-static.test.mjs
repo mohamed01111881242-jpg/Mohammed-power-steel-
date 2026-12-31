@@ -6,6 +6,7 @@ const customer = readFileSync('customer.html', 'utf8');
 const courier = readFileSync('courier.html', 'utf8');
 const checkout = readFileSync('restaurant-checkout.html', 'utf8');
 const restaurant = readFileSync('restaurant.html', 'utf8');
+const admin = readFileSync('admin.html', 'utf8');
 const theme = readFileSync('maaref-takata-experience.css', 'utf8');
 const foodOrderMigration = readFileSync('supabase/migrations/20261231180000_maaref_food_order_domain_foundation.sql', 'utf8');
 const weeklyCourierScheduleMigration = readFileSync('supabase/migrations/20261231200000_maaref_platform_courier_weekly_schedule_api.sql', 'utf8');
@@ -22,6 +23,7 @@ assertInlineScriptsParse('customer.html', customer);
 assertInlineScriptsParse('restaurant.html', restaurant);
 assertInlineScriptsParse('restaurant-checkout.html', checkout);
 assertInlineScriptsParse('courier.html', courier);
+assertInlineScriptsParse('admin.html', admin);
 new Script(readFileSync('maaref-restaurant-kitchen-queue.js', 'utf8'), { filename: 'maaref-restaurant-kitchen-queue.js' });
 
 
@@ -172,3 +174,8 @@ assert.match(weeklyCourierScheduleMigration, /status='approved'/, 'only approved
 assert.match(weeklyCourierScheduleMigration, /platform_courier_weekly_schedules/, 'weekly schedule lifecycle must use the existing schedule table');
 assert.match(weeklyCourierScheduleMigration, /revoke all on function public\.admin_review_platform_courier_weekly_schedule/, 'weekly schedule review RPC must not be public');
 assert.match(weeklyCourierScheduleMigration, /grant execute on function public\.admin_review_platform_courier_weekly_schedule[\s\S]*to authenticated/, 'authenticated admin review must be explicitly granted and permission checked in function');
+assert.match(admin, /id="adminPlatformWeeklySchedules"/, 'owner dashboard must expose weekly courier schedule review');
+assert.match(admin, /admin_list_platform_courier_weekly_schedules/, 'owner dashboard must load schedule submissions through the admin RPC');
+assert.match(admin, /admin_review_platform_courier_weekly_schedule/, 'owner dashboard must review schedules through the permission-checked RPC');
+assert.match(courier, /id="freeCourierWeeklyScheduleHistory"/, 'free courier must see weekly schedule review outcomes');
+
