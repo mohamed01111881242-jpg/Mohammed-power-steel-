@@ -50,6 +50,7 @@ assert.match(checkout, /ADDRESS_BOOK_LIMIT=8/, 'saved address book must have a b
 assert.match(checkout, /customer_delivery_addresses/, 'saved addresses must load from the account-backed database table');
 assert.match(checkout, /save_customer_delivery_address/, 'address writes must use the validated server RPC');
 assert.match(checkout, /delete_customer_delivery_address/, 'address deletion must use the owner-scoped server RPC');
+assert.match(checkout, /makeDefaultDeliveryAddress/, 'customers must be able to choose a default saved address');
 assert.match(checkout, /setDeliveryPin\(Number\(row\.latitude\),Number\(row\.longitude\)\)/, 'choosing a saved address must restore its map pin');
 assert.match(checkout, /العناوين محفوظة في حسابك وتظهر بعد تسجيل الدخول من أجهزتك الأخرى/, 'checkout must disclose account-backed address storage');
 assert.match(checkout, /deleteDeliveryAddress/, 'customers must be able to delete saved addresses');
