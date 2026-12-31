@@ -8,6 +8,7 @@ on:
       - "customer.html"
       - "restaurant.html"
       - "restaurant-checkout.html"
+      - "restaurant-menu-preview/**"
       - "supabase/tests/restaurant-menu-preview-static.test.mjs"
       - ".github/workflows/restaurant-menu-preview-checks.yml"
   pull_request:
