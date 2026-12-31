@@ -61,11 +61,11 @@ insert into public.memberships(organization_id,user_id,member_role) values
 
 insert into public.platform_deals(
  id,title,description,deal_type,components,customer_price_egp,original_price_egp,
- restaurant_target_price_egp,duration_hours,status,created_by,wholesale_price_egp,
+ duration_hours,status,created_by,wholesale_price_egp,
  stock_quantity,max_quantity_per_order,quantity_unit
 ) values(
  '30000000-0000-4000-8000-000000000001','صفقة أرز بالجملة','بيع مباشر من معارف','bulk_goods',
- '[{"name":"أرز"}]'::jsonb,120,150,80,48,'active',
+ '[{"name":"أرز"}]'::jsonb,120,150,48,'active',
  '10000000-0000-4000-8000-000000000003',85,25,10,'كجم'
 );
 do $expiry$
