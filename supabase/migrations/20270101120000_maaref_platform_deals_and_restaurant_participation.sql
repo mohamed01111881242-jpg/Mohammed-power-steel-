@@ -284,9 +284,14 @@ begin
  for v_item in select value from jsonb_array_elements(p_items)
  loop
   if jsonb_typeof(v_item) is distinct from 'object'
-     or coalesce(v_item->>'menu_item_id','') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
-     or coalesce(v_item->>'quantity','') !~ '^(?:[1-9]|[1-4][0-9]|50)
-     or (v_item->>'quantity')::integer<>v_deal.minimum_order_quantity
+     or char_length(coalesce(v_item->>'menu_item_id',''))<>36
+     or not (coalesce(v_item->>'menu_item_id','') ~* '^[0-9a-f-]+')
+     or case
+       when char_length(coalesce(v_item->>'quantity','')) between 1 and 2
+        and coalesce(v_item->>'quantity','') ~ '^[0-9]+'
+       then (v_item->>'quantity')::integer<>v_deal.minimum_order_quantity
+       else true
+     end
      or coalesce(v_item->>'variant_name','السعر الأساسي')<>'السعر الأساسي'
      or jsonb_typeof(coalesce(v_item->'addons','[]'::jsonb)) is distinct from 'array'
      or jsonb_array_length(coalesce(v_item->'addons','[]'::jsonb))<>0 then
