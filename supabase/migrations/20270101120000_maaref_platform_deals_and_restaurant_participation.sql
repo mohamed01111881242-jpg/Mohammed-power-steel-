@@ -193,4 +193,170 @@ $function$;
 revoke all on function public.admin_review_platform_deal_participation(uuid,text) from public, anon;
 grant execute on function public.admin_review_platform_deal_participation(uuid,text) to authenticated;
 
+
+-- Link an accepted Maaref meal deal to the real food order and its courier child request.
+create table if not exists public.platform_deal_orders (
+  request_id uuid primary key references public.service_requests(id) on delete cascade,
+  deal_id uuid not null references public.platform_deals(id) on delete restrict,
+  participation_id uuid not null references public.platform_deal_participations(id) on delete restrict,
+  restaurant_organization_id uuid not null references public.organizations(id) on delete restrict,
+  customer_price_egp numeric(12,2) not null check (customer_price_egp > 0),
+  created_by uuid not null references auth.users(id),
+  created_at timestamptz not null default now()
+);
+create index if not exists platform_deal_orders_deal_idx
+  on public.platform_deal_orders(deal_id, created_at desc);
+alter table public.platform_deal_orders enable row level security;
+drop policy if exists platform_deal_orders_parties_read on public.platform_deal_orders;
+create policy platform_deal_orders_parties_read
+on public.platform_deal_orders for select to authenticated
+using (
+  private.is_platform_admin()
+  or exists (
+    select 1 from public.service_requests r
+    where r.id=request_id and r.created_by=(select auth.uid())
+  )
+  or private.has_org_role(restaurant_organization_id,array['owner','admin','manager'])
+);
+revoke all on public.platform_deal_orders from anon, authenticated;
+grant select on public.platform_deal_orders to authenticated;
+
+create or replace function public.create_food_order_from_platform_deal_atomic_v1(
+ p_platform_deal_id uuid,
+ p_idempotency_key uuid,
+ p_customer_organization_id uuid,
+ p_restaurant_organization_id uuid,
+ p_contact_name text,
+ p_contact_phone text,
+ p_dropoff_address text,
+ p_dropoff_latitude double precision,
+ p_dropoff_longitude double precision,
+ p_dropoff_city text,
+ p_items jsonb,
+ p_order_note text default null
+) returns uuid
+language plpgsql security definer set search_path = ''
+as $function$
+declare
+ v_deal record;
+ v_participation_id uuid;
+ v_item jsonb;
+ v_menu_name text;
+ v_expected_names text[];
+ v_selected_names text[] := array[]::text[];
+ v_request_id uuid;
+ v_total numeric(12,2);
+ v_existing_deal_id uuid;
+ v_note text;
+begin
+ if (select auth.uid()) is null then raise exception 'Authentication required'; end if;
+ if jsonb_typeof(p_items) is distinct from 'array' then
+  raise exception 'Deal order items must be an array';
+ end if;
+
+ select d.id,d.title,d.components,d.customer_price_egp,d.minimum_order_quantity,d.deal_type
+ into v_deal
+ from public.platform_deals d
+ where d.id=p_platform_deal_id and d.status='active'
+   and d.starts_at<=now() and d.ends_at>now()
+ for share;
+ if v_deal.id is null then raise exception 'This Maaref deal has expired or is unavailable'; end if;
+ if v_deal.deal_type<>'meal_bundle' then
+  raise exception 'This deal type is not a restaurant meal bundle';
+ end if;
+ if v_deal.minimum_order_quantity not between 1 and 50 then
+  raise exception 'This meal deal minimum quantity exceeds the supported order limit';
+ end if;
+ select p.id into v_participation_id
+ from public.platform_deal_participations p
+ where p.deal_id=p_platform_deal_id
+   and p.organization_id=p_restaurant_organization_id
+   and p.status='approved'
+ for share;
+ if v_participation_id is null then
+  raise exception 'The selected restaurant is not approved for this Maaref deal';
+ end if;
+ if jsonb_array_length(p_items)<>jsonb_array_length(v_deal.components) then
+  raise exception 'Select every deal component exactly once from the restaurant menu';
+ end if;
+
+ for v_item in select value from jsonb_array_elements(p_items)
+ loop
+  if jsonb_typeof(v_item) is distinct from 'object'
+     or coalesce(v_item->>'menu_item_id','') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
+     or coalesce(v_item->>'quantity','') !~ '^(?:[1-9]|[1-4][0-9]|50)
+     or (v_item->>'quantity')::integer<>v_deal.minimum_order_quantity
+     or coalesce(v_item->>'variant_name','السعر الأساسي')<>'السعر الأساسي'
+     or jsonb_typeof(coalesce(v_item->'addons','[]'::jsonb)) is distinct from 'array'
+     or jsonb_array_length(coalesce(v_item->'addons','[]'::jsonb))<>0 then
+    raise exception 'Deal bundle requires each component at its minimum quantity, without variants or add-ons';
+  end if;
+  select m.name into v_menu_name
+  from public.restaurant_menu_items m
+  where m.id=(v_item->>'menu_item_id')::uuid
+    and m.organization_id=p_restaurant_organization_id
+    and m.is_available=true
+    and jsonb_array_length(coalesce(m.price_options,'[]'::jsonb))=0
+  for share;
+  if v_menu_name is null then
+   raise exception 'A deal component is not available in the selected restaurant menu';
+  end if;
+  v_selected_names:=array_append(v_selected_names,v_menu_name);
+ end loop;
+
+ select array_agg(component_name order by component_name)
+ into v_expected_names
+ from (
+  select case when jsonb_typeof(x.value)='object' then x.value->>'name' else x.value #>> '{}' end as component_name
+  from jsonb_array_elements(v_deal.components) x(value)
+ ) components;
+ v_selected_names := (select array_agg(n order by n) from unnest(v_selected_names) as selected(n));
+ if v_selected_names is distinct from v_expected_names then
+  raise exception 'The selected menu items do not match the published Maaref deal components';
+ end if;
+
+ v_note:=left('صفقة معارف: '||v_deal.title||E'\n'||coalesce(p_order_note,''),1000);
+ v_request_id:=public.create_food_order_atomic_v2(
+  p_idempotency_key,p_customer_organization_id,p_restaurant_organization_id,
+  p_contact_name,p_contact_phone,p_dropoff_address,p_dropoff_latitude,
+  p_dropoff_longitude,p_dropoff_city,p_items,v_note
+ );
+ select coalesce(sum(i.line_total_egp),0)::numeric(12,2) into v_total
+ from public.restaurant_order_items i where i.request_id=v_request_id;
+ if v_total<>v_deal.customer_price_egp then
+  raise exception 'The selected menu total (%) does not match the published Maaref deal price (%)',
+    v_total,v_deal.customer_price_egp;
+ end if;
+
+ insert into public.platform_deal_orders(
+  request_id,deal_id,participation_id,restaurant_organization_id,customer_price_egp,created_by
+ ) values (
+  v_request_id,p_platform_deal_id,v_participation_id,p_restaurant_organization_id,
+  v_deal.customer_price_egp,(select auth.uid())
+ ) on conflict (request_id) do nothing;
+
+ select deal_id into v_existing_deal_id
+ from public.platform_deal_orders where request_id=v_request_id;
+ if v_existing_deal_id is distinct from p_platform_deal_id then
+  raise exception 'This food order is already linked to a different platform deal';
+ end if;
+
+ update public.service_requests
+ set title=case when title like '[صفقة معارف]%' then title else left('[صفقة معارف] '||title,200) end,
+     details=case when details like 'صفقة معارف:%' then details else left(v_note,1000) end,
+     updated_at=now()
+ where id=v_request_id;
+
+ update public.service_requests
+ set title=case when title like '[صفقة معارف]%' then title else left('[صفقة معارف] '||title,200) end,
+     details=case when details like 'صفقة معارف:%' then details else left(v_note||E'\n'||coalesce(details,''),1000) end,
+     updated_at=now()
+ where parent_request_id=v_request_id and request_type='delivery';
+
+ return v_request_id;
+end;
+$function$;
+revoke all on function public.create_food_order_from_platform_deal_atomic_v1(uuid,uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text) from public, anon;
+grant execute on function public.create_food_order_from_platform_deal_atomic_v1(uuid,uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text) to authenticated;
+
 commit;
