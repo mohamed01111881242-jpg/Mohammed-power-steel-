@@ -145,7 +145,7 @@ grant execute on function public.submit_platform_deal_participation(uuid,uuid,nu
 create or replace function public.platform_deal_server_now()
 returns timestamptz
 language sql stable security invoker set search_path = ''
-as $ select now(); $;
+as $function$ select now(); $function$;
 revoke all on function public.platform_deal_server_now() from public;
 grant execute on function public.platform_deal_server_now() to anon, authenticated;
 
@@ -154,7 +154,7 @@ create or replace function public.admin_review_platform_deal_participation(
  p_status text
 ) returns void
 language plpgsql security definer set search_path = ''
-as $
+as $function$
 begin
  if (select auth.uid()) is null or not private.is_platform_admin() then
   raise exception 'Platform administrator access required' using errcode='42501';
@@ -167,7 +167,7 @@ begin
  where id=p_participation_id and status='submitted';
  if not found then raise exception 'Participation is no longer awaiting review'; end if;
 end;
-$;
+$function$;
 revoke all on function public.admin_review_platform_deal_participation(uuid,text) from public, anon;
 grant execute on function public.admin_review_platform_deal_participation(uuid,text) to authenticated;
 
