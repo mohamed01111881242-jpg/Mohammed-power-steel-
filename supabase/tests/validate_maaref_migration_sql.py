@@ -9,6 +9,7 @@ migration_paths = [
     Path("supabase/migrations/20261231200000_maaref_platform_courier_weekly_schedule_api.sql"),
     Path("supabase/migrations/20261231210000_maaref_food_order_ready_dispatch_atomic.sql"),
     Path("supabase/migrations/20261231220000_maaref_food_order_delivery_quote_approval.sql"),
+    Path("supabase/migrations/20270101120000_maaref_platform_deals_and_restaurant_participation.sql"),
 ]
 
 for migration_path in migration_paths:
