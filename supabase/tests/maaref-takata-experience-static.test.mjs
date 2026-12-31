@@ -9,10 +9,10 @@ const restaurant = readFileSync('restaurant.html', 'utf8');
 const theme = readFileSync('maaref-takata-experience.css', 'utf8');
 const foodOrderMigration = readFileSync('supabase/migrations/20261231180000_maaref_food_order_domain_foundation.sql', 'utf8');
 function assertInlineScriptsParse(filename, html) {
-  const blocks = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+  const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
   let parsed = 0;
   for (const [, attributes, source] of blocks) {
-    if (/type=["']application\\/(json|ld\\+json)["']/i.test(attributes) || !source.trim()) continue;
+    if (/type=["']application\/(json|ld\+json)["']/i.test(attributes) || !source.trim()) continue;
     new Script(source, { filename: filename + '#inline-' + (++parsed) });
   }
   assert.ok(parsed > 0, filename + ' must contain a parseable inline application script');
