@@ -184,6 +184,58 @@ create trigger route_restaurant_delivery_to_companies
 after insert or update of quoted_delivery_fee_egp on public.delivery_route_details
 for each row execute function public.enqueue_restaurant_delivery_companies_for_route();
 
+-- If pickup/dropoff coordinates or addresses change, invalidate the approved price.
+-- Never silently carry a previous quote onto a different road route.
+create or replace function private.reset_food_order_delivery_quote_on_route_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare v_parent_type text;
+begin
+ if old.pickup_address is distinct from new.pickup_address
+  or old.pickup_latitude is distinct from new.pickup_latitude
+  or old.pickup_longitude is distinct from new.pickup_longitude
+  or old.dropoff_address is distinct from new.dropoff_address
+  or old.dropoff_latitude is distinct from new.dropoff_latitude
+  or old.dropoff_longitude is distinct from new.dropoff_longitude then
+  select p.request_type into v_parent_type
+  from public.service_requests d
+  join public.service_requests p on p.id=d.parent_request_id
+  where d.id=new.delivery_request_id and d.request_type='delivery';
+
+  if v_parent_type='food_order' then
+   if exists(select 1 from public.platform_delivery_assignments a
+      where a.delivery_request_id=new.delivery_request_id
+       and a.status in ('offered','accepted','heading_to_pickup','picked_up','heading_to_customer'))
+     or exists(select 1 from public.delivery_courier_assignments a
+      where a.delivery_request_id=new.delivery_request_id
+       and a.status in ('offered','accepted','heading_to_pickup','picked_up','heading_to_customer'))
+     or exists(select 1 from public.restaurant_external_delivery_dispatch x
+      where x.delivery_request_id=new.delivery_request_id and x.status='accepted') then
+    raise exception 'Delivery route cannot change after a courier or partner has accepted the task';
+   end if;
+
+   update public.service_requests set delivery_fee_egp=null,updated_at=now()
+   where id=new.delivery_request_id;
+   new.quoted_delivery_fee_egp:=null;
+   new.pricing_rule_id:=null;
+   new.quote_created_at:=null;
+   new.quote_expires_at:=null;
+   new.customer_approved_quote_id:=null;
+  end if;
+ end if;
+ return new;
+end;
+$function$;
+
+drop trigger if exists reset_food_order_delivery_quote_on_route_change on public.delivery_route_details;
+create trigger reset_food_order_delivery_quote_on_route_change
+before update of pickup_address,pickup_latitude,pickup_longitude,dropoff_address,dropoff_latitude,dropoff_longitude
+on public.delivery_route_details
+for each row execute function private.reset_food_order_delivery_quote_on_route_change();
+
 -- The customer is the only party allowed to approve the route quote for their food order.
 create or replace function public.approve_restaurant_food_order_delivery_quote_v2(
  p_food_order_request_id uuid,
