@@ -209,3 +209,24 @@
 - هذه الدفعة خاصة بمندوب معارف الحر؛ جدول مندوب شركة التوصيل يبقى ضمن قواعد الشركة وجداولها الحالية.
 - لم نضف توقع دخل مستقبلي أو حجز تلقائي لمقاعد الورديات؛ لم يظهر بعد عقد موثوق يضمن تقدير الطلب أو سعة الورديات.
 - لا تُعتبر الواجهة مكتملة التشغيل قبل اختبار اعتماد الإدارة، ومنع تداخل الورديات، وتأثير الجدول المعتمد على التوفر الفعلي في بيئة اختبار.
+
+## مراجعة توافق جدول المندوب الأسبوعي مع Supabase الفعلي — 31 ديسمبر 2026
+
+تم إجراء قراءة فقط لمخطط المشروع الحالي `llkxjglbxxsrhagjfhqx` وتعريفات الوظائف، دون تنفيذ أي كتابة أو تطبيق migrations:
+
+- جدول `platform_courier_weekly_schedules` موجود، ومفتاحه الأساسي `id`، وله قيد فريد `(user_id, week_start)`، وقيد أسبوع من 7 أيام، وقيد عدد فترات 1–21، وقيد حالة اسمه فعلًا `platform_courier_weekly_schedules_status_check` ويقبل حاليًا `submitted` و`superseded`. اسم القيد الذي تستبدله migration مطابق للإنتاج.
+- الأعمدة المرجعية في migration موجودة فعلًا: `platform_courier_profiles.user_id/approval_status/display_name`، و`profiles.id/full_name`، و`platform_courier_operating_hours.user_id/weekday/opens_at/closes_at/is_off`، وحقول `courier_shift_requests` المستخدمة، و`platform_courier_leave_requests.courier_user_id/status/starts_at/ends_at`.
+- المفتاح الأجنبي للجدول الأسبوعي يشير إلى `auth.users(id)`، لذلك مرجع `reviewed_by` إلى `auth.users(id)` متوافق مع نمط المخطط.
+- تعريف `private.submit_my_platform_courier_weekly_schedule(date,date,text,jsonb)` الفعلي موجود، ويشترط المصادقة واعتماد ملف المندوب وصحة المنطقة الزمنية، و1–21 فترة، وصحة اليوم والوقت، ويرفض التكرار والتداخل، ثم ينشئ/يحدّث سجل الأسبوع بحالة `submitted`.
+- `public.admin_check_platform_permission(text)` الفعلي يفوض فحص الصلاحية إلى `private.has_platform_permission`.
+- الدالة الحالية `is_platform_courier_scheduled_now(uuid)` تُستخدم من `dispatch_next_platform_courier` و`set_platform_courier_presence`. النسخة المقترحة تحافظ على مسارات ساعات العمل القديمة عند عدم وجود جدول أسبوعي معتمد للأسبوع، وعلى الورديات الإضافية المعتمدة واستثناء تبديل الوردية والإجازة المعتمدة، وتضيف الجدول الأسبوعي المعتمد كمرجع للأسبوع الذي قُدّم له.
+
+### نتيجة CI على commit `731c1e78fd9953c27a77f3086a70107b6d6ca94f`
+- Push run `53008790945`: نجح كاملًا.
+- Pull request run `53008796566`: نجح كاملًا.
+- نجح parser وPostgreSQL fixture لتتبع المندوب وPlaywright/Chromium وفحوص الطبقة المشتركة والضوابط.
+
+### الحد المتبقي قبل اعتماد migration
+- اختبار PostgreSQL الحالي للجدولة يستخدم stub لدالة `private.submit_my_platform_courier_weekly_schedule` حتى يعزل عقد wrapper ودورة المراجعة؛ لذلك لا يثبت تنفيذ جسم الدالة الخاصة الفعلي داخل fixture، رغم أن تعريفها الفعلي تمت مراجعته قراءةً من Supabase.
+- يلزم اختبار migration على نسخة اختبار كاملة من مخطط المشروع، بما في ذلك تعريف الدالة الخاصة الفعلي وسياسات RLS وتبعيات الدوال، قبل التطبيق الإنتاجي.
+- لم تُطبق هذه migration على الإنتاج، ولم تُجرَ أي كتابة على قاعدة بيانات الإنتاج، ولم يتم دمج PR أو النشر.
