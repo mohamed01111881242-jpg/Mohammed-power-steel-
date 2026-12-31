@@ -81,6 +81,9 @@ with check (
   )
 );
 
+revoke all on table public.restaurant_menu_item_inventory from anon, authenticated;
+grant select, insert, update on table public.restaurant_menu_item_inventory to authenticated;
+
 create table if not exists public.restaurant_order_stage_events (
   id uuid primary key default gen_random_uuid(),
   request_id uuid not null references public.service_requests(id) on delete cascade,
@@ -110,6 +113,9 @@ using (
   )
   or private.has_org_role(restaurant_organization_id, array['owner','admin','manager'])
 );
+
+revoke all on table public.restaurant_order_stage_events from anon, authenticated;
+grant select on table public.restaurant_order_stage_events to authenticated;
 
 -- Internal idempotency ledger: clients cannot read or mutate it directly.
 create table if not exists private.food_order_idempotency (
@@ -772,6 +778,9 @@ drop policy if exists customer_delivery_addresses_owner_read on public.customer_
 create policy customer_delivery_addresses_owner_read
 on public.customer_delivery_addresses for select to authenticated
 using (user_id = (select auth.uid()));
+
+revoke all on table public.customer_delivery_addresses from anon, authenticated;
+grant select on table public.customer_delivery_addresses to authenticated;
 
 create or replace function public.save_customer_delivery_address(
   p_address_id uuid,
