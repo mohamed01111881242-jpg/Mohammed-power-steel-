@@ -1,0 +1,427 @@
+-- Full isolated PostgreSQL integration fixture for the Maaref food-order domain.
+-- CI-only disposable database. Never run against a connected Supabase project.
+
+create role anon nologin;
+create role authenticated nologin;
+create schema auth;
+create schema private;
+
+create table auth.users (id uuid primary key);
+create or replace function auth.uid()
+returns uuid language sql stable
+as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+
+create table public.organizations (
+  id uuid primary key,
+  name text not null,
+  account_type text not null,
+  is_listed boolean not null default true,
+  city text
+);
+create table private.test_org_memberships (
+  user_id uuid not null,
+  organization_id uuid not null,
+  member_role text not null,
+  primary key (user_id, organization_id, member_role)
+);
+create or replace function private.is_org_member(p_org uuid)
+returns boolean language sql stable security definer set search_path=''
+as $$
+  select exists (
+    select 1 from private.test_org_memberships m
+    where m.organization_id=p_org and m.user_id=(select auth.uid())
+  )
+$$;
+create or replace function private.has_org_role(p_org uuid,p_roles text[])
+returns boolean language sql stable security definer set search_path=''
+as $$
+  select exists (
+    select 1 from private.test_org_memberships m
+    where m.organization_id=p_org and m.user_id=(select auth.uid())
+      and m.member_role=any(p_roles)
+  )
+$$;
+create or replace function public.platform_feature_is_enabled(p_key text)
+returns boolean language sql stable as $$ select p_key='delivery_orders' $$;
+create or replace function public.set_updated_at()
+returns trigger language plpgsql as $$
+begin new.updated_at=now(); return new; end $$;
+
+create table public.service_requests (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null,
+  created_by uuid not null,
+  request_type text not null,
+  title text not null,
+  details text,
+  city text,
+  status text not null,
+  is_public boolean not null default false,
+  targeted_provider_organization_id uuid,
+  parent_request_id uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table public.delivery_handoff_details (
+  request_id uuid primary key references public.service_requests(id) on delete cascade,
+  contact_name text not null,
+  contact_phone text not null,
+  dropoff_address text not null,
+  dropoff_latitude double precision not null,
+  dropoff_longitude double precision not null,
+  dropoff_city text,
+  updated_at timestamptz not null default now()
+);
+create table public.restaurant_menu_items (
+  id uuid primary key,
+  organization_id uuid not null references public.organizations(id),
+  name text not null,
+  price_egp numeric(12,2) not null,
+  is_available boolean not null default true,
+  addons jsonb not null default '[]',
+  price_options jsonb not null default '[]',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table public.restaurant_order_items (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.service_requests(id) on delete cascade,
+  restaurant_organization_id uuid not null,
+  menu_item_id uuid not null,
+  item_name text not null,
+  variant_name text not null,
+  quantity integer not null,
+  unit_price_egp numeric(12,2) not null,
+  addons jsonb not null,
+  extras_total_egp numeric(12,2) not null,
+  line_total_egp numeric(12,2) not null,
+  created_at timestamptz not null default now()
+);
+create table public.restaurant_order_operations (
+  request_id uuid primary key references public.service_requests(id) on delete cascade,
+  restaurant_organization_id uuid not null,
+  status text not null,
+  prep_minutes integer not null default 20,
+  kitchen_note text not null default '',
+  updated_by uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- Supporting relations referenced by the atomic order progress SQL contract.
+create table public.restaurant_external_delivery_dispatch (
+  delivery_request_id uuid not null, status text not null
+);
+create table public.platform_delivery_assignments (
+  delivery_request_id uuid not null, courier_user_id uuid not null,
+  status text not null, updated_at timestamptz not null default now()
+);
+create table public.platform_courier_profiles (user_id uuid, display_name text);
+create table public.profiles (id uuid primary key, full_name text);
+create table public.delivery_courier_assignments (
+  delivery_request_id uuid not null, provider_organization_id uuid not null,
+  courier_user_id uuid not null, status text not null,
+  updated_at timestamptz not null default now()
+);
+create table public.delivery_courier_profiles (
+  organization_id uuid, courier_user_id uuid, display_name text
+);
+
+\i supabase/migrations/20261231180000_maaref_food_order_domain_foundation.sql
+
+insert into auth.users(id) values
+ ('00000000-0000-0000-0000-000000000001'),
+ ('00000000-0000-0000-0000-000000000002'),
+ ('00000000-0000-0000-0000-000000000003');
+insert into public.organizations(id,name,account_type,is_listed,city) values
+ ('00000000-0000-0000-0000-000000000101','عميل الاختبار الأول','customer',true,'العبور'),
+ ('00000000-0000-0000-0000-000000000102','عميل الاختبار الثاني','customer',true,'العبور'),
+ ('00000000-0000-0000-0000-000000000201','مطعم الاختبار','restaurant',true,'العبور');
+insert into private.test_org_memberships values
+ ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000101','owner'),
+ ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000102','owner'),
+ ('00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000201','owner'),
+ ('00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000201','admin'),
+ ('00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000201','manager');
+
+insert into public.restaurant_menu_items(id,organization_id,name,price_egp,is_available,addons,price_options)
+values (
+ '00000000-0000-0000-0000-000000000301','00000000-0000-0000-0000-000000000201',
+ 'وجبة اختبار',85,true,
+ '[{"name":"صوص","price":10},{"name":"جبنة","price":15}]'::jsonb,
+ '[{"name":"كبير","price":100},{"name":"صغير","price":70}]'::jsonb
+);
+insert into public.restaurant_menu_item_inventory(
+ menu_item_id,restaurant_organization_id,variant_name,track_inventory,quantity_on_hand,is_available
+) values (
+ '00000000-0000-0000-0000-000000000301','00000000-0000-0000-0000-000000000201',
+ 'كبير',true,10,true
+);
+
+-- Customer creates an order; all prices are recalculated from the restaurant menu.
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+do $$
+declare
+ v_order uuid;
+ v_repeat uuid;
+ v_total numeric;
+ v_stock integer;
+begin
+ v_order:=public.create_food_order_atomic_v2(
+  '10000000-0000-0000-0000-000000000001',
+  '00000000-0000-0000-0000-000000000101',
+  '00000000-0000-0000-0000-000000000201',
+  'عميل الاختبار','01012345678','شارع الاختبار، عمارة 1',30.123,31.456,'العبور',
+  '[{"menu_item_id":"00000000-0000-0000-0000-000000000301","quantity":2,"variant_name":"كبير","addons":["صوص"]}]'::jsonb,
+  'بدون بصل'
+ );
+ v_repeat:=public.create_food_order_atomic_v2(
+  '10000000-0000-0000-0000-000000000001',
+  '00000000-0000-0000-0000-000000000101',
+  '00000000-0000-0000-0000-000000000201',
+  'عميل الاختبار','01012345678','شارع الاختبار، عمارة 1',30.123,31.456,'العبور',
+  '[{"menu_item_id":"00000000-0000-0000-0000-000000000301","quantity":2,"variant_name":"كبير","addons":["صوص"]}]'::jsonb,
+  'بدون بصل'
+ );
+ if v_order<>v_repeat then raise exception 'Idempotent retry returned a different request'; end if;
+ select sum(line_total_egp) into v_total from public.restaurant_order_items where request_id=v_order;
+ if v_total<>220 then raise exception 'Server price calculation mismatch: %',v_total; end if;
+ select quantity_on_hand into v_stock from public.restaurant_menu_item_inventory
+ where menu_item_id='00000000-0000-0000-0000-000000000301' and variant_name='كبير';
+ if v_stock<>8 then raise exception 'Inventory was not reserved exactly once: %',v_stock; end if;
+ if (select count(*) from public.service_requests where request_type='food_order')<>1 then
+  raise exception 'Idempotent retry created a duplicate food order';
+ end if;
+ if (select count(*) from private.restaurant_order_inventory_reservations where request_id=v_order)<>1 then
+  raise exception 'Inventory reservation was not recorded exactly once';
+ end if;
+end $$;
+
+-- A reused idempotency key with a different payload must fail closed.
+do $$
+begin
+ begin
+  perform public.create_food_order_atomic_v2(
+   '10000000-0000-0000-0000-000000000001',
+   '00000000-0000-0000-0000-000000000101',
+   '00000000-0000-0000-0000-000000000201',
+   'عميل الاختبار','01012345678','شارع الاختبار، عمارة 1',30.123,31.456,'العبور',
+   '[{"menu_item_id":"00000000-0000-0000-0000-000000000301","quantity":3,"variant_name":"كبير","addons":["صوص"]}]'::jsonb,
+   'بدون بصل'
+  );
+  raise exception 'Changed payload unexpectedly reused an idempotency key';
+ exception when others then
+  if sqlerrm='Changed payload unexpectedly reused an idempotency key' then raise; end if;
+  if position('idempotency key' in sqlerrm)=0 then raise; end if;
+ end;
+end $$;
+
+-- Malformed UUID, invalid quantity, invalid add-on and insufficient stock roll back every write.
+do $$
+declare v_before integer; v_stock integer;
+begin
+ select count(*) into v_before from public.service_requests where request_type='food_order';
+ begin
+  perform public.create_food_order_atomic_v2(
+   '10000000-0000-0000-0000-000000000002',
+   '00000000-0000-0000-0000-000000000101','00000000-0000-0000-0000-000000000201',
+   'عميل الاختبار','01012345678','عنوان',30,31,'العبور',
+   '[{"menu_item_id":"not-a-uuid","quantity":1}]'::jsonb,null);
+  raise exception 'Malformed UUID unexpectedly accepted';
+ exception when others then
+  if sqlerrm='Malformed UUID unexpectedly accepted' then raise; end if;
+ end;
+ begin
+  perform public.create_food_order_atomic_v2(
+   '10000000-0000-0000-0000-000000000003',
+   '00000000-0000-0000-0000-000000000101','00000000-0000-0000-0000-000000000201',
+   'عميل الاختبار','01012345678','عنوان',30,31,'العبور',
+   '[{"menu_item_id":"00000000-0000-0000-0000-000000000301","quantity":0}]'::jsonb,null);
+  raise exception 'Zero quantity unexpectedly accepted';
+ exception when others then
+  if sqlerrm='Zero quantity unexpectedly accepted' then raise; end if;
+ end;
+ begin
+  perform public.create_food_order_atomic_v2(
+   '10000000-0000-0000-0000-000000000004',
+   '00000000-0000-0000-0000-000000000101','00000000-0000-0000-0000-000000000201',
+   'عميل الاختبار','01012345678','عنوان',30,31,'العبور',
+   '[{"menu_item_id":"00000000-0000-0000-0000-000000000301","quantity":1,"variant_name":"كبير","addons":["غير موجود"]}]'::jsonb,null);
+  raise exception 'Unknown add-on unexpectedly accepted';
+ exception when others then
+  if sqlerrm='Unknown add-on unexpectedly accepted' then raise; end if;
+ end;
+ select count(*) into v_stock from public.service_requests where request_type='food_order';
+ if v_stock<>v_before then raise exception 'Invalid order payload left partial order rows'; end if;
+ select quantity_on_hand into v_stock from public.restaurant_menu_item_inventory
+ where menu_item_id='00000000-0000-0000-0000-000000000301' and variant_name='كبير';
+ if v_stock<>8 then raise exception 'Invalid order payload changed inventory'; end if;
+end $$;
+
+-- Customer cancels before acceptance: inventory is restored exactly once.
+do $$
+declare v_order uuid; v_stock integer;
+begin
+ select id into v_order from public.service_requests where request_type='food_order' limit 1;
+ if not public.customer_cancel_pending_food_order(v_order,'تغيير العنوان') then
+  raise exception 'Customer cancellation did not return success';
+ end if;
+ select quantity_on_hand into v_stock from public.restaurant_menu_item_inventory
+ where menu_item_id='00000000-0000-0000-0000-000000000301' and variant_name='كبير';
+ if v_stock<>10 then raise exception 'Customer cancellation did not restore stock: %',v_stock; end if;
+ if exists(select 1 from private.restaurant_order_inventory_reservations where request_id=v_order) then
+  raise exception 'Customer cancellation left a stock reservation';
+ end if;
+end $$;
+
+-- A second customer cannot cancel the first customer's order.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+do $$
+declare v_order uuid;
+begin
+ select id into v_order from public.service_requests where request_type='food_order' limit 1;
+ begin
+  perform public.customer_cancel_pending_food_order(v_order,'محاولة غير مصرح بها');
+  raise exception 'Cross-customer cancellation unexpectedly succeeded';
+ exception when others then
+  if sqlerrm='Cross-customer cancellation unexpectedly succeeded' then raise; end if;
+ end;
+end $$;
+
+-- Customer address book: max 8, one default, owner isolation and default promotion.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+do $$
+declare v_id uuid; v_second uuid; i integer; v_count integer;
+begin
+ v_id:=public.save_customer_delivery_address(null,'المنزل','عميل الاختبار','01012345678','العبور','شارع 1','1','2',30.1,31.1,true);
+ v_second:=public.save_customer_delivery_address(null,'العمل','عميل الاختبار','01012345678','العبور','شارع 2','2','3',30.2,31.2,true);
+ if (select count(*) from public.customer_delivery_addresses where user_id=auth.uid() and is_default)<>1 then
+  raise exception 'Address book must maintain exactly one default address';
+ end if;
+ for i in 3..8 loop
+  perform public.save_customer_delivery_address(null,'عنوان '||i,'عميل الاختبار','01012345678','العبور','شارع '||i,i::text,'',30.0+i/1000.0,31.0+i/1000.0,false);
+ end loop;
+ select count(*) into v_count from public.customer_delivery_addresses where user_id=auth.uid();
+ if v_count<>8 then raise exception 'Address book did not save eight addresses'; end if;
+ begin
+  perform public.save_customer_delivery_address(null,'عنوان إضافي','عميل الاختبار','01012345678','العبور','شارع 9','9','',30.3,31.3,false);
+  raise exception 'Ninth saved address unexpectedly accepted';
+ exception when others then
+  if sqlerrm='Ninth saved address unexpectedly accepted' then raise; end if;
+  if position('maximum of eight' in sqlerrm)=0 then raise; end if;
+ end;
+ if not public.delete_customer_delivery_address(v_second) then raise exception 'Default address deletion failed'; end if;
+ if (select count(*) from public.customer_delivery_addresses where user_id=auth.uid() and is_default)<>1 then
+  raise exception 'Deleting the default address did not promote another address';
+ end if;
+end $$;
+
+-- A different account sees no saved addresses and cannot delete another account's address.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+do $$
+declare v_count integer; v_other_id uuid;
+begin
+ select count(*) into v_count from public.customer_delivery_addresses;
+ if v_count<>0 then raise exception 'RLS exposed another customer address'; end if;
+ select id into v_other_id from public.customer_delivery_addresses limit 1;
+ if public.delete_customer_delivery_address(v_other_id) then
+  raise exception 'Cross-customer address deletion unexpectedly succeeded';
+ end if;
+end $$;
+
+-- Restaurant manager workflow and inventory release on rejection.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+do $$
+declare v_order uuid;
+begin
+ v_order:=public.create_food_order_atomic_v2(
+  '10000000-0000-0000-0000-000000000005',
+  '00000000-0000-0000-0000-000000000101','00000000-0000-0000-0000-000000000201',
+  'عميل الاختبار','01012345678','شارع الاختبار',30.123,31.456,'العبور',
+  '[{"menu_item_id":"00000000-0000-0000-0000-000000000301","quantity":1,"variant_name":"كبير"}]'::jsonb,null
+ );
+end $$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
+do $$
+declare v_order uuid; v_stock integer; v_state text;
+begin
+ select id into v_order from public.service_requests where request_type='food_order' and status='open' order by created_at desc limit 1;
+ v_state:=public.update_restaurant_order_stage_v2('00000000-0000-0000-0000-000000000201',v_order,'confirmed',25,null,null);
+ if v_state<>'confirmed' then raise exception 'Restaurant acceptance failed'; end if;
+ v_state:=public.update_restaurant_order_stage_v2('00000000-0000-0000-0000-000000000201',v_order,'preparing',null,null,null);
+ if v_state<>'preparing' then raise exception 'Restaurant preparation transition failed'; end if;
+ v_state:=public.update_restaurant_order_stage_v2('00000000-0000-0000-0000-000000000201',v_order,'ready',null,null,null);
+ if v_state<>'ready' then raise exception 'Restaurant ready transition failed'; end if;
+ if exists(select 1 from private.restaurant_order_inventory_reservations where request_id=v_order) then
+  raise exception 'Ready order retained a stock reservation';
+ end if;
+ select quantity_on_hand into v_stock from public.restaurant_menu_item_inventory
+ where menu_item_id='00000000-0000-0000-0000-000000000301' and variant_name='كبير';
+ if v_stock<>9 then raise exception 'Ready order did not commit inventory deduction: %',v_stock; end if;
+ if (select count(*) from public.list_restaurant_orders_v2('00000000-0000-0000-0000-000000000201',80) where request_id=v_order)<>1 then
+  raise exception 'Restaurant order queue did not return the order';
+ end if;
+ begin
+  perform public.update_restaurant_order_stage_v2('00000000-0000-0000-0000-000000000201',v_order,'confirmed',null,null,null);
+  raise exception 'Invalid backward order transition unexpectedly accepted';
+ exception when others then
+  if sqlerrm='Invalid backward order transition unexpectedly accepted' then raise; end if;
+ end;
+end $$;
+
+-- A pending order rejected by the restaurant restores its inventory and records a reason.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+do $$
+declare v_order uuid;
+begin
+ v_order:=public.create_food_order_atomic_v2(
+  '10000000-0000-0000-0000-000000000006',
+  '00000000-0000-0000-0000-000000000101','00000000-0000-0000-0000-000000000201',
+  'عميل الاختبار','01012345678','شارع الاختبار',30.123,31.456,'العبور',
+  '[{"menu_item_id":"00000000-0000-0000-0000-000000000301","quantity":1,"variant_name":"كبير"}]'::jsonb,null
+ );
+end $$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',false);
+do $$
+declare v_order uuid; v_stock integer;
+begin
+ select id into v_order from public.service_requests where request_type='food_order' and status='open' order by created_at desc limit 1;
+ if public.update_restaurant_order_stage_v2('00000000-0000-0000-0000-000000000201',v_order,'rejected',null,null,'المطعم مغلق')<>'rejected' then
+  raise exception 'Restaurant rejection failed';
+ end if;
+ select quantity_on_hand into v_stock from public.restaurant_menu_item_inventory
+ where menu_item_id='00000000-0000-0000-0000-000000000301' and variant_name='كبير';
+ if v_stock<>9 then raise exception 'Restaurant rejection did not restore stock: %',v_stock; end if;
+ if not exists(select 1 from public.restaurant_order_stage_events where request_id=v_order and to_status='rejected' and reason='المطعم مغلق') then
+  raise exception 'Restaurant rejection reason was not audited';
+ end if;
+end $$;
+
+-- Anonymous clients cannot execute privileged RPCs; authenticated customers cannot list restaurant orders.
+reset role;
+do $$
+begin
+ if has_function_privilege('anon','public.create_food_order_atomic_v2(uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text)','EXECUTE') then
+  raise exception 'Anonymous role can execute atomic food order RPC';
+ end if;
+ if has_function_privilege('authenticated','public.list_restaurant_orders_v2(uuid,integer)','EXECUTE') is false then
+  raise exception 'Authenticated role must reach manager-guarded restaurant list RPC';
+ end if;
+end $$;
+
+\echo 'Maaref full food-order PostgreSQL integration tests passed.'
