@@ -8,8 +8,22 @@ drop function if exists public.submit_platform_deal_participation(uuid,uuid,nume
 drop function if exists public.admin_review_platform_deal_participation(uuid,text);
 -- Retire the intermediate buyer-order RPC; all deal purchases must use the final atomic stock/invoice flow.
 drop function if exists public.create_platform_deal_purchase_atomic_v1(uuid,uuid,uuid,integer,text,text);
-drop table if exists public.platform_deal_orders cascade;
-drop table if exists public.platform_deal_participations cascade;
+-- Refuse this model replacement if the legacy workflow already contains orders or participation records.
+-- The migration must never silently discard live commercial data.
+do $legacy_data_guard$
+begin
+  if exists (select 1 from public.platform_deal_orders) then
+    raise exception 'Maaref deal migration blocked: legacy platform_deal_orders contains records; migrate or reconcile them before replacing the model';
+  end if;
+  if exists (select 1 from public.platform_deal_participations) then
+    raise exception 'Maaref deal migration blocked: legacy platform_deal_participations contains records; migrate or reconcile them before replacing the model';
+  end if;
+end;
+$legacy_data_guard$;
+
+-- Drop without CASCADE: unexpected dependencies must stop the migration, not be removed silently.
+drop table if exists public.platform_deal_orders;
+drop table if exists public.platform_deal_participations;
 
 alter table public.platform_deals
   drop column if exists restaurant_target_price_egp,
