@@ -330,8 +330,8 @@ begin
  select coalesce(sum(i.line_total_egp),0)::numeric(12,2) into v_total
  from public.restaurant_order_items i where i.request_id=v_request_id;
  if v_total<>(v_deal.customer_price_egp*v_deal.minimum_order_quantity) then
-  raise exception 'The selected menu total (%) does not match the published Maaref deal price (%)',
-    v_total,v_deal.customer_price_egp;
+  raise exception 'The selected menu total (%) does not match the required bundle total (%)',
+    v_total,(v_deal.customer_price_egp*v_deal.minimum_order_quantity);
  end if;
 
  insert into public.platform_deal_orders(
