@@ -135,11 +135,10 @@ create table if not exists private.restaurant_order_inventory_reservations (
   restaurant_organization_id uuid not null references public.organizations(id) on delete cascade,
   variant_name text not null,
   quantity integer not null check (quantity > 0),
-  restored_at timestamptz,
   created_at timestamptz not null default now()
 );
 create index if not exists restaurant_order_inventory_reservations_request_idx
-  on private.restaurant_order_inventory_reservations(request_id, restored_at, consumed_at);
+  on private.restaurant_order_inventory_reservations(request_id);
 revoke all on table private.restaurant_order_inventory_reservations from public, anon, authenticated;
 
 create or replace function public.create_food_order_atomic_v2(
@@ -495,7 +494,7 @@ begin
     from (
       select menu_item_id, variant_name, sum(quantity)::integer as quantity
       from private.restaurant_order_inventory_reservations
-      where request_id = p_request_id and restored_at is null
+      where request_id = p_request_id
       group by menu_item_id, variant_name
     ) reservations
     where i.menu_item_id = reservations.menu_item_id
