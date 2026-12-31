@@ -19,7 +19,7 @@ create table if not exists public.platform_deals (
   quantity_limit integer check (quantity_limit is null or quantity_limit > 0),
   starts_at timestamptz not null default now(),
   duration_hours integer not null default 48 check (duration_hours between 1 and 720),
-  ends_at timestamptz generated always as (starts_at + make_interval(hours => duration_hours)) stored,
+  ends_at timestamptz generated always as (starts_at + (duration_hours * interval '1 hour')) stored,
   status text not null default 'draft'
     check (status in ('draft','pending','active','paused','rejected')),
   image_url text check (image_url is null or image_url ~ '^https://'),
