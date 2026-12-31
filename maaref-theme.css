@@ -1,0 +1,119 @@
+/* Maaref unified visual theme — inspired by Talabat's orange / charcoal / white palette.
+   Brand colors only; Maaref identity and logo remain independent. */
+:root{
+  color-scheme:light;
+  --maaref-orange:#FF5A00;
+  --maaref-orange-hover:#E64F00;
+  --maaref-charcoal:#313131;
+  --maaref-white:#FFFFFF;
+  --maaref-page:#F7F7F7;
+  --maaref-surface:#FFFFFF;
+  --maaref-ink:#242424;
+  --maaref-muted:#707070;
+  --maaref-line:#E7E7E7;
+  --maaref-deal:#CAFF00;
+  --maaref-success:#16834A;
+  --maaref-danger:#B42318;
+  --maaref-warning:#B7791F;
+
+  /* Bridge the color variables used by the existing Maaref pages. */
+  --green:var(--maaref-orange);
+  --dark:var(--maaref-charcoal);
+  --bg:var(--maaref-page);
+  --ink:var(--maaref-ink);
+  --muted:var(--maaref-muted);
+  --line:var(--maaref-line);
+  --g:var(--maaref-orange);
+  --d:var(--maaref-charcoal);
+  --n:var(--maaref-charcoal);
+  --navy:var(--maaref-charcoal);
+  --blue:var(--maaref-charcoal);
+  --red:var(--maaref-orange);
+  --red2:var(--maaref-charcoal);
+  --brand:var(--maaref-orange);
+  --brand-deep:var(--maaref-charcoal);
+  --primary:var(--maaref-orange);
+  --accent:var(--maaref-orange);
+  --admin-accent:var(--maaref-orange);
+  --ad-brand:var(--maaref-orange);
+  --mrf-green:var(--maaref-orange);
+  --mrf-deep:var(--maaref-charcoal);
+  --ops-green:var(--maaref-orange);
+  --ops-deep:var(--maaref-charcoal);
+  --dx-green:var(--maaref-orange);
+  --dx-deep:var(--maaref-charcoal);
+  --sector-primary:var(--maaref-orange);
+  --sector-accent:var(--maaref-deal);
+  --sector-ink:var(--maaref-charcoal);
+  --restaurant-red:var(--maaref-orange);
+  --restaurant-gold:var(--maaref-deal);
+}
+html{accent-color:var(--maaref-orange)}
+body{background-color:var(--maaref-page);color:var(--maaref-ink)}
+a:not(.button):not(.btn){color:var(--maaref-charcoal);text-decoration-color:var(--maaref-orange)}
+a:not(.button):not(.btn):hover{color:var(--maaref-charcoal);text-decoration-color:var(--maaref-orange)}
+button:not(.secondary):not(.danger):not(.cancel):not(.ghost):not(.outline):not(.success):not(.btn-success):not(.btn-danger):not(.error):not(.warning):not(.btn-warning):not([data-tone="success"]){
+  background-color:var(--maaref-orange);
+  border-color:var(--maaref-orange);
+  color:var(--maaref-charcoal);
+}
+button:not(.secondary):not(.danger):not(.cancel):not(.ghost):not(.outline):not(.success):not(.btn-success):not(.btn-danger):not(.error):not(.warning):not(.btn-warning):not([data-tone="success"]):hover{
+  background-color:var(--maaref-orange-hover);
+  border-color:var(--maaref-orange-hover);
+}
+button.secondary,.secondary,.btn-secondary{background-color:#F0F0F0;color:var(--maaref-charcoal);border-color:#E2E2E2}
+button.danger,.danger,.btn-danger,.error{background-color:#B42318;color:#fff;border-color:#B42318}
+button.warning,.warning,.btn-warning{background-color:#B7791F;color:#fff;border-color:#B7791F}
+button.success,.success,.btn-success,[data-tone="success"]{background-color:var(--maaref-success);color:#fff;border-color:var(--maaref-success)}
+input:focus,select:focus,textarea:focus{outline-color:var(--maaref-orange);border-color:var(--maaref-orange)}
+.tabs button.active,[aria-current="page"]{border-color:var(--maaref-orange)}
+.badge-deal,.deal-badge,.offer-badge{background:var(--maaref-deal);color:var(--maaref-charcoal)}
+:focus-visible{outline:2px solid var(--maaref-orange);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* Recolor fixed legacy surfaces without changing operational status meanings. */
+.hero{background:linear-gradient(115deg,#313131 0%,#FF5A00 100%)!important;color:#fff!important}
+body:has(.wrap>.brand) .brand{background:linear-gradient(120deg,#313131,#FF5A00)!important;color:#fff!important}
+.btn.primary,.hero-actions button{background:#FF5A00!important;color:#313131!important;border-color:#FF5A00!important}
+body:has(.toprow) .top{background:linear-gradient(110deg,#313131,#FF5A00)!important;color:#fff!important}
+.nav button{background:#313131!important;color:#fff!important;border-color:#4A4A4A!important}
+.nav button.active{background:#FF5A00!important;color:#313131!important;border-color:#FF5A00!important}
+.tabs button{background:#EEEEEE!important;color:#313131!important;border-color:#E2E2E2!important}
+.tabs button.active{background:#FF5A00!important;color:#313131!important;border-color:#FF5A00!important}
+.role-icon,.step i{background:#FFF0E8!important;color:#FF5A00!important}
+.role-main{background:linear-gradient(135deg,#fff,#FFF4EC)!important;border-color:#FFB38A!important}
+.role-card:hover,.service-card:hover{border-color:#FF9A66!important}
+.text-link,.role-arrow{color:#E64F00!important}
+.eyebrow,.hero .eyebrow{color:#CAFF00!important}
+.metric-fill{background:linear-gradient(90deg,#CAFF00,#FF5A00)!important}
+
+
+/* Maaref customer/restaurant app shell: Talabat-inspired palette, independent identity. */
+:root{
+  --maaref-orange:#FF5A00!important;
+  --maaref-orange-hover:#E64F00!important;
+  --maaref-charcoal:#313131!important;
+  --maaref-page:#F7F7F7!important;
+  --maaref-surface:#FFFFFF!important;
+  --green:#FF5A00!important;
+  --dark:#313131!important;
+  --bg:#F7F7F7!important;
+  --ink:#242424!important;
+  --muted:#707070!important;
+  --line:#E7E7E7!important;
+}
+body{background:#F7F7F7!important;color:#242424!important}
+.header,header.header,.market-header{background:#313131!important;color:#fff!important}
+.header .brand,.header .brand small{color:#fff!important}
+button,.btn,.button,.primary-button{background:#FF5A00!important;color:#fff!important;border-color:#FF5A00!important}
+button.light,.btn.light,.secondary,.button-secondary{background:#F0F0F0!important;color:#313131!important;border-color:#E2E2E2!important}
+a{color:#E64F00}
+.card,.panel,.sector,.service-card,.market-card,.product-card,.restaurant-card,.customer-section-shell{
+ background:#fff!important;border-color:#E7E7E7!important;box-shadow:0 3px 14px #2424240a!important
+}
+.hero,.maaref-hero{background:linear-gradient(115deg,#313131 0%,#FF5A00 100%)!important;color:#fff!important}
+.hero h1,.hero p,.hero .hero-kicker,.hero .eyebrow{color:#fff!important}
+.market-bottom-nav{background:#fff!important;border-top:1px solid #E7E7E7!important}
+.market-bottom-nav a{color:#525252!important}
+.market-bottom-nav a[data-nav-primary="true"],.market-bottom-nav a.active{color:#FF5A00!important}
+input:focus,select:focus,textarea:focus{border-color:#FF5A00!important;outline-color:#FF5A00!important}

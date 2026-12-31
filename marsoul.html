@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#FF5A00">
+<title>مرسول معارف | تطبيق المندوب</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--navy:#102b48;--blue:#19466d;--green:#16845a;--bg:#f3f6f9;--ink:#172536;--muted:#657487;--line:#dce4ec;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 Tahoma,Arial,sans-serif}
+header{background:var(--navy);color:#fff;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+header strong{font-size:20px}header small{display:block;color:#c8d7e5}
+main{max-width:920px;margin:auto;padding:14px}.card{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 3px 14px #102b4808}
+h2,h3{margin:0 0 10px}.muted{color:var(--muted);font-size:13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+label{display:block;font-weight:bold;font-size:13px;margin-bottom:4px}input,select{width:100%;border:1px solid #cbd6e1;border-radius:10px;padding:11px;background:#fff;font:inherit}
+button,.linkbtn{border:0;border-radius:10px;background:var(--green);color:#fff;padding:10px 14px;font:inherit;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block}
+button.secondary,.linkbtn.secondary{background:#e8eef4;color:var(--navy)}button.danger{background:#a63838}button:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.tabs{display:flex;gap:8px;overflow:auto;margin:12px 0}.tabs button{white-space:nowrap;background:#e2eaf1;color:var(--navy)}.tabs button.active{background:var(--navy);color:#fff}
+.notice{padding:10px 12px;border-radius:10px;background:#eef4f8;margin:10px 0}.error{background:#fff0ee;color:#8b2929}.success{background:#eaf7ef;color:#17633d}
+.task{border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0;background:#fff}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.pill{border-radius:30px;padding:3px 10px;background:#eaf0f5;font-size:12px}.pill.green{background:#e4f5ea;color:#17633d}.pill.amber{background:#fff3d9;color:#7d5310}
+#map{height:260px;border-radius:14px;overflow:hidden}.metric{background:#f5f8fb;padding:12px;border-radius:12px}.metric strong{display:block;font-size:20px;color:var(--navy)}
+.hidden{display:none!important}.offerTimer{font-weight:bold;color:#a65b00}.footer{font-size:12px;color:var(--muted);text-align:center;padding:20px}
+</style>
+<link rel="stylesheet" href="./maaref-theme.css">
+</head>
+<body>
+<header><div><strong>مرسول معارف</strong><small>تطبيق المندوب الحر — مسار مستقل</small></div><div id="connectionState" role="status" aria-live="polite">جارٍ التحقق من الاتصال…</div></header>
+<main>
+<section id="auth" class="card">
+<h2>دخول المندوب</h2><p class="muted">استخدم بريدك وكلمة المرور. التسجيل لا يفعّل الحساب قبل مراجعة الإدارة.</p>
+<div class="grid"><div><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username"></div><div><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password"></div></div>
+<div class="actions"><button id="login">دخول</button><button class="secondary" id="showRegister">إنشاء حساب مندوب جديد</button></div>
+<div id="authMessage" class="notice">سجّل الدخول للمتابعة.</div>
+</section>
+
+<section id="register" class="card hidden">
+<h2>طلب الانضمام إلى مرسول معارف</h2>
+<p class="muted">أربع خطوات آمنة. لن تستقبل مهامًا إلا بعد مراجعة الإدارة واعتماد طلبك.</p>
+<div class="tabs" id="registrationSteps" aria-label="خطوات التسجيل">
+<button type="button" data-reg-step="1" class="active">١. الحساب والتحقق</button>
+<button type="button" data-reg-step="2">٢. البيانات</button>
+<button type="button" data-reg-step="3">٣. المستندات</button>
+<button type="button" data-reg-step="4">٤. المراجعة</button>
+</div>
+<section id="regStep1">
+<h3>الحساب والتحقق من البريد الإلكتروني</h3>
+<div class="grid">
+<div id="accountEmailWrap"><label>البريد الإلكتروني</label><input id="registerEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" dir="ltr"></div>
+<div id="accountPasswordWrap"><label>كلمة المرور (8 أحرف على الأقل)</label><input id="registerPassword" type="password" autocomplete="new-password" minlength="8"></div>
+<div><label>رقم الهاتف المصري</label><input id="phone" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx"></div>
+</div>
+<div class="actions"><button id="createAccount" type="button">إنشاء حساب الدخول</button></div>
+<div id="phoneVerificationState" class="notice">تأكيد ملكية الحساب يتم عبر البريد الإلكتروني. رقم الهاتف للتواصل فقط ولا تُرسل إليه رسائل تحقق مدفوعة.</div>
+<div class="actions"><button type="button" data-reg-next="2">التالي: البيانات الشخصية</button><button id="backToLogin" class="secondary" type="button">العودة لتسجيل الدخول</button></div>
+</section>
+<section id="regStep2" class="hidden">
+<h3>البيانات الشخصية والعمل</h3>
+<div class="grid">
+<div><label>الاسم رباعي</label><input id="displayName" autocomplete="name" maxlength="120"></div>
+<div><label>نوع المركبة</label><select id="vehicle"><option value="">اختر</option><option>دراجة نارية</option><option>سيارة</option><option>دراجة</option><option>أخرى</option></select></div>
+<div><label>مناطق العمل</label><input id="cities" placeholder="العبور، العبور الجديدة" maxlength="500"></div>
+</div>
+<div class="actions"><button type="button" data-reg-prev="1" class="secondary">السابق</button><button type="button" data-reg-next="3">التالي: المستندات</button></div>
+</section>
+<section id="regStep3" class="hidden">
+<h3>المستندات المطلوبة</h3>
+<p class="muted">الملفات خاصة ولا يطلع عليها إلا صاحب الطلب والإدارة المخولة. الحد الأقصى ٥ ميجابايت للملف، والصيغ المقبولة JPG وPNG وPDF.</p>
+<div class="grid">
+<div><label>صورة البطاقة — الوجه الأمامي *</label><input id="docIdFront" type="file" accept="image/jpeg,image/png,application/pdf"></div>
+<div><label>صورة البطاقة — الوجه الخلفي *</label><input id="docIdBack" type="file" accept="image/jpeg,image/png,application/pdf"></div>
+<div><label>صورة شخصية واضحة *</label><input id="docPersonal" type="file" accept="image/jpeg,image/png"></div>
+<div class="vehicleDoc"><label>رخصة القيادة (للسيارة/الدراجة النارية) *</label><input id="docLicense" type="file" accept="image/jpeg,image/png,application/pdf"></div>
+<div class="vehicleDoc"><label>مستند المركبة (للسيارة/الدراجة النارية) *</label><input id="docVehicle" type="file" accept="image/jpeg,image/png,application/pdf"></div>
+</div>
+<div class="notice">لا ترفع مستندات غير مطلوبة. لن يتم إرسال الطلب إذا كانت الملفات ناقصة أو غير صالحة.</div>
+<div class="actions"><button type="button" data-reg-prev="2" class="secondary">السابق</button><button type="button" data-reg-next="4">التالي: مراجعة الطلب</button></div>
+</section>
+<section id="regStep4" class="hidden">
+<h3>مراجعة وإرسال الطلب</h3>
+<div id="registrationReview" class="notice">راجع بياناتك والمستندات قبل الإرسال.</div>
+<label style="display:flex;gap:8px;align-items:flex-start"><input id="registrationConsent" type="checkbox" style="width:auto;margin-top:5px"> أقر بصحة البيانات والمستندات، وأوافق على استخدامها لمراجعة طلب انضمامي إلى مرسول معارف.</label>
+<div class="actions"><button type="button" data-reg-prev="3" class="secondary">السابق</button><button id="submitRegistration" type="button" disabled>رفع المستندات وإرسال الطلب</button></div>
+</section>
+<div id="registerMessage" class="notice" aria-live="polite"></div>
+</section>
+
+<section id="app" class="hidden">
+<div class="card">
+<div class="row"><div><h2 id="welcome">مرحبًا</h2><div id="approval" class="muted"></div></div><button id="logout" class="secondary">خروج</button></div>
+<div class="row" style="margin-top:12px">
+<div><span class="pill" id="availability">غير متاح</span><div class="muted" id="locationState">الموقع غير مفعّل</div></div>
+<button id="toggleAvailability">بدء الوردية</button>
+</div>
+</div>
+<div class="tabs"><button class="active" data-tab="tasksPanel">المهام</button><button data-tab="walletPanel">المحفظة</button><button data-tab="profilePanel">حسابي</button></div>
+<section id="tasksPanel">
+<div class="card"><div class="row"><h3>خريطة موقعك</h3><button id="refreshLocation" class="secondary">تحديث موقعي</button></div><div id="map"></div><p id="coords" class="muted">بانتظار إذن الموقع.</p></div>
+<div class="card"><div class="row"><h3>عروض المهام</h3><button id="refreshOffers" class="secondary">تحديث القائمة</button></div><p class="muted">تظهر عروض مرسول هنا لمدة 45 ثانية. اختر قبولًا أو رفضًا. العنوان التفصيلي لا يظهر قبل القبول.</p><div id="offers"><div class="notice">لا توجد بيانات محمّلة.</div></div></div>
+<div class="card"><h3>المهام النشطة</h3><div id="activeTasks"></div></div><div class="card"><h3>دعوات مساعدة الشريك</h3><p class="muted">الشريك يساعد المندوب الأساسي ولا يحل محله. العناوين لا تظهر إلا بعد قبولك والتحقق من دفع التعويض.</p><div id="partnerAssists"><div class="notice">لا توجد دعوات.</div></div></div>
+</section>
+<section id="walletPanel" class="hidden">
+<div class="card"><h3>حساباتك المنفصلة</h3><div id="wallet" class="grid"><div class="notice">جاري التحميل</div></div><button id="refreshWallet" class="secondary">تحديث المحفظة</button></div>
+<div class="card"><h3>طلب صرف المستحقات</h3><p class="muted">الصرف عبر محفظة إلكترونية أو InstaPay، ويظل الطلب قيد المراجعة حتى اعتماد الإدارة.</p>
+<div class="grid"><div><label>المبلغ بالجنيه</label><input id="payoutAmount" type="number" min="1" step=".01"></div><div><label>طريقة الصرف</label><select id="payoutMethod"><option value="e_wallet">محفظة إلكترونية</option><option value="instapay">InstaPay</option></select></div><div><label>اسم/وصف المستلم</label><input id="payoutLabel"></div><div><label>رقم المحفظة أو معرّف InstaPay</label><input id="payoutRef" autocomplete="off"></div></div><div class="actions"><button id="requestPayout">إرسال طلب الصرف</button></div><div id="payoutMessage" class="notice"></div></div>
+</section>
+<section id="profilePanel" class="hidden"><div class="card"><h3>بيانات الحساب</h3><div id="profileInfo"></div></div></section>
+</section>
+<div class="footer">مرسول معارف — لا يتم إظهار عنوان التسليم قبل قبول المهمة.</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(()=>{'use strict';
+const URL='https://llkxjglbxxsrhagjfhqx.supabase.co';
+const KEY='sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY';
+const db=window.supabase.createClient(URL,KEY);
+const $=id=>document.getElementById(id);
+let user=null,profile=null,watchId=null,map=null,marker=null,lat=null,lng=null,refreshTimer=null,knownOfferIds=new Set(),offerBaseline=false,signupMode=false;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const msg=(id,t,bad=false)=>{$(id).textContent=t;$(id).className='notice '+(bad?'error':'success');};
+const statusName=s=>({offered:'عرض جديد',accepted:'تم القبول',heading_to_pickup:'في الطريق للاستلام',picked_up:'تم الاستلام',heading_to_customer:'في الطريق للعميل',delivered:'تم التسليم',declined:'مرفوض',expired:'انتهى العرض'}[s]||s);
+function showApp(on){$('auth').classList.toggle('hidden',on||signupMode);$('app').classList.toggle('hidden',!on);$('register').classList.toggle('hidden',!(signupMode||(on&&!profile)));$('createAccount').classList.toggle('hidden',!!user);$('submitRegistration').classList.toggle('hidden',!user);$('backToLogin').classList.toggle('hidden',!!user);if($('accountEmailWrap'))$('accountEmailWrap').classList.toggle('hidden',!!user);if($('accountPasswordWrap'))$('accountPasswordWrap').classList.toggle('hidden',!!user);}
+function initMap(){if(map||!window.L)return;map=L.map('map').setView([30.15,31.47],12);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);}
+async function refreshProfile(){const {data,error}=await db.rpc('marsoul_get_my_profile');if(error)throw error;profile=data?.[0]||null;if(!profile){showApp(true);$('register').classList.remove('hidden');$('app').classList.add('hidden');verifiedEmail=user?.email_confirmed_at?normalizeAuthEmail(user.email):'';msg('phoneVerificationState',verifiedEmail?'تم تأكيد البريد الإلكتروني المرتبط بالحساب.':'يجب تأكيد البريد الإلكتروني قبل إرسال الطلب.',!verifiedEmail);setRegistrationStep(1);return;}
+showApp(true);$('welcome').textContent='أهلًا '+profile.display_name;$('approval').textContent='حالة الاعتماد: '+({pending:'بانتظار موافقة الإدارة',approved:'حساب معتمد',suspended:'الحساب موقوف',rejected:'الطلب مرفوض'}[profile.approval_status]||profile.approval_status);
+$('availability').textContent=profile.is_available?'متاح لاستقبال المهام':'غير متاح';$('availability').className='pill '+(profile.is_available?'green':'');$('toggleAvailability').textContent=profile.is_available?'إنهاء الوردية':'بدء الوردية';$('toggleAvailability').disabled=profile.approval_status!=='approved';
+$('profileInfo').innerHTML='<p><b>الاسم:</b> '+esc(profile.display_name)+'</p><p><b>الهاتف:</b> '+esc(profile.phone)+'</p><p><b>المركبة:</b> '+esc(profile.vehicle_type)+'</p><p><b>المدن:</b> '+esc((profile.service_cities||[]).join('، '))+'</p>';
+if(profile.approval_status==='approved')await loadOffers();else $('offers').innerHTML='<div class="notice">لن تظهر المهام قبل اعتماد حسابك.</div>';
+}
+async function loadOffers(){const {data,error}=await db.rpc('marsoul_list_my_offers');if(error){$('offers').innerHTML='<div class="notice error">'+esc(error.message)+'</div>';return;}
+const rows=data||[];const pending=rows.filter(x=>x.status==='offered'||x.status==='price_change_requested');if(offerBaseline){pending.filter(x=>!knownOfferIds.has(x.assignment_id)).forEach(x=>announceOffer(x));}knownOfferIds=new Set(pending.map(x=>x.assignment_id));offerBaseline=true;const active=rows.filter(x=>['accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(x.status));
+$('offers').innerHTML=pending.length?pending.map(x=>'<article class="task"><div class="row"><b>مهمة توصيل</b><span class="pill amber '+(x.status==='offered'?'offerTimer':'')+'" '+(x.status==='offered'?'data-exp="'+esc(x.expires_at)+'"':'')+'>'+(x.status==='offered'?'':(x.restaurant_price_decision_at?'وافق المطعم؛ بانتظار موافقة العميل':'بانتظار رد المطعم على السعر'))+'</span></div><p>من '+esc(x.pickup_city)+' إلى '+esc(x.dropoff_city)+'</p><p>'+(Number(x.road_distance_km)>0?'المسافة: '+Number(x.road_distance_km).toFixed(1)+' كم':'تسعيرة مناطق')+' · أجرة التوصيل: '+Number(x.delivery_fee_egp).toFixed(2)+' جنيه</p>'+(x.ready_at?'<p>جاهز للاستلام من المطعم: '+new Date(x.ready_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+'</p>':'')+(x.pickup_distance_km!=null?'<p>موقعك من المطعم: '+Number(x.pickup_distance_km).toFixed(1)+' كم · الوصول التقديري: '+Number(x.pickup_eta_minutes||0)+' دقيقة</p>':'')+(x.status==='price_change_requested'?'<p><b>السعر الذي طلبته:</b> '+Number(x.courier_proposed_fee_egp||0).toFixed(2)+' جنيه</p>':'<p>صافي متوقع: '+Number(x.courier_estimated_net_egp).toFixed(2)+' جنيه</p><div class="actions"><button data-accept="'+esc(x.assignment_id)+'">قبول السعر</button><button class="secondary" data-raise="'+esc(x.assignment_id)+'" data-fee="'+esc(x.delivery_fee_egp)+'">طلب سعر أعلى</button><button class="danger" data-decline="'+esc(x.assignment_id)+'">رفض</button></div>')+'</article>').join(''):'<div class="notice">لا توجد عروض جديدة حاليًا.</div>';
+$('activeTasks').innerHTML=active.length?active.map(x=>'<article class="task"><div class="row"><b>مهمة '+esc(x.job_id.slice(0,8))+'</b><span class="pill green">'+statusName(x.status)+'</span></div><p>'+esc(x.pickup_city)+' ← '+esc(x.dropoff_city)+' · '+(Number(x.road_distance_km)>0?Number(x.road_distance_km).toFixed(1)+' كم':'تسعيرة مناطق')+'</p><div class="actions"><button class="secondary" data-route="'+esc(x.assignment_id)+'">عرض العناوين بعد القبول</button>'+nextAction(x)+'</div><div id="route-'+esc(x.assignment_id)+'"></div><div id="cod-'+esc(x.assignment_id)+'"></div></article>').join(''):'<div class="notice">لا توجد مهام نشطة.</div>';
+await loadPartnerAssists();
+}
+async function loadPartnerAssists(){
+ const host=$('partnerAssists');if(!host)return;
+ const {data,error}=await db.rpc('marsoul_partner_list_assists');
+ if(error){host.innerHTML='<div class="notice error">'+esc(error.message)+'</div>';return;}
+ const rows=data||[];
+ host.innerHTML=rows.length?rows.map(a=>'<article class="task"><b>طلب مساعدة — '+esc(a.pickup_city)+' ← '+esc(a.dropoff_city)+'</b><p>تعويضك: <b>'+Number(a.compensation_egp).toFixed(2)+' جنيه</b></p><p>الحالة: '+esc(({awaiting_partner_response:'دعوة جديدة — تنتظر ردك',payment_required:'قبلت الدعوة — بانتظار تحقق الدفع',active:'مساعدة نشطة',completed:'اكتملت المساعدة'}[a.status]||a.status))+'</p>'+(a.status==='awaiting_partner_response'?'<div class="actions"><button data-partner-accept="'+esc(a.assist_id)+'">قبول المساعدة</button><button class="secondary" data-partner-decline="'+esc(a.assist_id)+'">اعتذار</button></div>':'')+(a.status==='payment_required'?'<p class="muted">لن تظهر العناوين قبل أن تتحقق الإدارة من دفع العميل للتعويض.</p>':'')+(a.status==='active'?'<div class="actions"><button class="secondary" data-partner-details="'+esc(a.assist_id)+'">عرض عناوين المهمة</button><button data-partner-complete="'+esc(a.assist_id)+'">إنهاء المساعدة</button></div><div id="partner-route-'+esc(a.assist_id)+'"></div>':'')+'</article>').join(''):'<div class="notice">لا توجد دعوات مساعدة جديدة.</div>';
+}
+function nextAction(x){const n={accepted:['heading_to_pickup','بدأت التوجه للاستلام'],picked_up:['heading_to_customer','التوجه للعميل']}[x.status];if(x.status==='heading_to_pickup')return '<button data-pay-restaurant="'+esc(x.assignment_id)+'">دفع المطعم وعرض تفاصيل الطلب</button><button data-next="'+esc(x.assignment_id)+'" data-status="picked_up">تأكيد استلام الطلب</button>';if(x.status==='heading_to_customer')return '<button data-proof="'+esc(x.assignment_id)+'">إثبات التسليم برمز العميل</button>';return n?'<button data-next="'+esc(x.assignment_id)+'" data-status="'+n[0]+'">'+n[1]+'</button>':'';}
+function announceOffer(x){try{const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C(),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=880;g.gain.value=.12;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.22);setTimeout(()=>c.close(),400);}}catch(_){}if('Notification'in window&&Notification.permission==='granted'){try{new Notification('عرض توصيل جديد — مرسول',{body:(x.pickup_city||'استلام')+' ← '+(x.dropoff_city||'تسليم')+' · '+Math.ceil(Math.max(0,new Date(x.expires_at).getTime()-Date.now())/1000)+' ثانية للرد',tag:'marsoul-'+x.assignment_id});}catch(_){}}}
+async function respond(id,accept){const {data,error}=await db.rpc('marsoul_respond_to_offer',{p_assignment_id:id,p_accept:accept});if(error){alert(error.message);return;}await loadOffers();await refreshProfile();}
+async function proposePrice(id,base){const suggested=Number(prompt('أدخل السعر الأعلى الذي تقترحه بالجنيه. الحد الأقصى للزيادة يحدده النظام.',''+(Number(base)*1.1).toFixed(2)));if(!Number.isFinite(suggested)||suggested<=Number(base))return;const reason=prompt('اشرح سبب طلب الزيادة للمطعم (مثل المسافة أو الانتظار أو صعوبة الوصول):');if(!reason||reason.trim().length<5){alert('اكتب سببًا واضحًا لطلب الزيادة.');return;}const {data,error}=await db.rpc('marsoul_courier_propose_price',{p_assignment_id:id,p_proposed_fee_egp:suggested,p_reason:reason.trim()});if(error){alert(error.message);return;}alert('تم إرسال طلب السعر للمطعم. لن تتحرك للمطعم قبل موافقة المطعم والعميل إذا كان سيتحمل الزيادة.');await loadOffers();}
+async function showRoute(id){const {data,error}=await db.rpc('marsoul_get_my_job_route',{p_assignment_id:id});if(error){alert(error.message);return;}const d=data||{};const host=$('route-'+id);host.innerHTML='<div class="notice"><b>الاستلام:</b> '+esc(d.pickup_address)+'<br><b>التسليم:</b> '+esc(d.dropoff_address)+'<div class="actions"><a class="linkbtn secondary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent((d.pickup_latitude&&d.pickup_longitude)?d.pickup_latitude+','+d.pickup_longitude:d.pickup_address)+'">الاتجاهات إلى الاستلام</a><a class="linkbtn secondary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent((d.dropoff_latitude&&d.dropoff_longitude)?d.dropoff_latitude+','+d.dropoff_longitude:d.dropoff_address)+'">الاتجاهات إلى العميل</a></div></div>';}
+async function updateStatus(id,status){const {error}=await db.rpc('marsoul_update_job_status',{p_assignment_id:id,p_next_status:status});if(error){alert(error.message);return;}await loadOffers();await loadWallet();}
+async function payRestaurant(id){const {data,error}=await db.rpc('marsoul_courier_pay_restaurant',{p_assignment_id:id});if(error){alert(error.message);return;}if(data?.status==='not_required'){alert(data.message||'لا توجد قيمة مطلوبة للدفع للمطعم في هذه المهمة.');return;}window.marsoulCodTotals=window.marsoulCodTotals||{};window.marsoulCodTotals[id]=Number(data.cod_order_total_egp||0);const items=(data.items||[]).map(x=>'<li>'+esc(x.item_name)+' — '+esc(x.variant_name)+' × '+Number(x.quantity||0)+' = '+Number(x.line_total_egp||0).toFixed(2)+' ج</li>').join('');$('cod-'+id).innerHTML='<div class="notice success"><b>'+esc(data.restaurant_name)+'</b><p>تم تسجيل دفع المطعم من العهدة: <b>'+Number(data.cod_order_total_egp||0).toFixed(2)+' جنيه</b></p><p>العميل: '+esc(data.customer_name)+' · '+esc(data.customer_phone||'لا يوجد هاتف مسجل')+'</p><p>عنوان التسليم: '+esc(data.dropoff_address)+'</p><ul>'+items+'</ul><p><b>إجمالي التحصيل النقدي من العميل:</b> '+Number(data.cod_order_total_egp||0).toFixed(2)+' جنيه</p></div>';await loadWallet();}
+async function submitDeliveryProof(id){const code=prompt('أدخل رمز التسليم المكوّن من 6 أرقام الذي يقدمه العميل بعد استلام الطلب:');if(code===null)return;const collected=prompt('كم جنيهًا حصلته نقدًا من العميل مقابل أجرة التوصيل؟ اكتب 0 إذا لم تحصلها نقدًا.','0');if(collected===null)return;const amount=Number(collected);if(!Number.isFinite(amount)||amount<0){alert('قيمة التحصيل غير صحيحة');return;}const codDefault=window.marsoulCodTotals?.[id]||0;const codText=prompt('قيمة طلب الطعام التي استلمتها نقدًا من العميل. يجب تحصيل القيمة كاملة إذا كان الطلب COD.',''+codDefault);if(codText===null)return;const cod=Number(codText);if(!Number.isFinite(cod)||cod<0){alert('قيمة تحصيل الطعام غير صحيحة');return;}const {data,error}=await db.rpc('marsoul_courier_submit_delivery_proof',{p_assignment_id:id,p_customer_code:code.trim(),p_collected_delivery_fee_egp:amount,p_collected_cod_egp:cod});if(error){alert(error.message);return;}if(data?.status==='invalid_code'){alert('رمز غير صحيح. المحاولات المتبقية: '+data.attempts_remaining);return;}alert('تم إثبات التسليم. قيمة مديونية المطعم المسجلة: '+Number(data.restaurant_remittance_due_egp||0).toFixed(2)+' جنيه.');await loadOffers();await loadWallet();}
+function updateLocation(){return new Promise((resolve,reject)=>{if(!navigator.geolocation){$('locationState').textContent='المتصفح لا يدعم تحديد الموقع';reject(new Error('المتصفح لا يدعم تحديد الموقع'));return;}
+navigator.geolocation.getCurrentPosition(async p=>{lat=p.coords.latitude;lng=p.coords.longitude;initMap();map.setView([lat,lng],15);if(marker)marker.setLatLng([lat,lng]);else marker=L.marker([lat,lng]).addTo(map);$('coords').textContent='موقعك الحالي: '+lat.toFixed(5)+', '+lng.toFixed(5)+' · دقة '+Math.round(p.coords.accuracy)+'م';$('locationState').textContent='تم تحديد موقعك';
+if(profile?.is_available){const {error}=await db.rpc('marsoul_set_presence',{p_is_available:true,p_latitude:lat,p_longitude:lng,p_city:(profile.service_cities||[])[0]||'',p_location_permission:'granted'});if(error){msg('authMessage','تعذر تحديث الموقع: '+error.message,true);reject(error);return;}}
+resolve({latitude:lat,longitude:lng,accuracy:p.coords.accuracy});
+},e=>{$('locationState').textContent='تعذر تحديد الموقع: '+e.message;reject(e);},{enableHighAccuracy:true,timeout:15000,maximumAge:10000});});}
+async function startNativeTracking(){
+ const bridge=window.MaarefMarsoulNative;if(!bridge?.postMessage)return !(window.Capacitor?.isNativePlatform?.());
+ const {data}=await db.auth.getSession(),session=data?.session;if(!session)return false;
+ const result=await new Promise(resolve=>{const timeout=setTimeout(()=>resolve({status:'bridge_timeout'}),8000);bridge.onmessage=event=>{clearTimeout(timeout);try{resolve(JSON.parse(event.data));}catch(_){resolve({status:'bridge_error'});}};bridge.postMessage(JSON.stringify({action:'startTracking',accessToken:session.access_token,refreshToken:session.refresh_token,city:(profile?.service_cities||[])[0]||'',userId:user?.id||''}));});
+ if(result.status!=='started'){msg('authMessage','لم يبدأ تتبّع الخلفية: '+result.status,true);return false;}return true;
+}
+function stopNativeTracking(){try{window.MaarefMarsoulNative?.postMessage?.(JSON.stringify({action:'stopTracking'}));}catch(_){}}
+async function setAvailability(on){if(on){if('Notification'in window&&Notification.permission==='default'){try{await Notification.requestPermission();}catch(_){}}try{await updateLocation();}catch(e){alert('اسمح بالوصول للموقع ثم حاول مرة أخرى.');return;}}
+const {error}=await db.rpc('marsoul_set_presence',{p_is_available:on,p_latitude:lat,p_longitude:lng,p_city:(profile?.service_cities||[])[0]||'',p_location_permission:on?'granted':'unknown'});
+if(error){alert(error.message);return;}if(on){const nativeReady=await startNativeTracking();if(!nativeReady){await db.rpc('marsoul_set_presence',{p_is_available:false,p_latitude:lat,p_longitude:lng,p_city:(profile?.service_cities||[])[0]||'',p_location_permission:'disabled'});await refreshProfile();alert('لم يتم تشغيل خدمة الموقع بالخلفية؛ لم نترك حسابك متاحًا لاستقبال المهام.');return;}}else stopNativeTracking();await refreshProfile();}
+async function loadWallet(){const {data,error}=await db.rpc('marsoul_get_my_wallet_summary');if(error){$('wallet').innerHTML='<div class="notice error">'+esc(error.message)+'</div>';return;}const w=data||{};$('wallet').innerHTML=[['الأرباح المتاحة',w.earnings_balance],['العهدة',w.custody_balance],['مديونية التحصيل',w.collection_due_balance],['طلبات صرف محجوزة',w.reserved_payouts]].map(x=>'<div class="metric"><span class="muted">'+x[0]+'</span><strong>'+Number(x[1]||0).toFixed(2)+' ج</strong></div>').join('');}
+function normalizeAuthEmail(value){return String(value||'').normalize('NFKC').replace(/[\p{Cf}\u200B-\u200D\uFEFF]/gu,'').trim().toLowerCase();}
+function isValidAuthEmail(value){const email=normalizeAuthEmail(value);return /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email);}
+async function login(){const email=normalizeAuthEmail($('email').value);try{const {data,error}=await db.auth.signInWithPassword({email,password:$('password').value});if(error)throw error;signupMode=false;user=data.user;$('connectionState').textContent='متصل بحسابك';await loadSession();}catch(error){$('connectionState').textContent=navigator.onLine?'الخدمة غير متاحة':'لا يوجد اتصال بالإنترنت';msg('authMessage',error?.message||'تعذر تسجيل الدخول. تحقق من الاتصال وحاول مرة أخرى.',true);}}
+async function loadSession(){try{await refreshProfile();if(profile?.approval_status==='approved'){initMap();await loadWallet();if(profile.is_available){const ready=await startNativeTracking();if(!ready){await db.rpc('marsoul_set_presence',{p_is_available:false,p_latitude:lat,p_longitude:lng,p_city:(profile.service_cities||[])[0]||'',p_location_permission:'disabled'});await refreshProfile();}}if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(()=>{loadOffers();if(profile?.is_available&&!window.MaarefMarsoulNative)updateLocation();},12000);}}catch(e){msg('authMessage',e.message,true);}}
+async function logout(){if(profile?.is_available){try{await db.rpc('marsoul_set_presence',{p_is_available:false,p_latitude:lat,p_longitude:lng,p_city:(profile.service_cities||[])[0]||'',p_location_permission:'disabled'});}catch(_){}}stopNativeTracking();if(watchId!==null)navigator.geolocation.clearWatch(watchId);if(refreshTimer)clearInterval(refreshTimer);await db.auth.signOut();user=null;profile=null;$('connectionState').textContent='غير متصل';showApp(false);}
+$('login').onclick=login;$('logout').onclick=logout;
+$('showRegister').onclick=()=>{signupMode=true;showApp(false);msg('registerMessage','أنشئ الحساب بالبريد وكلمة المرور، ثم أكمل بيانات المندوب.',false);};
+$('backToLogin').onclick=()=>{signupMode=false;showApp(false);};
+let registrationStep=1,verifiedEmail='';
+function normalizeEgyptPhone(value){
+ let digits=String(value||'').replace(/[^0-9]/g,'');
+ if(digits.startsWith('00'))digits=digits.slice(2);
+ if(digits.startsWith('0'))digits='20'+digits.slice(1);
+ if(!digits.startsWith('20')&&digits.length===10)digits='20'+digits;
+ return '+'+digits;
+}
+function registrationFiles(){
+ const vehicle=$('vehicle').value;
+ const docs=[
+  ['id_front','docIdFront'],['id_back','docIdBack'],['personal_photo','docPersonal']
+ ];
+ if(vehicle==='سيارة'||vehicle==='دراجة نارية')docs.push(['driving_license','docLicense'],['vehicle_registration','docVehicle']);
+ return docs;
+}
+function setRegistrationStep(n){
+ registrationStep=n;
+ [1,2,3,4].forEach(i=>{
+  $('regStep'+i).classList.toggle('hidden',i!==n);
+  const b=document.querySelector('[data-reg-step="'+i+'"]');
+  if(b)b.classList.toggle('active',i===n);
+ });
+ if(n===1){verifiedEmail=user?.email_confirmed_at?normalizeAuthEmail(user.email):'';}
+ if(n===3)document.querySelectorAll('.vehicleDoc').forEach(el=>el.classList.toggle('hidden',!['سيارة','دراجة نارية'].includes($('vehicle').value)));
+ if(n===4){
+  const docs=registrationFiles();
+  const lines=docs.map(([type,id])=>{const f=$(id).files[0];return (f?'✓ ':'✗ ')+({id_front:'البطاقة الأمامية',id_back:'البطاقة الخلفية',personal_photo:'الصورة الشخصية',driving_license:'رخصة القيادة',vehicle_registration:'مستند المركبة'}[type])+(f?' — '+f.name:' — لم يتم الاختيار');});
+  $('registrationReview').innerHTML='<p><b>الاسم:</b> '+esc($('displayName').value)+'</p><p><b>البريد المؤكد:</b> '+esc(verifiedEmail||'لم يتم التحقق')+'</p><p><b>المركبة:</b> '+esc($('vehicle').value)+'</p><p><b>مناطق العمل:</b> '+esc($('cities').value)+'</p><p><b>المستندات:</b></p><ul>'+lines.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+  const valid=!!user&&!!verifiedEmail&&$('displayName').value.trim().length>=5&&!!$('vehicle').value&&$('cities').value.split(/[،,]/).map(x=>x.trim()).filter(Boolean).length>0&&docs.every(([t,id])=>$(id).files[0])&&$('registrationConsent').checked;
+  $('submitRegistration').disabled=!valid;
+ }
+}
+document.querySelector('#registrationSteps').addEventListener('click',e=>{const b=e.target.closest('[data-reg-step]');if(b){const n=Number(b.dataset.regStep);if(n===1||n<=registrationStep)setRegistrationStep(n);}});
+document.querySelector('#register').addEventListener('click',e=>{
+ const next=e.target.closest('[data-reg-next]'),prev=e.target.closest('[data-reg-prev]');
+ if(next){const n=Number(next.dataset.regNext);if(n===2&&!user){msg('registerMessage','أنشئ حساب الدخول أو سجّل الدخول أولًا.',true);setRegistrationStep(1);return;}if(n===2&&(!user?.email_confirmed_at||!verifiedEmail)){msg('registerMessage','أكد بريدك الإلكتروني أولًا قبل استكمال الطلب.',true);setRegistrationStep(1);return;}if(n===3&&(!$('displayName').value.trim()||!$('vehicle').value||!$('cities').value.trim())){msg('registerMessage','أكمل الاسم ونوع المركبة ومناطق العمل.',true);return;}if(n===4&&registrationFiles().some(([t,id])=>!$(id).files[0])){msg('registerMessage','ارفع كل المستندات المطلوبة لنوع مركبتك.',true);return;}setRegistrationStep(n);}
+ if(prev)setRegistrationStep(Number(prev.dataset.regPrev));
+});
+$('createAccount').onclick=async()=>{
+ const button=$('createAccount');
+ const emailInput=$('registerEmail'),email=normalizeAuthEmail(emailInput.value),password=$('registerPassword').value;
+ emailInput.value=email;
+ if(!isValidAuthEmail(email)){msg('registerMessage','صيغة البريد الإلكتروني غير صحيحة. اكتب بريدًا مثل name@example.com بدون مسافات.',true);emailInput.focus();return;}
+ if(Array.from(password).length<8){msg('registerMessage','كلمة المرور يجب ألا تقل عن 8 أحرف.',true);$('registerPassword').focus();return;}
+ button.disabled=true;button.textContent='جارٍ إنشاء الحساب…';
+ try{
+  const {data,error}=await db.auth.signUp({email,password,options:{data:{account_type:'marsoul_courier'}}});
+  if(error){
+   const duplicate=error.code==='user_already_exists'||/already registered|already exists/i.test(error.message||'');
+   if(duplicate){
+    const existing=await db.auth.signInWithPassword({email,password});
+    if(existing.error){msg('registerMessage','هذا البريد مرتبط بحساب موجود. سجّل الدخول من الشاشة الرئيسية بكلمة مرور الحساب الحالية.',true);return;}
+    user=existing.data.user;signupMode=false;$('connectionState').textContent='متصل بحسابك';
+    $('accountEmailWrap').classList.add('hidden');$('accountPasswordWrap').classList.add('hidden');
+    await loadSession();setRegistrationStep(1);
+    msg('registerMessage','تم الدخول بالحساب الموجود؛ أكمل بياناتك دون إنشاء حساب جديد.');return;
+   }
+   msg('registerMessage',error.message||'تعذر إنشاء الحساب. حاول مرة أخرى.',true);return;
+  }
+  if(data?.session&&data?.user){
+   user=data.user;signupMode=false;$('connectionState').textContent='متصل بحسابك';
+   $('accountEmailWrap').classList.add('hidden');$('accountPasswordWrap').classList.add('hidden');
+   await loadSession();verifiedEmail=user?.email_confirmed_at?normalizeAuthEmail(user.email):'';
+   msg('registerMessage',verifiedEmail?'تم إنشاء الحساب والبريد مؤكد. يمكنك استكمال بياناتك.':'تم إنشاء الحساب. افتح رسالة تأكيد البريد الإلكتروني ثم سجّل الدخول لإكمال طلب المندوب.',!verifiedEmail);
+  }else{
+   msg('registerMessage','أُرسل طلب إنشاء الحساب. افتح رسالة تأكيد البريد الإلكتروني، ثم سجّل الدخول بنفس الحساب لإكمال طلب المندوب.');
+  }
+ }catch(error){
+  $('connectionState').textContent=navigator.onLine?'تعذر إتمام طلب التسجيل':'لا يوجد اتصال بالإنترنت';
+  msg('registerMessage','لم نتمكن من إكمال التسجيل بسبب مشكلة اتصال أو استجابة من الخدمة. لم نؤكد إنشاء الحساب؛ افحص الاتصال ثم حاول مرة واحدة.',true);
+ }finally{
+  button.disabled=false;button.textContent='إنشاء حساب الدخول';
+ }
+};
+/* Paid phone SMS OTP flow removed; confirmed email is the account-verification factor. */
+$('vehicle').addEventListener('change',()=>{if(registrationStep===3)setRegistrationStep(3);if(registrationStep===4)setRegistrationStep(4);});
+['displayName','cities','registrationConsent','docIdFront','docIdBack','docPersonal','docLicense','docVehicle'].forEach(id=>$(id).addEventListener('input',()=>{if(registrationStep===4)setRegistrationStep(4);}));
+$('registrationConsent').addEventListener('change',()=>{if(registrationStep===4)setRegistrationStep(4);});
+$('backToLogin').onclick=()=>{signupMode=false;showApp(false);};
+$('submitRegistration').onclick=async()=>{
+ verifiedEmail=user?.email_confirmed_at?normalizeAuthEmail(user.email):'';if(!user||!verifiedEmail){msg('registerMessage','تحقق البريد الإلكتروني مطلوب قبل الإرسال.',true);setRegistrationStep(1);return;}
+ if(!$('registrationConsent').checked){msg('registerMessage','يجب الموافقة على إقرار صحة البيانات قبل الإرسال.',true);return;}
+ const docs=registrationFiles(),uploaded=[];
+ $('submitRegistration').disabled=true;$('submitRegistration').textContent='جارٍ رفع المستندات...';
+ try{
+  const payload=[];
+  for(const [document_type,inputId] of docs){
+   const file=$(inputId).files[0];
+   if(!file)throw new Error('أحد المستندات المطلوبة غير مرفوع.');
+   if(file.size<1||file.size>5242880)throw new Error('حجم الملف '+file.name+' يجب ألا يتجاوز 5 ميجابايت.');
+   if(!['image/jpeg','image/png','application/pdf'].includes(file.type)||(document_type==='personal_photo'&&file.type==='application/pdf'))throw new Error('صيغة الملف '+file.name+' غير مدعومة.');
+   const ext=file.type==='image/jpeg'?'jpg':file.type==='image/png'?'png':'pdf';
+   const storage_path=user.id+'/'+document_type+'-'+crypto.randomUUID()+'.'+ext;
+   const {error:uploadError}=await db.storage.from('marsoul-courier-documents').upload(storage_path,file,{upsert:false,contentType:file.type});
+   if(uploadError)throw uploadError;
+   uploaded.push(storage_path);
+   payload.push({document_type,storage_path,original_file_name:file.name,mime_type:file.type,size_bytes:file.size});
+  }
+  $('submitRegistration').textContent='جارٍ إرسال الطلب للتحقق...';
+  const {data,error}=await db.rpc('marsoul_submit_courier_application',{
+   p_display_name:$('displayName').value.trim(),p_phone:normalizeEgyptPhone($('phone').value),p_vehicle_type:$('vehicle').value,
+   p_service_cities:$('cities').value.split(/[،,]/).map(x=>x.trim()).filter(Boolean),p_documents:payload
+  });
+  if(error)throw error;
+  msg('registerMessage','تم رفع المستندات وإرسال طلبك للمراجعة. حالة الطلب: بانتظار موافقة الإدارة. عدد المستندات: '+data.documents_received,false);
+  await refreshProfile();
+ }catch(error){
+  if(uploaded.length){try{await db.storage.from('marsoul-courier-documents').remove(uploaded);}catch(_){}}
+  msg('registerMessage','لم يتم إرسال الطلب: '+(error.message||'حدث خطأ غير معروف')+'. راجع المستندات وحاول مرة أخرى.',true);
+ }finally{$('submitRegistration').textContent='رفع المستندات وإرسال الطلب';if(registrationStep===4)setRegistrationStep(4);}
+};
+setRegistrationStep(1);
+$('toggleAvailability').onclick=()=>setAvailability(!profile?.is_available);$('refreshLocation').onclick=updateLocation;$('refreshOffers').onclick=loadOffers;$('refreshWallet').onclick=loadWallet;
+$('requestPayout').onclick=async()=>{const {data,error}=await db.rpc('marsoul_request_payout',{p_amount_egp:Number($('payoutAmount').value),p_payout_method:$('payoutMethod').value,p_destination_label:$('payoutLabel').value,p_destination_reference:$('payoutRef').value});if(error){msg('payoutMessage',error.message,true);return;}msg('payoutMessage','تم إرسال طلب الصرف للمراجعة. رقم الطلب: '+data);await loadWallet();};
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(!b)return;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));['tasksPanel','walletPanel','profilePanel'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));if(b.dataset.tab==='walletPanel')loadWallet();if(b.dataset.tab==='tasksPanel'){initMap();setTimeout(()=>map?.invalidateSize(),100);}};
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.partnerAccept||b.dataset.partnerDecline){b.disabled=true;const {data,error}=await db.rpc('marsoul_partner_respond_to_assist',{p_assist_id:b.dataset.partnerAccept||b.dataset.partnerDecline,p_accept:!!b.dataset.partnerAccept});if(error){alert(error.message);b.disabled=false;return;}alert(data?.status==='payment_required'?'تم قبول المساعدة. انتظر تحقق الإدارة من دفع التعويض قبل ظهور العناوين.':'تم تسجيل اعتذارك عن المساعدة.');await loadPartnerAssists();}
+if(b.dataset.partnerDetails){const {data,error}=await db.rpc('marsoul_partner_get_assist_details',{p_assist_id:b.dataset.partnerDetails});if(error){alert(error.message);return;}const host=$('partner-route-'+b.dataset.partnerDetails);host.innerHTML='<div class="notice"><b>الاستلام:</b> '+esc(data.pickup_city)+' — '+esc(data.pickup_address)+'<p><b>التسليم:</b> '+esc(data.dropoff_city)+' — '+esc(data.dropoff_address)+'</p><p>التعويض: '+Number(data.compensation_egp).toFixed(2)+' جنيه · دورك: مساعد للمندوب الأساسي</p></div>';}
+if(b.dataset.partnerComplete){if(!confirm('هل أنهيت المساعدة؟ لن تتغير حالة تسليم الطلب الأساسي.'))return;const {data,error}=await db.rpc('marsoul_partner_complete_assist',{p_assist_id:b.dataset.partnerComplete});if(error){alert(error.message);return;}alert('تم تسجيل انتهاء المساعدة دون تغيير المندوب الأساسي.');await loadPartnerAssists();}
+if(b.dataset.accept)respond(b.dataset.accept,true);if(b.dataset.raise)proposePrice(b.dataset.raise,b.dataset.fee);if(b.dataset.decline)respond(b.dataset.decline,false);if(b.dataset.route)showRoute(b.dataset.route);if(b.dataset.next)updateStatus(b.dataset.next,b.dataset.status);if(b.dataset.payRestaurant)payRestaurant(b.dataset.payRestaurant);if(b.dataset.proof)submitDeliveryProof(b.dataset.proof);});
+setInterval(()=>document.querySelectorAll('.offerTimer').forEach(el=>{const ms=new Date(el.dataset.exp).getTime()-Date.now();el.textContent=ms>0?'متبقي '+Math.ceil(ms/1000)+' ثانية':'انتهى العرض';}),500);
+async function checkServiceConnection(){if(!navigator.onLine){$('connectionState').textContent='لا يوجد اتصال بالإنترنت';return;}try{const response=await fetch(URL+'/auth/v1/health',{method:'GET',headers:{apikey:KEY},cache:'no-store'});$('connectionState').textContent=response.ok?'الخدمة متاحة':'تعذر الوصول لخدمة الحسابات';}catch(_){$('connectionState').textContent='تعذر الوصول لخدمة الحسابات';}}
+window.addEventListener('online',checkServiceConnection);
+window.addEventListener('offline',()=>{$('connectionState').textContent='لا يوجد اتصال بالإنترنت';});
+checkServiceConnection();
+db.auth.getSession().then(({data})=>{if(data.session?.user){user=data.session.user;$('connectionState').textContent='متصل بحسابك';loadSession();}}).catch(()=>checkServiceConnection());
+db.auth.onAuthStateChange((_event,session)=>{if(session?.user){signupMode=false;user=session.user;$('connectionState').textContent='متصل بحسابك';loadSession();}else if(!user){checkServiceConnection();}});
+})();
+</script>
+</body></html>

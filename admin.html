@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10251f"><title>منصة المعارف | لوحة المالك والإدارة</title>
+<meta name="theme-color" content="#FF5A00"><title>منصة المعارف | لوحة المالك والإدارة</title>
 <style>
 :root{--bg:#f4f7f5;--panel:#fff;--ink:#17251f;--muted:#6b7a72;--green:#176b4a;--dark:#10251f;--line:#e1e9e4;--gold:#d5a94e;--blue:#eaf2ff;--red:#fff0ed}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.65}button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:11px;padding:10px 15px;background:var(--green);color:#fff;font-weight:700}.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}.side{background:var(--dark);color:#fff;padding:22px 16px;position:sticky;top:0;height:100vh}.brand{font-size:20px;font-weight:800;margin:4px 8px 26px}.brand small{display:block;color:#b9d2c4;font-size:11px;font-weight:400}.nav{display:grid;gap:7px}
@@ -265,6 +265,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .owner-command-card{min-width:0}
 }
 </style>
+<link rel="stylesheet" href="./maaref-theme.css">
 </head>
 <body>
 <div class="app">
@@ -280,7 +281,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <div class="workspace-subnav" id="adminSubnav" aria-label="صفحات القسم">
 <div class="subnav-group active" data-admin-subgroup="overview"><button type="button" data-page="home" class="active">مركز القيادة</button><button type="button" data-page="advancedAnalytics">التحليلات</button></div>
 <div class="subnav-group" data-admin-subgroup="market"><button type="button" data-page="organizations">الأنشطة والأعضاء</button><button type="button" data-page="professionals">المهنيون</button><button type="button" data-page="requests">طلبات الشغل</button><button type="button" data-page="offers">عروض الأسعار</button><button type="button" data-page="users">المستخدمون</button></div>
-<div class="subnav-group" data-admin-subgroup="operations"><button type="button" data-page="ambassadors">سفراء معارف</button><button type="button" data-page="foodOrders">طلبات المطاعم</button><button type="button" data-page="restaurants">إدارة المطاعم</button><button type="button" data-page="deliveryCompanies">شركات التوصيل</button><button type="button" data-page="couriers">المناديب</button><a href="./bus-admin.html">الباصات</a><a href="./city-admin.html">نبض المدينة</a></div>
+<div class="subnav-group" data-admin-subgroup="operations"><button type="button" data-page="ambassadors">سفراء معارف</button><button type="button" data-page="foodOrders">طلبات المطاعم</button><button type="button" data-page="restaurants">إدارة المطاعم</button><button type="button" data-page="deliveryCompanies">شركات التوصيل</button><button type="button" data-page="couriers">المناديب</button><a href="./marsoul-admin.html">مرسول</a><a href="./bus-admin.html">الباصات</a><a href="./city-admin.html">نبض المدينة</a></div>
 <div class="subnav-group" data-admin-subgroup="growth"><button type="button" data-page="marketPromotions">إعلانات السوق</button><button type="button" data-page="platformAds">الإعلانات ومستوياتها</button><button type="button" data-page="aiOperations">الذكاء الاصطناعي</button></div>
 <div class="subnav-group" data-admin-subgroup="platform"><button type="button" data-page="users">حسابات المستخدمين</button><button type="button" data-page="notifications">مركز الإشعارات</button><button type="button" data-page="subscriptions">الاشتراكات</button><button type="button" data-page="finance">المالية</button><button type="button" data-page="support">الدعم الموحد</button><button type="button" data-page="admin">التقارير والإدارة</button><button type="button" data-page="controlCenter">مركز التحكم</button><button type="button" data-page="settings">الإعدادات</button></div>
 </div>
@@ -1884,7 +1885,6 @@ $('#negotiationWorkspace').addEventListener('submit',submitNegotiationMessage);
 <script src="./maaref-ai-widget.js?v=20261202-1"></script>
 
 <script>window.MAAREF_TEMP_DB=cloud;</script>
-<script src="./maaref-temp-courier.js?v=20261204-10"></script>
 
 <script>
 async function loadAdvancedAnalytics(){

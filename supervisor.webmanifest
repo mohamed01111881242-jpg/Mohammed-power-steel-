@@ -8,8 +8,8 @@
   "start_url": "./supervisor.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f3f7f4",
-  "theme_color": "#10251f",
+  "background_color": "#F7F7F7",
+  "theme_color": "#FF5A00",
   "icons": [
     {"src":"./supervisor-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}
   ]

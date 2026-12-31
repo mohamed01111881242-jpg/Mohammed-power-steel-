@@ -1,0 +1,342 @@
+name: Build Marsoul Android APK
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "marsoul.html"
+      - ".github/workflows/build-marsoul-apk.yml"
+  push:
+    branches: [main]
+    paths:
+      - "marsoul.html"
+      - ".github/workflows/build-marsoul-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-marsoul-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare standalone Marsoul Android application
+        run: |
+          mkdir -p marsoul-app/www
+          cp marsoul.html marsoul-app/www/index.html
+          cd marsoul-app
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.maaref.marsoul",
+            "appName": "مرسول معارف",
+            "webDir": "www",
+            "server": { "androidScheme": "https" }
+          }
+          EOF
+          npx cap add android
+      - name: Add native background location and task-alert service
+        run: |
+          cd marsoul-app
+          python3 - <<'PY'
+          from pathlib import Path
+          gradle = Path('android/app/build.gradle')
+          g = gradle.read_text()
+          if 'androidx.security:security-crypto' not in g:
+              g = g.replace('dependencies {', 'dependencies {\n    implementation "androidx.security:security-crypto:1.1.0"', 1)
+          if 'androidx.webkit:webkit' not in g:
+              g = g.replace('dependencies {', 'dependencies {\n    implementation "androidx.webkit:webkit:1.12.1"', 1)
+          gradle.write_text(g)
+          PY
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          s = manifest.read_text()
+          permissions = """
+              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
+          """
+          if "ACCESS_BACKGROUND_LOCATION" not in s:
+              s = s.replace("<application", permissions + "\n    <application", 1)
+          service = """
+                  <service
+                      android:name="com.maaref.marsoul.MarsoulLocationService"
+                      android:enabled="true"
+                      android:exported="false"
+                      android:foregroundServiceType="location" />
+          """
+          if "MarsoulLocationService" not in s:
+              s = s.replace("</application>", service + "\n    </application>", 1)
+          manifest.write_text(s)
+          PY
+          mkdir -p android/app/src/main/java/com/maaref/marsoul
+          cat > android/app/src/main/java/com/maaref/marsoul/MainActivity.java <<'JAVA'
+          package com.maaref.marsoul;
+          import android.Manifest;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.provider.Settings;
+          import android.webkit.WebView;
+          import android.widget.Toast;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
+          import androidx.webkit.JavaScriptReplyProxy;
+          import androidx.webkit.WebMessageCompat;
+          import androidx.webkit.WebViewCompat;
+          import androidx.webkit.WebViewFeature;
+          import com.getcapacitor.BridgeActivity;
+          import org.json.JSONObject;
+          public class MainActivity extends BridgeActivity {
+            private static final String TRUSTED_ORIGIN = "https://localhost";
+            @Override public void onCreate(Bundle saved) {
+              super.onCreate(saved);
+              WebView webView = getBridge().getWebView();
+              if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                WebViewCompat.addWebMessageListener(webView, "MaarefMarsoulNative",
+                  java.util.Collections.singleton(TRUSTED_ORIGIN),
+                  (view, message, sourceOrigin, isMainFrame, replyProxy) -> {
+                    if (!isMainFrame || !isTrustedOrigin(sourceOrigin)) return;
+                    handleNativeMessage(message, replyProxy);
+                  });
+              }
+            }
+            private boolean isTrustedOrigin(Uri origin) {
+              return origin != null && "https".equals(origin.getScheme())
+                && "localhost".equals(origin.getHost())
+                && (origin.getPort() == -1 || origin.getPort() == 443)
+                && origin.getUserInfo() == null;
+            }
+            private void handleNativeMessage(WebMessageCompat message, JavaScriptReplyProxy reply) {
+              JSONObject response = new JSONObject();
+              try {
+                JSONObject request = new JSONObject(message.getData());
+                String action = request.optString("action", "");
+                if ("stopTracking".equals(action)) {
+                  Intent stop = new Intent(this, MarsoulLocationService.class);
+                  stop.setAction(MarsoulLocationService.ACTION_STOP);
+                  startService(stop); response.put("status", "stopped");
+                } else if ("startTracking".equals(action)) {
+                  String accessToken = request.optString("accessToken", "");
+                  String refreshToken = request.optString("refreshToken", "");
+                  String city = request.optString("city", "");
+                  String userId = request.optString("userId", "");
+                  if (accessToken.isEmpty() || accessToken.length() > 16384 || refreshToken.length() > 4096 || city.length() > 128 || userId.length() > 128) {
+                    response.put("status", "auth_required");
+                  } else if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                    runOnUiThread(() -> ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 811));
+                    response.put("status", "foreground_permission_required");
+                  } else if (Build.VERSION.SDK_INT >= 29 && ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                    runOnUiThread(() -> { try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); Toast.makeText(this, "اسمح بالموقع طوال الوقت ثم ارجع واضغط بدء الوردية مرة أخرى", Toast.LENGTH_LONG).show(); } catch (Exception ignored) {} });
+                    response.put("status", "background_permission_required");
+                  } else {
+                    if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) runOnUiThread(() -> ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 812));
+                    Intent service = new Intent(this, MarsoulLocationService.class);
+                    service.putExtra("access_token", accessToken); service.putExtra("refresh_token", refreshToken); service.putExtra("city", city); service.putExtra("user_id", userId);
+                    if (Build.VERSION.SDK_INT >= 26) startForegroundService(service); else startService(service);
+                    response.put("status", "started");
+                  }
+                } else response.put("status", "unsupported_action");
+              } catch (Exception error) { try { response.put("status", "bridge_error"); } catch (Exception ignored) {} }
+              reply.postMessage(response.toString());
+            }
+            @Override protected void onNewIntent(Intent intent) {
+              super.onNewIntent(intent); setIntent(intent);
+              if (intent != null && intent.getBooleanExtra("open_marsoul_offers", false)) getBridge().getWebView().post(() -> getBridge().getWebView().evaluateJavascript("document.getElementById('offers')?.scrollIntoView({behavior:'smooth',block:'center'})", null));
+            }
+          }
+          JAVA
+          cat > android/app/src/main/java/com/maaref/marsoul/MarsoulLocationService.java <<'JAVA'
+          package com.maaref.marsoul;
+          import android.app.*;
+          import android.content.*;
+          import android.content.pm.ServiceInfo;
+          import android.content.pm.PackageManager;
+          import android.content.SharedPreferences;
+          import android.location.*;
+          import android.media.*;
+          import android.net.Uri;
+          import android.os.*;
+          import androidx.core.app.NotificationCompat;
+          import androidx.security.crypto.EncryptedSharedPreferences;
+          import androidx.security.crypto.MasterKey;
+          import org.json.*;
+          import java.io.*;
+          import java.net.*;
+          import java.nio.charset.StandardCharsets;
+          import java.text.SimpleDateFormat;
+          import java.util.*;
+          import java.util.concurrent.*;
+          public class MarsoulLocationService extends Service implements LocationListener {
+            public static final String ACTION_STOP="com.maaref.marsoul.STOP";
+            private static final String API="https://llkxjglbxxsrhagjfhqx.supabase.co";
+            private static final String KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
+            private static final int TRACK=910,ALERT=911,LOCATION_WARNING=912;
+            private final Handler handler=new Handler(Looper.getMainLooper());
+            private final ExecutorService io=Executors.newSingleThreadExecutor();
+            private LocationManager locations;
+            private PowerManager.WakeLock wake;
+            private String access="",refresh="",city="",user="";
+            private double lat=Double.NaN,lng=Double.NaN;
+            private long lastFix=0,alertUntil=0;
+            private boolean alerting=false;
+            private Ringtone ringtone;
+            private Runnable poller;
+            @Override public void onCreate(){super.onCreate();locations=(LocationManager)getSystemService(LOCATION_SERVICE);channels();}
+            private void channels(){
+              if(Build.VERSION.SDK_INT>=26){
+                NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+                nm.createNotificationChannel(new NotificationChannel("marsoul_tracking","مشاركة موقع مرسول",NotificationManager.IMPORTANCE_LOW));
+                NotificationChannel a=new NotificationChannel("marsoul_alerts","عروض مرسول الجديدة",NotificationManager.IMPORTANCE_HIGH);
+                a.enableVibration(true);a.setVibrationPattern(new long[]{0,450,250,450});
+                a.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
+                nm.createNotificationChannel(a);
+              }
+            }
+            private SharedPreferences securePrefs() throws Exception {
+              MasterKey master=new MasterKey.Builder(this).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build();
+              return EncryptedSharedPreferences.create(this,"marsoul_secure_tokens",master,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM);
+            }
+            @Override public int onStartCommand(Intent i,int flags,int id){
+              if(i!=null&&ACTION_STOP.equals(i.getAction())){stopForeground(true);stopTracking();return START_NOT_STICKY;}
+              try{
+                SharedPreferences prefs=securePrefs();
+                if(i!=null){
+                  access=i.getStringExtra("access_token");refresh=i.getStringExtra("refresh_token");
+                  city=i.getStringExtra("city");user=i.getStringExtra("user_id");
+                  prefs.edit().putString("access_token",access).putString("refresh_token",refresh)
+                    .putString("city",city).putString("user_id",user).apply();
+                }else{
+                  access=prefs.getString("access_token","");refresh=prefs.getString("refresh_token","");
+                  city=prefs.getString("city","");user=prefs.getString("user_id","");
+                }
+              }catch(Exception e){stopSelf();return START_NOT_STICKY;}
+              if(access==null||access.isEmpty()){stopSelf();return START_NOT_STICKY;}
+              Notification n=new NotificationCompat.Builder(this,"marsoul_tracking").setSmallIcon(android.R.drawable.ic_menu_mylocation)
+                .setContentTitle("مرسول معارف").setContentText("مشاركة موقعك نشطة أثناء الوردية").setOngoing(true).build();
+              if(Build.VERSION.SDK_INT>=29)startForeground(TRACK,n,ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);else startForeground(TRACK,n);
+              acquireWake();beginLocation();beginPolling();return START_STICKY;
+            }
+            private void acquireWake(){try{PowerManager pm=(PowerManager)getSystemService(POWER_SERVICE);wake=pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"Maaref:MarsoulLocation");wake.setReferenceCounted(false);wake.acquire(8*60*60*1000L);}catch(Exception ignored){}}
+            private void beginLocation(){
+              try{
+                if(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED &&
+                   checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)!=PackageManager.PERMISSION_GRANTED){locationWarning("إذن الموقع غير متاح");return;}
+                locations.requestLocationUpdates(LocationManager.GPS_PROVIDER,8000L,10f,this);
+                locations.requestLocationUpdates(LocationManager.NETWORK_PROVIDER,12000L,25f,this);
+                Location last=locations.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+                if(last!=null)onLocationChanged(last);
+              }catch(Exception e){locationWarning("تعذر تشغيل GPS");}
+            }
+            @Override public void onLocationChanged(Location l){
+              lat=l.getLatitude();lng=l.getLongitude();lastFix=System.currentTimeMillis();clearLocationWarning();
+              io.execute(()->sendPresence(true));
+            }
+            @Override public void onProviderDisabled(String provider){locationWarning("الموقع مغلق — فعّل GPS");io.execute(()->sendPresence(false));}
+            @Override public void onProviderEnabled(String provider){}
+            @Override public void onStatusChanged(String provider,int status,Bundle extras){}
+            private void beginPolling(){
+              if(poller!=null)handler.removeCallbacks(poller);
+              poller=new Runnable(){@Override public void run(){io.execute(()->pollOffers());handler.postDelayed(this,5000L);}};
+              handler.post(poller);
+            }
+            private void pollOffers(){
+              try{
+                if(lastFix==0||System.currentTimeMillis()-lastFix>120000L){locationWarning("لم يصل تحديث GPS منذ دقيقتين");sendPresence(false);}
+                JSONArray rows=new JSONArray(rpc("marsoul_list_my_offers","{}"));
+                boolean pending=false;JSONObject offer=null;long now=System.currentTimeMillis();
+                for(int i=0;i<rows.length();i++){JSONObject row=rows.optJSONObject(i);if(row==null||!"offered".equals(row.optString("status")))continue;
+                  long expiry=parseTime(row.optString("expires_at"));if(expiry>now){pending=true;if(offer==null)offer=row;alertUntil=Math.max(alertUntil,expiry);}}
+                if(pending)showOfferAlert(offer);else if(now>=alertUntil)stopAlert();
+              }catch(Exception e){if(System.currentTimeMillis()>=alertUntil)stopAlert();}
+            }
+            private void sendPresence(boolean available){
+              try{JSONObject body=new JSONObject().put("p_is_available",available)
+                .put("p_latitude",available?lat:JSONObject.NULL).put("p_longitude",available?lng:JSONObject.NULL)
+                .put("p_city",city==null||city.isEmpty()?JSONObject.NULL:city)
+                .put("p_location_permission",available?"granted":"disabled");rpc("marsoul_set_presence",body.toString());}
+              catch(Exception ignored){}
+            }
+            private String rpc(String name,String body)throws Exception{
+              HttpURLConnection c=(HttpURLConnection)new URL(API+"/rest/v1/rpc/"+name).openConnection();
+              c.setRequestMethod("POST");c.setConnectTimeout(12000);c.setReadTimeout(12000);c.setDoOutput(true);
+              c.setRequestProperty("apikey",KEY);c.setRequestProperty("Authorization","Bearer "+access);
+              c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("Accept","application/json");
+              try(OutputStream o=c.getOutputStream()){o.write(body.getBytes(StandardCharsets.UTF_8));}
+              int code=c.getResponseCode();
+              if(code==401&&refresh!=null&&!refresh.isEmpty()&&refreshToken()){c.disconnect();return rpc(name,body);}
+              InputStream in=code>=200&&code<300?c.getInputStream():c.getErrorStream();String out=read(in);c.disconnect();
+              if(code<200||code>=300)throw new IOException("Marsoul RPC "+name+" failed: "+code+" "+out);return out;
+            }
+            private boolean refreshToken(){
+              try{
+                HttpURLConnection c=(HttpURLConnection)new URL(API+"/auth/v1/token?grant_type=refresh_token").openConnection();
+                c.setRequestMethod("POST");c.setConnectTimeout(10000);c.setReadTimeout(10000);c.setDoOutput(true);
+                c.setRequestProperty("apikey",KEY);c.setRequestProperty("Content-Type","application/json");
+                try(OutputStream o=c.getOutputStream()){o.write(new JSONObject().put("refresh_token",refresh).toString().getBytes(StandardCharsets.UTF_8));}
+                if(c.getResponseCode()!=200){c.disconnect();return false;}JSONObject j=new JSONObject(read(c.getInputStream()));c.disconnect();
+                access=j.optString("access_token",access);refresh=j.optString("refresh_token",refresh);
+                securePrefs().edit().putString("access_token",access).putString("refresh_token",refresh).apply();
+                return !access.isEmpty();
+              }catch(Exception e){return false;}
+            }
+            private String read(InputStream in)throws Exception{if(in==null)return "";ByteArrayOutputStream b=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1)b.write(buf,0,n);return b.toString("UTF-8");}
+            private long parseTime(String v){String[] p={"yyyy-MM-dd'T'HH:mm:ss.SSSXXX","yyyy-MM-dd'T'HH:mm:ssXXX","yyyy-MM-dd'T'HH:mm:ss.SSS'Z'","yyyy-MM-dd'T'HH:mm:ss'Z'"};for(String f:p)try{SimpleDateFormat s=new SimpleDateFormat(f,Locale.US);s.setLenient(false);return s.parse(v).getTime();}catch(Exception ignored){}return 0;}
+            private void showOfferAlert(JSONObject offer){
+              if(!alerting){alerting=true;try{Uri u=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);ringtone=RingtoneManager.getRingtone(this,u);if(ringtone!=null){if(Build.VERSION.SDK_INT>=28)ringtone.setLooping(true);ringtone.play();}}catch(Exception ignored){}}
+              String body=offer==null?"لديك عرض توصيل جديد":offer.optString("pickup_city","")+" ← "+offer.optString("dropoff_city","")+" · لديك 45 ثانية للرد";
+              Intent open=new Intent(this,MainActivity.class);open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);open.putExtra("open_marsoul_offers",true);
+              PendingIntent pi=PendingIntent.getActivity(this,ALERT,open,PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=23?PendingIntent.FLAG_IMMUTABLE:0));
+              Notification n=new NotificationCompat.Builder(this,"marsoul_alerts").setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("عرض توصيل جديد — مرسول").setContentText(body).setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                .setContentIntent(pi).setAutoCancel(false).setOngoing(true).setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_ALARM).setVibrate(new long[]{0,450,250,450}).build();
+              ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(ALERT,n);
+            }
+            private void stopAlert(){if(alerting){alerting=false;try{if(ringtone!=null&&ringtone.isPlaying())ringtone.stop();}catch(Exception ignored){}((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancel(ALERT);}}
+            private void locationWarning(String message){
+              Notification n=new NotificationCompat.Builder(this,"marsoul_alerts").setSmallIcon(android.R.drawable.ic_dialog_alert)
+                .setContentTitle("تنبيه الموقع — مرسول").setContentText(message).setOngoing(true).setPriority(NotificationCompat.PRIORITY_HIGH).build();
+              ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(LOCATION_WARNING,n);
+            }
+            private void clearLocationWarning(){((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancel(LOCATION_WARNING);}
+            private void stopTracking(){if(poller!=null)handler.removeCallbacks(poller);stopAlert();io.execute(()->{sendPresence(false);try{securePrefs().edit().clear().apply();}catch(Exception ignored){}stopSelf();});}
+            @Override public void onDestroy(){if(poller!=null)handler.removeCallbacks(poller);stopAlert();try{locations.removeUpdates(this);}catch(Exception ignored){}try{if(wake!=null&&wake.isHeld())wake.release();}catch(Exception ignored){}((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancel(TRACK);io.shutdownNow();super.onDestroy();}
+            @Override public android.os.IBinder onBind(Intent i){return null;}
+          }
+          JAVA
+          npx cap sync android
+      - name: Build Marsoul debug APK
+        run: |
+          cd marsoul-app/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Upload Marsoul APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: maaref-marsoul-android-apk
+          path: marsoul-app/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

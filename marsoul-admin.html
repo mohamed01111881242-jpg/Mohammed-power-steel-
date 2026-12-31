@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#FF5A00"><title>مرسول | مركز الإدارة</title>
+<style>
+:root{--n:#102b48;--g:#16845a;--bg:#f3f6f9;--line:#dce4ec;--ink:#172536;--muted:#657487}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 Tahoma,Arial,sans-serif}header{background:var(--n);color:white;padding:16px 20px}main{max-width:1100px;margin:auto;padding:16px}.card{background:white;border:1px solid var(--line);border-radius:15px;padding:16px;margin:12px 0}h2,h3{margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}label{display:block;font-size:13px;font-weight:bold}input,select{width:100%;padding:10px;border:1px solid #cbd6e1;border-radius:9px;font:inherit}button{border:0;border-radius:9px;background:var(--g);color:white;padding:9px 13px;font:inherit;font-weight:bold;cursor:pointer}button.secondary{background:#e8eef4;color:var(--n)}button.danger{background:#a63838}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.tabs{display:flex;gap:8px;overflow:auto}.tabs button{background:#e2eaf1;color:var(--n);white-space:nowrap}.tabs button.active{background:var(--n);color:white}.row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.muted{color:var(--muted);font-size:13px}.notice{padding:10px;border-radius:9px;background:#eef4f8;margin:8px 0}.error{background:#fff0ee;color:#8b2929}.item{border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0}.hidden{display:none!important}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:right;font-size:13px}
+.ops-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:14px 0}.ops-kpi{background:#f7fafc;border:1px solid var(--line);border-radius:12px;padding:12px}.ops-kpi b{display:block;font-size:25px;line-height:1.3;color:var(--n);font-variant-numeric:tabular-nums}.ops-kpi span{font-size:12px;color:var(--muted)}.ops-kpi.alert{border-color:#e8b3a9;background:#fff8f6}.ops-kpi.good{border-color:#b9ddca;background:#f5fbf7}.ops-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}.ops-queue{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:9px}.ops-queue .item{margin:0}.ops-queue button{margin-top:8px}</style><link rel="stylesheet" href="./maaref-theme.css">
+</head><body>
+<header><h2>مرسول معارف — مركز الإدارة</h2><div class="muted" style="color:#c8d7e5">اعتماد المندوبين · إنشاء المهام · التوزيع · التسعير · الصرف</div></header>
+<main>
+<section id="auth" class="card"><h3>دخول إدارة مرسول</h3><div class="grid"><div><label>البريد الإلكتروني</label><input id="email" type="email"></div><div><label>كلمة المرور</label><input id="password" type="password"></div></div><div class="actions"><button id="login">دخول الإدارة</button></div><div id="authMsg" class="notice">الدخول بحساب مالك المنصة أو مسؤول مخوّل.</div></section>
+<section id="panel" class="hidden">
+<div class="row"><div><h2>إدارة مرسول</h2><div id="adminUser" class="muted"></div></div><button class="secondary" id="logout">خروج</button></div>
+<div id="adminActionStatus" class="notice" aria-live="polite">جاهز لتنفيذ إجراءات الإدارة.</div>
+<div class="tabs"><button class="active" data-tab="operations">مركز التشغيل</button><button data-tab="couriers">المندوبون</button><button data-tab="requests">إنشاء مهمة</button><button data-tab="jobs">التوزيع والطلبات</button><button data-tab="payouts">الصرف</button><button data-tab="pricing">التسعير</button><button data-tab="audit">سجل الأحداث</button></div>
+<section id="operations" class="card"><div class="ops-meta"><div><h3>مركز تشغيل مرسول</h3><p class="muted">لوحة متابعة لحظية من سجلات المهام والمندوبين والصرف. الأرقام لا تُعرض كتقديرات عند فشل تحميل أي مصدر.</p></div><div class="actions"><span id="opsUpdatedAt" class="muted">لم يتم التحديث بعد</span><button id="refreshOps" type="button">تحديث كل مؤشرات التشغيل</button></div></div><div id="opsLoadState" class="notice" aria-live="polite">جارٍ تحميل بيانات التشغيل بعد تسجيل الدخول.</div><div id="opsKpis" class="ops-board"></div><h3>قائمة الأعمال التي تحتاج تدخلًا</h3><div id="opsQueues" class="ops-queue"></div><h3 style="margin-top:18px">مركز متابعة الاستثناءات</h3><div id="opsExceptions" aria-live="polite"><div class="notice">سيتم عرض الحالات بعد نجاح تحديث المصادر.</div></div><p class="muted">التحديث التلقائي كل 30 ثانية أثناء بقاء لوحة الإدارة ظاهرة. لا تُنفذ اللوحة تسويات مالية أو تغييرات حالة تلقائيًا.</p></section><section id="couriers" class="card hidden"><div class="row"><h3>طلبات المندوبين وحالتهم</h3><button class="secondary" id="reloadCouriers">تحديث</button></div><div id="courierRows"></div><div id="courierDocumentReview" class="item hidden"><div class="row"><h3>مستندات المندوب</h3><button id="closeCourierDocuments" type="button" class="secondary">إغلاق</button></div><div id="courierDocumentRows"></div><div class="actions"><button id="approveCourierDocuments" type="button" data-doc-review="approved">اعتماد جميع المستندات</button><button id="rejectCourierDocuments" type="button" class="danger" data-doc-review="rejected">رفض المستندات</button></div><div id="courierDocumentMessage" class="notice">المستندات خاصة وتظهر للمسؤول المخوّل فقط.</div></div></section>
+<section id="requests" class="card hidden"><h3>تحويل طلب توصيل جاهز إلى مهمة مرسول</h3><p class="muted">يقرأ النظام عنواني الاستلام والتسليم ومسافة الطريق المحفوظة من سجل الطلب، ويحسب تعريفة مرسول تلقائيًا. بعد ذلك يرسل عرض السعر للعميل، ولا يسمح بالتوزيع قبل موافقته الصريحة.</p>
+<div class="grid"><div><label>طلب التوصيل</label><select id="sourceRequest"><option value="">تحميل الطلبات...</option></select></div></div>
+<div class="actions"><button id="createJob">احتساب وإرسال عرض السعر للعميل</button></div><div id="jobCreateMsg" class="notice"></div></section>
+<section id="jobs" class="card hidden"><div class="row"><h3>الطلبات والتوزيع</h3><button class="secondary" id="reloadJobs">تحديث</button></div><div id="jobRows"></div><hr><h3>اختيار شريك مساعد لطلب مرتفع القيمة</h3><p class="muted">يظل المندوب الأساسي مسؤولًا عن المهمة. يوافق العميل على التعويض أولًا، ثم يقبل الشريك، وبعد تحقق الإدارة من التحصيل فقط تظهر العناوين للشريك.</p><div class="grid"><div><label>رقم مهمة مرسول</label><input id="partnerJobId" placeholder="معرّف المهمة"></div><div><label>الشريك المعتمد المتاح</label><select id="partnerCourier"><option value="">تحميل المندوبين...</option></select></div><div><label>تعويض الشريك بالجنيه</label><input id="partnerCompensation" type="number" min="0.01" step=".01"></div></div><div class="actions"><button id="createPartnerAssist">إرسال التعويض للعميل للموافقة</button></div><div id="partnerAdminMessage" class="notice"></div><hr><h3>متابعة طلبات الشريك</h3><div id="partnerAdminRows"><div class="notice">جاري التحميل...</div></div></section>
+<section id="payouts" class="card hidden"><div class="row"><h3>طلبات الصرف</h3><button class="secondary" id="reloadPayouts">تحديث</button></div><div id="payoutRows"></div></section>
+<section id="audit" class="card hidden"><div class="row"><div><h3>سجل أحداث مرسول</h3><p class="muted">أحدث 250 حدثًا مسجلًا من الخادم. يعرض الفاعل ونوع الحدث ووقت التسجيل والتفاصيل المتاحة.</p></div><button class="secondary" id="reloadAudit" type="button">تحديث السجل</button></div><div id="auditLoadState" class="notice" aria-live="polite">لم يتم تحميل السجل بعد.</div><div id="auditRows"></div></section>
+<section id="pricing" class="card hidden"><h3>تعريف إصدار تعريفة جديد</h3><div class="grid"><div><label>رقم الإصدار (رقم جديد)</label><input id="version" type="number" min="3"></div><div><label>نوع الرحلة</label><select id="priceTrip"><option value="intra_city">داخل المدينة</option><option value="inter_city">بين المدن</option></select></div><div><label>رسوم أساسية</label><input id="baseFee" type="number" min="0" step=".01" value="0"></div><div><label>سعر الكيلومتر</label><input id="perKm" type="number" min="0" step=".01"></div><div><label>الحد الأدنى</label><input id="minFee" type="number" min="0" step=".01" value="0"></div><div><label>ساري من</label><input id="effectiveFrom" type="datetime-local"></div></div><div class="actions"><button id="savePricing">حفظ إصدار التعريفة</button></div><hr><h3>حافز الطلب المكتمل</h3><div class="grid"><div><label>قيمة الحافز بالجنيه</label><input id="incentive" type="number" min="0" step=".01" value="4"></div></div><div class="actions"><button id="saveIncentive">حفظ الحافز</button></div><div id="pricingMsg" class="notice">التعريفة الافتراضية: 8 جنيه/كم داخل المدينة و12 جنيه/كم بين المدن، والأساس صفر.</div>
+<hr><h3>تعريف تسعيرة مناطق للمطاعم (تعمل حتى عند عدم تحديد GPS)</h3>
+<div class="grid">
+<div><label>رقم إصدار التعريفة</label><input id="zoneVersion" type="number" min="1" value="1"></div>
+<div><label>المدينة</label><input id="zoneCity" placeholder="العبور"></div>
+<div><label>منطقة الاستلام</label><input id="zonePickup" placeholder="الحي أو المنطقة"></div>
+<div><label>منطقة التسليم</label><input id="zoneDropoff" placeholder="الحي أو المنطقة"></div>
+<div><label>اسم التعريفة</label><input id="zoneLabel" placeholder="العبور — الحي الأول إلى الحي الثاني"></div>
+<div><label>السعر بالجنيه</label><input id="zoneFee" type="number" min="0" step=".01"></div>
+</div><div class="actions"><button id="saveZoneTariff">حفظ تسعيرة المنطقة</button></div><div id="zoneTariffMsg" class="notice">يتم اختيار التعريفة المطابقة للمدينة ومنطقتي الاستلام والتسليم.</div>
+</section>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+(()=>{'use strict';const db=supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY');const $=id=>document.getElementById(id);const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let couriers=[],selectedDocumentCourier=null,jobsCache=[],payoutsCache=[],opsEventCache=[],opsDocumentCache=[],opsRefreshBusy=false,opsLastRefresh=null;
+function note(id,t,bad=false){$(id).textContent=t;$(id).className='notice '+(bad?'error':'');}
+async function rpc(name,args={}){const r=await db.rpc(name,args);if(r.error)throw r.error;return r.data;}
+function show(on){$('auth').classList.toggle('hidden',on);$('panel').classList.toggle('hidden',!on);}
+async function loadCouriers(){couriers=await rpc('marsoul_admin_list_couriers');renderOpsBoard();$('courierRows').innerHTML=couriers.length?couriers.map(c=>'<article class="item"><div class="row"><b>'+esc(c.display_name)+'</b><span>'+esc(c.approval_status)+'</span></div><p class="muted">'+esc(c.phone)+' · '+esc(c.vehicle_type)+' · '+esc((c.service_cities||[]).join('، '))+'</p><p class="muted">متاح: '+(c.is_available?'نعم':'لا')+' · مهام نشطة: '+c.active_tasks+'</p><div class="actions"><button class="secondary" data-docs="'+c.courier_user_id+'">مراجعة المستندات</button>'+(c.approval_status!=='approved'?'<button data-approve="'+c.courier_user_id+'">اعتماد المندوب</button>':'<button class="danger" data-suspend="'+c.courier_user_id+'">إيقاف</button>')+'</div></article>').join(''):'<div class="notice">لا توجد حسابات مندوبين.</div>';}
+async function loadCourierDocuments(userId){
+ selectedDocumentCourier=userId;
+ $('courierDocumentReview').classList.remove('hidden');
+ $('courierDocumentRows').innerHTML='<div class="notice">جاري تحميل المستندات الخاصة...</div>';
+ try{
+  const rows=await rpc('marsoul_admin_list_courier_documents',{p_courier_user_id:userId});
+  const signed=await Promise.all(rows.map(async d=>{
+   const result=await db.storage.from('marsoul-courier-documents').createSignedUrl(d.storage_path,90);
+   return {...d,signedUrl:result.data?.signedUrl||'',signedError:result.error?.message||''};
+  }));
+  const labels={id_front:'البطاقة — الوجه الأمامي',id_back:'البطاقة — الوجه الخلفي',personal_photo:'الصورة الشخصية',driving_license:'رخصة القيادة',vehicle_registration:'مستند المركبة'};
+  $('courierDocumentRows').innerHTML=signed.length?signed.map(d=>'<article class="item"><div class="row"><b>'+esc(labels[d.document_type]||d.document_type)+'</b><span>'+esc(d.review_status)+'</span></div><p class="muted">'+esc(d.original_file_name)+' · '+Math.ceil(Number(d.size_bytes)/1024)+' كيلوبايت</p>'+(d.signedUrl?'<a href="'+esc(d.signedUrl)+'" target="_blank" rel="noopener noreferrer">فتح المستند (رابط مؤقت ٩٠ ثانية)</a>':'<span class="muted">تعذر إنشاء رابط آمن: '+esc(d.signedError)+'</span>')+'</article>').join(''):'<div class="notice">لا توجد مستندات مرتبطة بالطلب.</div>';
+  note('courierDocumentMessage','تم تحميل '+rows.length+' مستندات. الروابط مؤقتة ولا تجعل الملفات عامة.');
+ }catch(e){$('courierDocumentRows').innerHTML='';note('courierDocumentMessage',e.message,true);}
+}
+async function loadRequests(){const rows=await rpc('marsoul_admin_list_unassigned_requests');$('sourceRequest').innerHTML='<option value="">اختر طلبًا</option>'+rows.map(r=>'<option value="'+r.request_id+'">'+esc(r.title)+' · '+esc(r.city||'')+' · '+r.request_id+'</option>').join('');}
+async function loadJobs(){const rows=await rpc('marsoul_admin_list_jobs');jobsCache=rows;renderOpsBoard();$('jobRows').innerHTML=rows.length?rows.map(j=>'<article class="item"><div class="row"><b>'+esc(j.job_id)+'</b><span>'+esc(jobStatusLabel(j.status))+'</span></div><p>'+esc(j.trip_type)+' · '+(Number(j.road_distance_km)>0?j.road_distance_km+' كم':'تسعيرة مناطق / GPS اختياري')+' · '+Number(j.delivery_fee_egp).toFixed(2)+' جنيه</p><p class="muted">المندوب: '+esc(j.courier_name||'لم يُسند')+' · عمر المهمة: '+esc(formatJobAge(j.created_at))+'</p>'+(j.status==='ready'||j.status==='dispatching'?'<div class="grid"><div><label>اختيار مندوب</label><select id="courier-'+j.job_id+'">'+couriers.filter(c=>c.approval_status==='approved'&&c.is_available).map(c=>'<option value="'+c.courier_user_id+'">'+esc(c.display_name)+' · '+esc(c.phone)+'</option>').join('')+'</select></div></div><div class="actions"><button data-offer="'+j.job_id+'">إرسال عرض للمندوب</button></div>':'')+'</article>').join(''):'<div class="notice">لا توجد مهام.</div>';}
+async function loadPartnerAssists(){
+ const rows=await rpc('marsoul_admin_list_partner_assists');
+ $('partnerCourier').innerHTML='<option value="">اختر الشريك</option>'+couriers.filter(c=>c.approval_status==='approved'&&c.is_available).map(c=>'<option value="'+c.courier_user_id+'">'+esc(c.display_name)+' · '+esc(c.phone)+'</option>').join('');
+ $('partnerAdminRows').innerHTML=rows.length?rows.map(a=>'<article class="item"><b>المهمة: '+esc(a.job_id)+'</b><p>الشريك: '+esc(a.partner_name)+' · التعويض: '+Number(a.compensation_egp).toFixed(2)+' جنيه</p><p>الحالة: '+esc(a.status)+' · الدفع: '+esc(a.payment_status)+'</p>'+(a.status==='payment_required'?'<div class="actions"><button data-partner-paid="'+esc(a.assist_id)+'">تأكيد التحصيل بعد المراجعة</button></div>':'')+'</article>').join(''):'<div class="notice">لا توجد طلبات مساعدة.</div>';
+}
+async function loadPayouts(){const rows=await rpc('marsoul_admin_list_payouts');payoutsCache=rows;renderOpsBoard();$('payoutRows').innerHTML=rows.length?rows.map(p=>'<article class="item"><b>'+esc(p.display_name)+'</b><p>'+Number(p.amount_egp).toFixed(2)+' جنيه · '+esc(p.payout_method)+' · '+esc(p.destination_label)+' · '+esc(p.destination_reference)+'</p><p class="muted">حالة الطلب: '+esc(p.status)+' · '+esc(p.created_at)+'</p><div class="actions">'+(p.status==='pending'?'<button data-payout="'+p.payout_id+'" data-decision="approved">اعتماد</button><button class="danger" data-payout="'+p.payout_id+'" data-decision="rejected">رفض</button>':'')+(p.status==='approved'?'<button data-payout="'+p.payout_id+'" data-decision="paid">تأكيد الصرف</button>':'')+'</div></article>').join(''):'<div class="notice">لا توجد طلبات صرف.</div>';}
+const JOB_STATUS_AR={awaiting_customer_approval:'بانتظار موافقة العميل',ready:'جاهزة للتوزيع',dispatching:'جارٍ التوزيع',assigned:'تم إسناد المندوب',picked_up:'تم الاستلام',delivered:'تم التسليم',failed:'فشلت',cancelled:'ملغاة',expired:'انتهت المهلة',pending:'قيد الانتظار'};
+function jobStatusLabel(status){return JOB_STATUS_AR[status]||('حالة غير معروفة: '+String(status||'غير محددة'));}
+function formatJobAge(createdAt){const ms=Date.now()-new Date(createdAt).getTime();if(!Number.isFinite(ms)||ms<0)return 'وقت الإنشاء غير متاح';const mins=Math.floor(ms/60000);if(mins<1)return 'منذ أقل من دقيقة';if(mins<60)return 'منذ '+mins+' دقيقة';const hours=Math.floor(mins/60),rest=mins%60;return 'منذ '+hours+' ساعة'+(rest?' و'+rest+' دقيقة':'');}
+ 
+let durableExceptionRows=[],exceptionSyncBusy=false,pendingExceptionItems=null;
+const EXCEPTION_AR={open:'مفتوح',acknowledged:'تولّى المسؤول المتابعة',resolved:'تمت المعالجة',reopened:'أعيد فتحه'};
+function exceptionKey(x){const reason=x.kind==='job'?(x.title.includes('موافقة')?'customer_approval':x.title.includes('مندوب')?'unassigned':x.title.includes('تقدم')?'in_progress':'failed'):x.kind==='payout'?'payout_'+(x.title.includes('ينتظر المراجعة')?'pending':'approved'):x.kind==='document'?'document_'+(x.title.includes('مرفوض')?'rejected':'pending'):'event_operational_error';return x.kind+':'+x.id+':'+reason;}
+async function renderDurableExceptions(items){
+ if(exceptionSyncBusy){pendingExceptionItems=items;return;}exceptionSyncBusy=true;
+ try{
+  const payload=items.slice(0,100).map(x=>({exception_key:exceptionKey(x),source_type:x.kind,source_id:x.id,reason_code:exceptionKey(x).split(':').slice(2).join(':'),title:x.title,details:x.detail+' | '+x.next}));
+  if(payload.length)await rpc('marsoul_admin_sync_exceptions',{p_items:payload});
+  durableExceptionRows=await rpc('marsoul_admin_list_exceptions');
+  const byKey=new Map(durableExceptionRows.map(x=>[x.exception_key,x]));
+  const visible=items.slice(0,40),activeKeys=new Set(items.map(exceptionKey));
+  const activeHtml=visible.map(x=>{const row=byKey.get(exceptionKey(x));if(!row)return '';const controls=row.status==='resolved'?'<button type="button" class="secondary" data-exception-action="reopen" data-exception-id="'+row.id+'">إعادة فتح</button>':(row.status==='open'||row.status==='reopened'?'<button type="button" data-exception-action="acknowledge" data-exception-id="'+row.id+'">تولي المتابعة</button>':'')+'<button type="button" class="danger" data-exception-action="resolve" data-exception-id="'+row.id+'">تأكيد المعالجة</button>';return '<article class="item"><div class="row"><b>'+esc(x.title)+'</b><span class="muted">'+esc(EXCEPTION_AR[row.status]||row.status)+' · '+esc(x.age)+'</span></div><p class="muted">المرجع: '+esc(x.id)+' · '+esc(x.detail)+'</p><p>'+esc(x.next)+'</p><p class="muted">المسؤول: '+esc(row.assigned_to||'لم يتولها أحد')+' · آخر تحديث: '+esc(new Date(row.updated_at).toLocaleString('ar-EG'))+(row.resolution_note?' · ملاحظة: '+esc(row.resolution_note):'')+'</p><div class="actions"><button type="button" class="secondary" data-ops-tab="'+x.tab+'">فتح السجل المرتبط</button>'+controls+'</div></article>';}).join('');
+  const archived=durableExceptionRows.filter(row=>!activeKeys.has(row.exception_key)&&row.status!=='resolved');
+  const archivedHtml=archived.map(row=>'<article class="item"><div class="row"><b>'+esc(row.title)+'</b><span class="muted">'+esc(EXCEPTION_AR[row.status]||row.status)+'</span></div><p class="muted">المرجع: '+esc(row.source_id)+' · المصدر لم يعد يعرض الحالة في التحديث الحالي؛ هذا لا يعني أنها عولجت.</p><p class="muted">المسؤول: '+esc(row.assigned_to||'لم يتولها أحد')+'</p><div class="actions">'+(row.status==='open'||row.status==='reopened'?'<button type="button" data-exception-action="acknowledge" data-exception-id="'+row.id+'">تولي المتابعة</button>':'')+'<button type="button" class="danger" data-exception-action="resolve" data-exception-id="'+row.id+'">تأكيد المعالجة بعد المراجعة</button></div></article>').join('');
+  $('opsExceptions').innerHTML=(activeHtml||'<div class="notice">لا توجد استثناءات نشطة في المصادر الحالية.</div>')+(archived.length?'<h3>حالات اختفت من المصدر وتحتاج تأكيدًا بشريًا</h3>'+archivedHtml:'')+'<p class="muted">عدد الحالات الحالية: '+items.length+' · مرتبة من الأقدم إلى الأحدث حسب وقت الإنشاء من الخادم. العمر ليس SLA تعاقديًا؛ هذه قائمة متابعة وليست حكمًا تلقائيًا. اختفاء الحالة من المصدر لا يغلقها تلقائيًا؛ تبقى محفوظة حتى قرار إداري.</p>';
+ }catch(err){$('opsExceptions').innerHTML='<div class="notice error">تعذر حفظ/تحميل سجل متابعة الاستثناءات: '+esc(err.message||'خطأ غير معروف')+'. لا تعتبر أي حالة مغلقة.</div>';}
+ finally{exceptionSyncBusy=false;}
+}
+
+function renderOpsBoard(){
+ const jobs=jobsCache||[],cs=couriers||[],ps=payoutsCache||[];
+ const openJobs=jobs.filter(j=>['awaiting_customer_approval','ready','dispatching','assigned','picked_up'].includes(j.status));
+ const oldestOpen=openJobs.reduce((old,j)=>!old||new Date(j.created_at)<new Date(old.created_at)?j:old,null);
+ const pendingCouriers=cs.filter(c=>c.approval_status==='pending').length;
+ const online=cs.filter(c=>c.approval_status==='approved'&&c.is_available).length;
+ const awaiting=jobs.filter(j=>j.status==='awaiting_customer_approval').length;
+ const unassigned=jobs.filter(j=>['ready','dispatching'].includes(j.status)&&!j.courier_name).length;
+ const active=jobs.filter(j=>['assigned','picked_up'].includes(j.status)).length;
+ const pendingPayouts=ps.filter(p=>p.status==='pending').length;
+ const failed=jobs.filter(j=>['failed','cancelled'].includes(j.status)).length;
+ const kpis=[['طلبات اعتماد المندوبين',pendingCouriers,pendingCouriers?'alert':'good'],['مندوبون متاحون',online,'good'],['عروض تنتظر موافقة العميل',awaiting,awaiting?'alert':''],['مهام بلا مندوب',unassigned,unassigned?'alert':''],['مهام قيد التنفيذ',active,''],['طلبات صرف معلقة',pendingPayouts,pendingPayouts?'alert':''],['مهام متوقفة / ملغاة',failed,failed?'alert':''],['أقدم مهمة مفتوحة',oldestOpen?formatJobAge(oldestOpen.created_at):'—',oldestOpen?'alert':'good']];
+ $('opsKpis').innerHTML=kpis.map(x=>'<div class="ops-kpi '+x[2]+'"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>').join('');
+ const queues=[
+  {title:'مراجعة طلبات المندوبين',count:pendingCouriers,tab:'couriers',hint:'تحقق من المستندات أولًا قبل الاعتماد.'},
+  {title:'موافقة العملاء على أجرة التوصيل',count:awaiting,tab:'jobs',hint:'لا تبدأ التوزيع قبل الموافقة الصريحة.'},
+  {title:'إسناد المهام غير المسندة',count:unassigned,tab:'jobs',hint:'اختر مندوبًا معتمدًا ومتاحًا.'},
+  {title:'مراجعة طلبات الصرف',count:pendingPayouts,tab:'payouts',hint:'تحقق من المستحقات قبل الاعتماد أو تسجيل الصرف.'},
+  {title:'مراجعة المهام المتوقفة',count:failed,tab:'jobs',hint:'افحص سبب الإلغاء أو الفشل وسجل المعالجة.'}
+ ];
+ if(oldestOpen)queues.push({title:'أقدم مهمة تحتاج متابعة',count:formatJobAge(oldestOpen.created_at),tab:'jobs',hint:'رقم المهمة: '+oldestOpen.job_id+' · الحالة: '+jobStatusLabel(oldestOpen.status)+' · ترتيب المتابعة حسب وقت الإنشاء، وليس موعد SLA تعاقديًا.'});
+ $('opsQueues').innerHTML=queues.map(q=>'<article class="item"><b>'+esc(q.title)+'</b><div style="font-size:24px;font-weight:bold">'+esc(q.count)+'</div><p class="muted">'+esc(q.hint)+'</p><button type="button" class="secondary" data-ops-tab="'+q.tab+'">فتح قائمة العمل</button></article>').join('');
+ const exceptions=[];
+ const now=Date.now();
+ for(const j of jobs){
+  const ageMs=now-new Date(j.created_at).getTime();
+  const age=Number.isFinite(ageMs)&&ageMs>=0?formatJobAge(j.created_at):'وقت الإنشاء غير متاح';
+  if(j.status==='awaiting_customer_approval')exceptions.push({at:j.created_at,id:j.job_id,kind:'job',title:'موافقة العميل على الأجرة معلقة',detail:'لا يبدأ التوزيع قبل موافقة العميل الصريحة.',next:'راجع شاشة التوزيع وتأكد من وضوح السعر للعميل.',tab:'jobs',age});
+  else if(['ready','dispatching'].includes(j.status)&&!j.courier_name)exceptions.push({at:j.created_at,id:j.job_id,kind:'job',title:'مهمة لم يُسند لها مندوب',detail:'المهمة جاهزة أو قيد التوزيع ولا يظهر لها مندوب نشط.',next:'راجع توفر المندوبين ومحاولات التوزيع قبل إرسال عرض جديد.',tab:'jobs',age});
+  else if(['assigned','picked_up'].includes(j.status))exceptions.push({at:j.created_at,id:j.job_id,kind:'job',title:'مهمة مفتوحة تحتاج متابعة تقدم',detail:'المهمة مسندة أو تم استلامها ولم تصل إلى حالة التسليم.',next:'تحقق من آخر تحديث للمندوب وتواصل عند الحاجة؛ العمر ليس SLA تعاقديًا.',tab:'jobs',age});
+  else if(j.status==='failed')exceptions.push({at:j.created_at,id:j.job_id,kind:'job',title:'مهمة فاشلة تحتاج مراجعة',detail:'الحالة مسجلة فاشلة في النظام.',next:'افحص سجل الأحداث وسبب الفشل قبل أي قرار يدوي.',tab:'audit',age});
+ }
+ for(const p of ps){
+   if(p.status==='pending'||p.status==='approved')exceptions.push({at:p.created_at,id:p.payout_id,kind:'payout',title:p.status==='pending'?'طلب صرف ينتظر المراجعة':'طلب صرف معتمد ينتظر تأكيد الصرف',detail:'طلب صرف للمندوب: '+String(p.display_name||'غير معروف')+' · '+Number(p.amount_egp||0).toFixed(2)+' جنيه.',next:p.status==='pending'?'راجع المستحقات وبيانات الطلب قبل اتخاذ قرار.':'تحقق من تنفيذ التحويل خارج المنصة قبل تسجيل الصرف.',tab:'payouts',age:formatJobAge(p.created_at)});
+  }
+  for(const d of opsDocumentCache){
+   const courier=couriers.find(x=>x.courier_user_id===d.courier_user_id);
+   const name=courier?.display_name||'مندوب غير معروف';
+   if(d.review_status==='pending')exceptions.push({at:d.created_at,id:d.document_id,kind:'document',title:'مستند مندوب ينتظر المراجعة',detail:name+' · '+(d.document_type||'مستند')+' · '+(d.original_file_name||'اسم الملف غير متاح'),next:'افتح ملف المندوب وافحص المستند الأصلي قبل اعتماد المستند أو رفضه.',tab:'couriers',age:formatJobAge(d.created_at)});
+   else if(d.review_status==='rejected')exceptions.push({at:d.created_at,id:d.document_id,kind:'document',title:'مستند مرفوض يحتاج استكمالًا',detail:name+' · '+(d.document_type||'مستند')+' · '+(d.original_file_name||'اسم الملف غير متاح'),next:'راجع سبب الرفض مع المندوب وانتظر إعادة رفع مستند صالح؛ لا تعتمد الطلب قبل اكتماله.',tab:'couriers',age:formatJobAge(d.created_at)});
+  }
+  for(const ev of opsEventCache){
+   const type=String(ev.event_type||'').toLowerCase();
+   if(/fail|error|timeout|exception/.test(type)){
+    exceptions.push({at:ev.created_at,id:ev.event_id,kind:'event',title:'حدث تشغيلي مسجل كخطأ',detail:eventLabel(ev.event_type)+' · المهمة: '+String(ev.job_id||'غير مرتبطة')+' · المنفذ: '+String(ev.actor_label||'غير معروف'),next:'افتح سجل الأحداث وافحص التفاصيل قبل إعادة المحاولة أو اتخاذ إجراء يدوي.',tab:'audit',age:formatJobAge(ev.created_at)});
+   }
+  }
+  exceptions.sort((a,b)=>new Date(a.at)-new Date(b.at));
+ void renderDurableExceptions(exceptions);
+
+ if(opsLastRefresh)$('opsUpdatedAt').textContent='آخر تحديث: '+opsLastRefresh.toLocaleTimeString('ar-EG');
+}
+async function refreshOpsBoard(){
+ if(opsRefreshBusy||!$('panel')||$('panel').classList.contains('hidden'))return;
+ opsRefreshBusy=true;$('refreshOps').disabled=true;$('opsLoadState').textContent='جارٍ تحديث قوائم التشغيل من قاعدة البيانات...';
+ try{
+  await Promise.all([loadCouriers(),loadRequests(),loadPayouts()]);
+  const pendingProfiles=couriers.filter(x=>x.approval_status==='pending');
+  const docResults=await Promise.allSettled(pendingProfiles.map(x=>rpc('marsoul_admin_list_courier_documents',{p_courier_user_id:x.courier_user_id})));
+  opsDocumentCache=docResults.flatMap((r,i)=>r.status==='fulfilled'?r.value.map(d=>({...d,courier_user_id:pendingProfiles[i].courier_user_id})):[]);
+  try{opsEventCache=await rpc('marsoul_admin_list_event_log');}catch(eventError){opsEventCache=[];note('opsLoadState','تعذر تحميل سجل الأخطاء؛ بقية مؤشرات التشغيل ستظل متاحة: '+(eventError.message||'خطأ غير معروف'),true);}
+  await loadJobs();await loadPartnerAssists();
+  opsLastRefresh=new Date();renderOpsBoard();
+  $('opsLoadState').textContent='تم تحديث مؤشرات التشغيل بنجاح. راجع قوائم العمل ذات الأعداد غير الصفرية.';
+  $('opsLoadState').className='notice';
+ }catch(e){
+  $('opsLoadState').textContent='تعذر تحديث جميع المصادر: '+(e.message||'خطأ غير معروف')+'. الأرقام المعروضة قديمة؛ لا تعتمد عليها حتى ينجح التحديث.';
+  $('opsLoadState').className='notice error';
+ }finally{opsRefreshBusy=false;$('refreshOps').disabled=false;}
+}
+const EVENT_LABEL_AR={job_created:'إنشاء مهمة',customer_fee_approved:'موافقة العميل على السعر',customer_approved_courier_price:'موافقة العميل على تعديل الأجرة',courier_price_change_requested:'طلب تعديل أجرة من المندوب',partner_assist_selected:'اختيار مندوب مساعد',partner_assist_customer_decision:'قرار العميل بشأن المساعد',partner_assist_partner_decision:'رد المندوب المساعد',partner_assist_payment_verified:'التحقق من دفع المساعد',partner_assist_completed:'اكتمال مهمة المساعد',customer_delivery_confirmed:'تأكيد العميل استلام الطلب',restaurant_paid_from_custody:'دفع المطعم من العهدة',restaurant_confirmed_cod_remittance:'تأكيد توريد المطعم',restaurant_dispatch_requested:'طلب المطعم مندوبًا',restaurant_offer_created:'إنشاء عرض توصيل للمطعم',restaurant_approved_standalone_courier_price:'موافقة المطعم على أجرة المندوب المستقل',auto_geo_offer_created:'إنشاء عرض تلقائي حسب الموقع'};
+function eventLabel(value){return EVENT_LABEL_AR[value]||('حدث غير مترجم: '+String(value||'غير محدد'));}
+async function loadAuditLog(){note('auditLoadState','جارٍ تحميل سجل المهام وقرارات الإدارة من الخادم...');$('auditRows').innerHTML='';try{const [events,adminRows]=await Promise.all([rpc('marsoul_admin_list_event_log'),rpc('marsoul_admin_list_audit_log')]);const rows=[...events.map(x=>({...x,kind:'event',at:x.created_at})),...adminRows.map(x=>({...x,kind:'admin',at:x.created_at}))].sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,250);$('auditRows').innerHTML=rows.length?rows.map(x=>x.kind==='admin'?'<article class="item"><div class="row"><b>'+esc(x.action||'قرار إداري')+'</b><span class="muted">'+esc(new Date(x.at).toLocaleString('ar-EG'))+'</span></div><p class="muted">المنفذ: '+esc(x.actor_label||'غير معروف')+' · نوع السجل: '+esc(x.entity_type)+' · السجل: '+esc(x.entity_id)+'</p><details><summary>قبل وبعد القرار</summary><pre>'+esc(JSON.stringify({before:x.before_state||{},after:x.after_state||{}},null,2))+'</pre></details></article>':'<article class="item"><div class="row"><b>'+esc(eventLabel(x.event_type))+'</b><span class="muted">'+esc(new Date(x.at).toLocaleString('ar-EG'))+'</span></div><p class="muted">المنفذ: '+esc(x.actor_label||'غير معروف')+' · المهمة: '+esc(x.job_id||'غير مرتبطة')+'</p><details><summary>تفاصيل الحدث</summary><pre>'+esc(JSON.stringify(x.event_details||{},null,2))+'</pre></details></article>').join(''):'<div class="notice">لا توجد أحداث مسجلة حتى الآن.</div>';note('auditLoadState','تم تحميل '+rows.length+' سجل من مصدري سجل الخادم.');}catch(e){note('auditLoadState','تعذر تحميل سجل التدقيق: '+(e.message||'خطأ غير معروف'),true);}}
+async function loadAll(){await refreshOpsBoard();}
+$('login').onclick=async()=>{const {data,error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error){note('authMsg',error.message,true);return;}show(true);$('adminUser').textContent=data.user.email;try{await loadAll();}catch(e){note('authMsg',e.message,true);show(false);await db.auth.signOut();}};
+$('logout').onclick=async()=>{await db.auth.signOut();show(false);};
+$('reloadCouriers').onclick=loadCouriers;$('closeCourierDocuments').onclick=()=>{$('courierDocumentReview').classList.add('hidden');selectedDocumentCourier=null;};$('reloadJobs').onclick=async()=>{await loadCouriers();await loadJobs();await loadPartnerAssists();};$('reloadPayouts').onclick=loadPayouts;$('reloadAudit').onclick=loadAuditLog;
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(!b)return;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));['operations','couriers','requests','jobs','payouts','pricing','audit'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));if(b.dataset.tab==='audit')loadAuditLog();};
+$('createPartnerAssist').onclick=async()=>{try{const result=await rpc('marsoul_admin_create_partner_assist',{p_job_id:$('partnerJobId').value.trim(),p_partner_courier_user_id:$('partnerCourier').value,p_compensation_egp:Number($('partnerCompensation').value)});note('partnerAdminMessage','تم إرسال التعويض للعميل للموافقة. لم يتم إظهار العناوين للشريك. رقم الدعوة: '+result.assist_id);await loadPartnerAssists();}catch(e){note('partnerAdminMessage',e.message,true);}};
+$('createJob').onclick=async()=>{try{const result=await rpc('marsoul_admin_create_job',{p_source_request_id:$('sourceRequest').value});note('jobCreateMsg','تم احتساب '+Number(result.road_distance_km).toFixed(2)+' كم. أجرة التوصيل '+Number(result.delivery_fee_egp).toFixed(2)+' جنيه. المهمة تنتظر موافقة العميل.');await loadJobs();await loadRequests();}catch(e){note('jobCreateMsg',e.message,true);}};
+$('savePricing').onclick=async()=>{try{const id=await rpc('marsoul_admin_save_pricing_rule',{p_version:Number($('version').value),p_trip_type:$('priceTrip').value,p_base_fee_egp:Number($('baseFee').value),p_price_per_km_egp:Number($('perKm').value),p_minimum_fee_egp:Number($('minFee').value),p_effective_from:new Date($('effectiveFrom').value||Date.now()).toISOString()});note('pricingMsg','تم حفظ إصدار التعريفة '+id);}catch(e){note('pricingMsg',e.message,true);}};
+$('saveIncentive').onclick=async()=>{try{await rpc('marsoul_admin_set_incentive',{p_amount_egp:Number($('incentive').value)});note('pricingMsg','تم تحديث الحافز.');}catch(e){note('pricingMsg',e.message,true);}};
+$('saveZoneTariff').onclick=async()=>{try{const id=await rpc('marsoul_admin_save_zone_tariff',{p_version:Number($('zoneVersion').value),p_city:$('zoneCity').value.trim(),p_pickup_area:$('zonePickup').value.trim(),p_dropoff_area:$('zoneDropoff').value.trim(),p_label:$('zoneLabel').value.trim(),p_fee_egp:Number($('zoneFee').value)});note('zoneTariffMsg','تم حفظ التعريفة: '+id);}catch(e){note('zoneTariffMsg',e.message,true);}};
+const pendingAdminActions=new Set();
+document.addEventListener('click',async e=>{
+ const exceptionButton=e.target.closest('button[data-exception-action]');
+ if(exceptionButton){
+  const action=exceptionButton.dataset.exceptionAction,id=exceptionButton.dataset.exceptionId;
+  const noteText=action==='acknowledge'?'':prompt(action==='resolve'?'اكتب سبب المعالجة وما تم فعليًا (8 أحرف على الأقل):':'اكتب سبب إعادة فتح الاستثناء (8 أحرف على الأقل):');
+  if(noteText===null)return;
+  if(action!=='acknowledge'&&noteText.trim().length<8){note('adminActionStatus','السبب مطلوب ويجب ألا يقل عن 8 أحرف.',true);return;}
+  if(pendingAdminActions.has('exception:'+id))return;
+  pendingAdminActions.add('exception:'+id);exceptionButton.disabled=true;
+  try{await rpc('marsoul_admin_transition_exception',{p_exception_id:id,p_action:action,p_note:noteText});await refreshOpsBoard();note('adminActionStatus','تم تسجيل قرار متابعة الاستثناء في سجل التدقيق.');}
+  catch(err){note('adminActionStatus','تعذر تحديث الاستثناء: '+(err.message||'خطأ غير معروف'),true);}
+  finally{pendingAdminActions.delete('exception:'+id);exceptionButton.disabled=false;}
+  return;
+ }
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.opsTab){const target=document.querySelector('.tabs button[data-tab="'+b.dataset.opsTab+'"]');if(target)target.click();return;}
+ const action=b.dataset.offer?'offer:'+b.dataset.offer:b.dataset.payout?'payout:'+b.dataset.payout:b.dataset.approve?'approve:'+b.dataset.approve:b.dataset.suspend?'suspend:'+b.dataset.suspend:b.dataset.docReview?'docReview:'+selectedDocumentCourier:b.dataset.partnerPaid?'partnerPaid:'+b.dataset.partnerPaid:b.dataset.docs?'docs:'+b.dataset.docs:null;
+ if(!action)return;
+ if(pendingAdminActions.has(action)){note('adminActionStatus','هذا الإجراء قيد التنفيذ بالفعل؛ انتظر النتيجة قبل إعادة المحاولة.',true);return;}
+ pendingAdminActions.add(action);const oldText=b.textContent;b.disabled=true;b.setAttribute('aria-busy','true');b.textContent='جارٍ التنفيذ...';
+ note('adminActionStatus','جارٍ تنفيذ الإجراء والتحقق من استجابة الخادم...');
+ try{
+  if(b.dataset.docs){await loadCourierDocuments(b.dataset.docs);}
+  if(b.dataset.docReview){if(!selectedDocumentCourier)throw new Error('اختر مندوبًا أولًا');await rpc('marsoul_admin_review_courier_documents',{p_courier_user_id:selectedDocumentCourier,p_decision:b.dataset.docReview,p_note:''});await loadCourierDocuments(selectedDocumentCourier);await loadCouriers();}
+  if(b.dataset.approve){await rpc('marsoul_admin_review_courier',{p_courier_user_id:b.dataset.approve,p_decision:'approved',p_note:''});await loadCouriers();}
+  if(b.dataset.suspend){await rpc('marsoul_admin_review_courier',{p_courier_user_id:b.dataset.suspend,p_decision:'suspended',p_note:'إيقاف من لوحة الإدارة'});await loadCouriers();}
+  if(b.dataset.partnerPaid){const reference=prompt('أدخل مرجع التحصيل الخارجي بعد التحقق الفعلي من وصول المبلغ:');if(reference===null){note('adminActionStatus','تم إلغاء تأكيد التحصيل. لم يتم إرسال أي تغيير.');return;}if(!reference.trim())throw new Error('مرجع التحصيل مطلوب ولا يمكن تركه فارغًا.');await rpc('marsoul_admin_confirm_partner_assist_payment',{p_assist_id:b.dataset.partnerPaid,p_payment_reference:reference.trim()});await loadPartnerAssists();}
+  if(b.dataset.offer){const id=$('courier-'+b.dataset.offer)?.value;if(!id)throw new Error('لا يوجد مندوب متاح');await rpc('marsoul_admin_offer_job',{p_job_id:b.dataset.offer,p_courier_user_id:id});await loadJobs();}
+  if(b.dataset.payout){await rpc('marsoul_admin_review_payout',{p_payout_id:b.dataset.payout,p_decision:b.dataset.decision,p_note:''});await loadPayouts();}
+  note('adminActionStatus','اكتمل الإجراء بنجاح وتم تحديث القائمة من الخادم.');
+ }catch(err){note('adminActionStatus','لم يكتمل الإجراء: '+(err.message||'خطأ غير معروف')+'. لم يتم تأكيد نجاح العملية.',true);}
+ finally{pendingAdminActions.delete(action);b.disabled=false;b.removeAttribute('aria-busy');b.textContent=oldText;}
+});
+$('refreshOps').onclick=refreshOpsBoard;setInterval(()=>{if(document.visibilityState==='visible')refreshOpsBoard();},30000);db.auth.getSession().then(async({data})=>{if(data.session?.user){show(true);$('adminUser').textContent=data.session.user.email;try{await loadAll();}catch(e){note('authMsg',e.message,true);show(false);await db.auth.signOut();}}});
+})();
+</script></body></html>
