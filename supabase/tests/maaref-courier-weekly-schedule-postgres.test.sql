@@ -135,10 +135,10 @@ begin
   if not public.is_platform_courier_scheduled_now('00000000-0000-0000-0000-000000000001') then
     raise exception 'approved schedule did not grant current shift eligibility';
   end if;
-end $;
+end $$;
 
 -- Re-submitting a reviewed week resets its review state and removes its eligibility until reviewed again.
-do $
+do $$
 declare v_result jsonb; v_row record; v_week_start date;
 begin
   v_week_start := (now() at time zone 'Africa/Cairo')::date
@@ -155,7 +155,7 @@ begin
   if public.is_platform_courier_scheduled_now('00000000-0000-0000-0000-000000000001') then
     raise exception 'resubmitted schedule remained active before management approval';
   end if;
-end $;
+end $$;
 
 reset role;
 set role authenticated;
