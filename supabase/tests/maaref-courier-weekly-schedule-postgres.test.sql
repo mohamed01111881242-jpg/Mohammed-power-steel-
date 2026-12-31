@@ -56,17 +56,17 @@ do $$
 declare v_result jsonb; v_count integer;
 begin
   v_result:=public.submit_my_platform_courier_weekly_schedule(
-    (now() at time zone 'Africa/Cairo')::date - extract(dow from now() at time zone 'Africa/Cairo')::integer,
-    (now() at time zone 'Africa/Cairo')::date - extract(dow from now() at time zone 'Africa/Cairo')::integer + 6,
-    'Africa/Cairo',
-    jsonb_build_array(jsonb_build_object('weekday',extract(dow from now() at time zone 'Africa/Cairo')::integer,'start','00:00','end','23:59'))
+    (now() at time zone 'UTC')::date - extract(dow from now() at time zone 'UTC')::integer,
+    (now() at time zone 'UTC')::date - extract(dow from now() at time zone 'UTC')::integer + 6,
+    'UTC',
+    jsonb_build_array(jsonb_build_object('weekday',extract(dow from now() at time zone 'UTC')::integer,'start','00:00','end','23:59'))
   );
   if v_result->>'status'<>'submitted' then raise exception 'schedule was not submitted'; end if;
   begin
     perform public.submit_my_platform_courier_weekly_schedule(
-      (now() at time zone 'Africa/Cairo')::date - extract(dow from now() at time zone 'Africa/Cairo')::integer + 1,
-      (now() at time zone 'Africa/Cairo')::date - extract(dow from now() at time zone 'Africa/Cairo')::integer + 7,
-      'Africa/Cairo',
+      (now() at time zone 'UTC')::date - extract(dow from now() at time zone 'UTC')::integer + 1,
+      (now() at time zone 'UTC')::date - extract(dow from now() at time zone 'UTC')::integer + 7,
+      'UTC',
       jsonb_build_array(jsonb_build_object('weekday',1,'start','09:00','end','17:00'))
     );
     raise exception 'non-Sunday weekly schedule was unexpectedly accepted';
@@ -74,9 +74,9 @@ begin
   end;
   begin
     perform public.submit_my_platform_courier_weekly_schedule(
-      (now() at time zone 'Africa/Cairo')::date - extract(dow from now() at time zone 'Africa/Cairo')::integer - 7,
-      (now() at time zone 'Africa/Cairo')::date - extract(dow from now() at time zone 'Africa/Cairo')::integer - 1,
-      'Africa/Cairo',
+      (now() at time zone 'UTC')::date - extract(dow from now() at time zone 'UTC')::integer - 7,
+      (now() at time zone 'UTC')::date - extract(dow from now() at time zone 'UTC')::integer - 1,
+      'UTC',
       jsonb_build_array(jsonb_build_object('weekday',1,'start','09:00','end','17:00'))
     );
     raise exception 'past weekly schedule was unexpectedly accepted';
@@ -84,12 +84,12 @@ begin
   end;
   begin
     perform public.submit_my_platform_courier_weekly_schedule(
-      (now() at time zone 'Africa/Cairo')::date - extract(dow from now() at time zone 'Africa/Cairo')::integer,
-      (now() at time zone 'Africa/Cairo')::date - extract(dow from now() at time zone 'Africa/Cairo')::integer + 6,
-      'Africa/Cairo',
+      (now() at time zone 'UTC')::date - extract(dow from now() at time zone 'UTC')::integer,
+      (now() at time zone 'UTC')::date - extract(dow from now() at time zone 'UTC')::integer + 6,
+      'UTC',
       jsonb_build_array(
-        jsonb_build_object('weekday',extract(dow from now() at time zone 'Africa/Cairo')::integer,'start','00:00','end','12:00'),
-        jsonb_build_object('weekday',extract(dow from now() at time zone 'Africa/Cairo')::integer,'start','11:00','end','23:59')
+        jsonb_build_object('weekday',extract(dow from now() at time zone 'UTC')::integer,'start','00:00','end','12:00'),
+        jsonb_build_object('weekday',extract(dow from now() at time zone 'UTC')::integer,'start','11:00','end','23:59')
       )
     );
     raise exception 'overlapping weekly shifts were unexpectedly accepted';
@@ -146,11 +146,11 @@ end $$;
 do $$
 declare v_result jsonb; v_row record; v_week_start date;
 begin
-  v_week_start := (now() at time zone 'Africa/Cairo')::date
-    - extract(dow from now() at time zone 'Africa/Cairo')::integer;
+  v_week_start := (now() at time zone 'UTC')::date
+    - extract(dow from now() at time zone 'UTC')::integer;
   v_result := public.submit_my_platform_courier_weekly_schedule(
-    v_week_start,v_week_start+6,'Africa/Cairo',
-    jsonb_build_array(jsonb_build_object('weekday',extract(dow from now() at time zone 'Africa/Cairo')::integer,'start','00:00','end','23:59'))
+    v_week_start,v_week_start+6,'UTC',
+    jsonb_build_array(jsonb_build_object('weekday',extract(dow from now() at time zone 'UTC')::integer,'start','00:00','end','23:59'))
   );
   if v_result->>'status'<>'submitted' then raise exception 'resubmission did not return submitted state'; end if;
   select * into v_row from public.list_my_platform_courier_weekly_schedules();
