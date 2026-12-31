@@ -66,3 +66,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+/* Keep the courier's primary mobile action orange while preserving SOS danger red. */
+#courierMobileNav button[data-primary="true"]{background:#ff5a00!important;color:#fff!important;box-shadow:0 4px 12px #ff5a0035!important}
+#courierMobileNav button[aria-current="page"]{background:#fff0e8!important;color:#c94300!important}
+#courierOperations button:not(.light):not(.courier-sos-button){background:#ff5a00!important;color:#fff!important}
+#courierOperations .courier-sos-button{background:#b42318!important;color:#fff!important}
+#courierOperations .task .actions button:disabled{filter:grayscale(.25);opacity:.58}
