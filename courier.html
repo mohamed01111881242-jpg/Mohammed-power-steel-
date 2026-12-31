@@ -3490,3 +3490,36 @@ if(!workspace.classList.contains('hidden'))show('map');
  }
 }
 </style>
+
+<script id="maaref-courier-live-navigation-v2">
+(()=>{'use strict';
+const workspace=document.getElementById('workspace'),nav=document.getElementById('courierMobileNav');
+if(!workspace||!nav||nav.dataset.liveV2)return;nav.dataset.liveV2='1';
+const buttons=[...nav.querySelectorAll('button[data-go]')];
+const sections=[
+ {key:'map',el:document.getElementById('courierMapPanel')},
+ {key:'tasks',el:document.getElementById('courier-tasks')},
+ {key:'wallet',el:document.getElementById('courier-wallet')},
+ {key:'support',el:document.getElementById('courier-support')}
+].filter(x=>x.el);
+const activate=key=>buttons.forEach(b=>{if(b.dataset.go===key)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+const observer=new IntersectionObserver(entries=>{
+ if(workspace.classList.contains('courier-secondary-open'))return;
+ const hit=entries.filter(e=>e.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
+ if(hit){const row=sections.find(x=>x.el===hit.target);if(row)activate(row.key);}
+},{rootMargin:'-18% 0px -58% 0px',threshold:[0,.15,.35,.6]});
+sections.forEach(x=>observer.observe(x.el));
+const onlineBanner=document.createElement('div');
+onlineBanner.id='courierConnectionBanner';onlineBanner.setAttribute('role','status');onlineBanner.setAttribute('aria-live','polite');
+onlineBanner.style.cssText='display:none;position:sticky;top:8px;z-index:2200;margin:8px 0;padding:10px 13px;border-radius:12px;font:700 12px/1.6 system-ui';
+const command=document.querySelector('.courier-command');command?.parentNode?.insertBefore(onlineBanner,command);
+const sync=()=>{
+ const offline=!navigator.onLine;
+ onlineBanner.style.display=offline?'block':'none';
+ onlineBanner.style.background='#fff1e9';onlineBanner.style.color='#9a3412';onlineBanner.textContent='أنت غير متصل بالإنترنت. التغييرات غير المؤكدة لن تُعتمد حتى تتم المزامنة.';
+ const queueCount=(()=>{try{return JSON.parse(localStorage.getItem('maaref_courier_offline_actions_v1')||'[]').length}catch(_){return 0}})();
+ if(!offline&&queueCount){onlineBanner.style.display='block';onlineBanner.style.background='#fff7df';onlineBanner.style.color='#805b00';onlineBanner.textContent='عاد الاتصال. لديك '+queueCount+' تحديثات محفوظة تنتظر المزامنة؛ راجع حالة المهام قبل اعتبارها معتمدة.';}
+};
+window.addEventListener('online',sync);window.addEventListener('offline',sync);window.addEventListener('storage',sync);sync();
+})();
+</script>
