@@ -1022,7 +1022,7 @@ function tickPlatformDealCountdowns(){
 async function loadPlatformDeals(){
  const host=$('#platformDealList');if(!host||!db)return;
  const [dealsResult,clockResult]=await Promise.all([
-  db.from('platform_deals').select('id,title,description,deal_type,components,original_price_egp,customer_price_egp,minimum_order_quantity,max_quantity_per_order,quantity_unit,stock_quantity,reserved_quantity,sold_quantity,starts_at,ends_at,image_url').eq('status','active').lte('starts_at',new Date().toISOString()).gt('ends_at',new Date().toISOString()).order('ends_at',{ascending:true}).limit(30),
+  db.from('platform_deal_public_catalog').select('id,title,description,deal_type,components,original_price_egp,customer_price_egp,minimum_order_quantity,max_quantity_per_order,quantity_unit,stock_quantity,reserved_quantity,sold_quantity,starts_at,ends_at,image_url').order('ends_at',{ascending:true}).limit(30),
   db.rpc('platform_deal_server_now')
  ]);
  if(dealsResult.error){host.innerHTML='<div class="empty">تعذر تحميل صفقات معارف حاليًا. حاول التحديث لاحقًا.</div>';return;}
