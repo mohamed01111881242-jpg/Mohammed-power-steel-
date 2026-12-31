@@ -1810,10 +1810,8 @@ async function handleCustomerRequestSubmit(e){
    if(!restaurantCartRestaurantId||!restaurantCart.length)throw new Error('سلة المطعم فارغة أو غير مكتملة.');
    if(restaurantCart.length>50)throw new Error('الحد الأقصى 50 سطرًا في الطلب الواحد. قلل عدد الأصناف وحاول مرة أخرى.');
    const items=restaurantCart.map(x=>({menu_item_id:x.itemId,quantity:Number(x.quantity),variant_name:x.variantName||'السعر الأساسي',addons:(x.addons||[]).map(a=>String(a.name||''))}));
-   const platformDealId=restaurantMenuParams.get('platform_deal')||null;
-   if(platformDealId&&(!selectedRestaurantId||selectedRestaurantId!==restaurantCartRestaurantId))throw new Error('اختر مطعمًا معتمدًا لنفس صفقة معارف قبل إرسال الطلب.');
-   const orderPayload={customer_organization_id:orgId,restaurant_organization_id:restaurantCartRestaurantId,contact_name:contactName,contact_phone:contactPhone,dropoff_address:dropoffAddress,dropoff_latitude:dropLat,dropoff_longitude:dropLng,dropoff_city:dropoffCity,items,order_note:$('#requestDetails').value.trim()||null,platform_deal_id:platformDealId};
-   const fingerprint=JSON.stringify(orderPayload);
+    const orderPayload={customer_organization_id:orgId,restaurant_organization_id:restaurantCartRestaurantId,contact_name:contactName,contact_phone:contactPhone,dropoff_address:dropoffAddress,dropoff_latitude:dropLat,dropoff_longitude:dropLng,dropoff_city:dropoffCity,items,order_note:$('#requestDetails').value.trim()||null};
+    const fingerprint=JSON.stringify(orderPayload);
    let key=sessionStorage.getItem('maaref_food_order_idempotency_key');
    if(!key||sessionStorage.getItem('maaref_food_order_payload_fingerprint')!==fingerprint){
     if(!globalThis.crypto?.randomUUID)throw new Error('المتصفح لا يدعم حماية تكرار الطلب.');
@@ -1825,9 +1823,7 @@ async function handleCustomerRequestSubmit(e){
     p_dropoff_latitude:dropLat,p_dropoff_longitude:dropLng,p_dropoff_city:dropoffCity,
     p_items:items,p_order_note:$('#requestDetails').value.trim()||null
    };
-   const orderRpcName=platformDealId?'create_food_order_from_platform_deal_atomic_v1':'create_food_order_atomic_v2';
-   if(platformDealId)orderRpcArgs.p_platform_deal_id=platformDealId;
-   const {data:requestId,error:atomicError}=await db.rpc(orderRpcName,orderRpcArgs);
+    const {data:requestId,error:atomicError}=await db.rpc('create_food_order_atomic_v2',orderRpcArgs);
    if(atomicError)throw atomicError;
    if(!requestId)throw new Error('لم يرجع الخادم رقم الطلب. أعد المحاولة بالمفتاح نفسه.');
    sessionStorage.removeItem('maaref_food_order_idempotency_key');sessionStorage.removeItem('maaref_food_order_payload_fingerprint');
