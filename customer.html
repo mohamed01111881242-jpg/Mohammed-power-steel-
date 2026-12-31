@@ -1026,7 +1026,8 @@ $('#marketplaceProductControls')?.addEventListener('click',e=>{const b=e.target.
 $('#marketplaceProductList')?.addEventListener('click',e=>{const fav=e.target.closest('[data-favorite-product]');if(fav){const id=fav.dataset.favoriteProduct,on=!getMarketplaceFavorites().includes(id);setMarketplaceFavorite(id,on);drawMarketplaceProducts();return;}const b=e.target.closest('[data-market-product]');if(!b)return;const p=marketplaceProductsCache.find(x=>x.id===b.dataset.marketProduct);if(!p)return;$('#requestKind').value='product';$('#requestDetails').value='أرغب في طلب المنتج التالي: '+p.title+'\nالنشاط: '+(p.organizations?.name||'')+'\nالسعر المعروض: '+Number(p.price_egp||0).toLocaleString('ar-EG')+' جنيه\nيرجى تأكيد التوفر والتفاصيل وموعد التسليم.';if(p.organizations?.city)$('#requestCity').value=p.organizations.city;$('#request').scrollIntoView({behavior:'smooth'});});
 
 const labels={company:'شركة',contractor:'مقاول',workshop:'ورشة',factory:'مصنع',professional:'مهني / صنايعي',supplier:'مورد',restaurant:'مطعم',delivery_company:'شركة توصيل'};
-const customerSectionParam=new URLSearchParams(location.search).get('section');let user=null,providers=[],sector=customerSectionParam||'all',customerOrgId=null,customerOrgUserId=null,customerOrgPromise=null,customerRequestSubmitting=false;\nconst foodDeliveryQuotes=new Map();
+const customerSectionParam=new URLSearchParams(location.search).get('section');let user=null,providers=[],sector=customerSectionParam||'all',customerOrgId=null,customerOrgUserId=null,customerOrgPromise=null,customerRequestSubmitting=false;
+const foodDeliveryQuotes=new Map();
 
 // Dedicated sector routes: move the existing live sections into the category shell.
 // This keeps one source of truth for the data and avoids duplicate IDs or duplicate queries.
