@@ -66,7 +66,7 @@ function formatJobAge(createdAt){const ms=Date.now()-new Date(createdAt).getTime
  
 let durableExceptionRows=[],exceptionSyncBusy=false;
 const EXCEPTION_AR={open:'مفتوح',acknowledged:'تولّى المسؤول المتابعة',resolved:'تمت المعالجة',reopened:'أعيد فتحه'};
-function exceptionKey(x){const reason=x.kind==='job'?(x.title.includes('موافقة')?'customer_approval':x.title.includes('مندوب')?'unassigned':x.title.includes('تقدم')?'in_progress':'failed'):x.kind==='payout'?'payout_'+(x.title.includes('معلقة')?'pending':'approved'):x.kind==='document'?'document_'+(x.title.includes('مرفوض')?'rejected':'pending'):'event_operational_error';return x.kind+':'+x.id+':'+reason;}
+function exceptionKey(x){const reason=x.kind==='job'?(x.title.includes('موافقة')?'customer_approval':x.title.includes('مندوب')?'unassigned':x.title.includes('تقدم')?'in_progress':'failed'):x.kind==='payout'?'payout_'+(x.title.includes('ينتظر المراجعة')?'pending':'approved'):x.kind==='document'?'document_'+(x.title.includes('مرفوض')?'rejected':'pending'):'event_operational_error';return x.kind+':'+x.id+':'+reason;}
 async function renderDurableExceptions(items){
  if(exceptionSyncBusy)return;exceptionSyncBusy=true;
  try{
