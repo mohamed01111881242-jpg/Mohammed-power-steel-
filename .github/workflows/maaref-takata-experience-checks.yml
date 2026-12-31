@@ -20,6 +20,10 @@ on:
     paths:
       - "customer.html"
       - "courier.html"
+      - "restaurant.html"
+      - "restaurant-checkout.html"
+      - "maaref-restaurant-kitchen-queue.js"
+      - "supabase/migrations/**"
       - "maaref-takata-experience.css"
       - "supabase/tests/maaref-takata-experience-static.test.mjs"
       - ".github/workflows/maaref-takata-experience-checks.yml"
