@@ -122,11 +122,14 @@ begin
   end if;
 end $$;
 
+-- Fixture mutations run as the database owner, never as the authenticated customer.
+reset role;
 -- Acceptance unlocks only a fresh, valid location from the matching platform presence source.
 update public.platform_delivery_assignments
 set status='accepted',updated_at=now()
 where delivery_request_id='00000000-0000-0000-0000-000000000301';
-do $$
+set role authenticated;
+do $
 declare v record;
 begin
   select * into v from public.list_customer_food_order_delivery_progress_v2(array['00000000-0000-0000-0000-000000000201'::uuid]);
@@ -136,15 +139,19 @@ begin
 end $$;
 
 -- Stale and future timestamps must be hidden.
+reset role;
 update public.platform_courier_presence set last_seen_at=now()-interval '3 minutes';
-do $$
+set role authenticated;
+do $
 declare v record;
 begin
   select * into v from public.list_customer_food_order_delivery_progress_v2(array['00000000-0000-0000-0000-000000000201'::uuid]);
   if v.courier_latitude is not null then raise exception 'stale courier location was exposed'; end if;
 end $$;
+reset role;
 update public.platform_courier_presence set last_seen_at=now()+interval '1 minute';
-do $$
+set role authenticated;
+do $
 declare v record;
 begin
   select * into v from public.list_customer_food_order_delivery_progress_v2(array['00000000-0000-0000-0000-000000000201'::uuid]);
@@ -152,10 +159,12 @@ begin
 end $$;
 
 -- Terminal delivery states must hide location even when presence is fresh.
+reset role;
 update public.platform_courier_presence set last_seen_at=now();
 update public.service_requests set status='completed',updated_at=now()
 where id='00000000-0000-0000-0000-000000000301';
-do $$
+set role authenticated;
+do $
 declare v record;
 begin
   select * into v from public.list_customer_food_order_delivery_progress_v2(array['00000000-0000-0000-0000-000000000201'::uuid]);
@@ -164,6 +173,7 @@ begin
 end $$;
 
 -- A company courier must read only company presence, never a platform courier's point.
+reset role;
 update public.service_requests set status='open' where id='00000000-0000-0000-0000-000000000301';
 delete from public.platform_delivery_assignments where delivery_request_id='00000000-0000-0000-0000-000000000301';
 insert into public.delivery_courier_assignments(delivery_request_id,provider_organization_id,courier_user_id,status)
@@ -172,7 +182,8 @@ insert into public.delivery_courier_profiles(organization_id,courier_user_id,dis
 values ('00000000-0000-0000-0000-000000000102','00000000-0000-0000-0000-000000000402','مندوب الشركة');
 insert into public.delivery_courier_presence(organization_id,user_id,current_latitude,current_longitude,last_seen_at)
 values ('00000000-0000-0000-0000-000000000102','00000000-0000-0000-0000-000000000402',30.222,31.555,now());
-do $$
+set role authenticated;
+do $
 declare v record;
 begin
   select * into v from public.list_customer_food_order_delivery_progress_v2(array['00000000-0000-0000-0000-000000000201'::uuid]);
