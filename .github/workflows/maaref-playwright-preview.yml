@@ -57,7 +57,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run read-only browser checks against the isolated preview
         env:
-          MAAREF_PREVIEW_URL: https://6fad0862-mohammed-power-steel.mohamed01111881242.workers.dev
+          MAAREF_PREVIEW_URL: https://6de5506b-mohammed-power-steel.mohamed01111881242.workers.dev
         run: npx playwright test
       - name: Upload browser evidence on failure
         if: failure()
