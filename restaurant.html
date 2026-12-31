@@ -215,11 +215,11 @@ $('#savePickupLocation')?.addEventListener('click',async()=>{const b=$('#savePic
 async function markRestaurantReadyAndDispatch(requestId,button,prep,note){
  if(MAAREF_PREVIEW_READ_ONLY)throw new Error('نسخة المعاينة للقراءة فقط؛ لم يتم تحديث الطلب أو إنشاء مهمة توصيل.');
  if(!current||!['owner','admin','manager'].includes(current.member_role))throw new Error('تحتاج صلاحية مدير المطعم.');
- if(button){button.disabled=true;button.textContent='جارٍ تجهيز الطلب وإسناد المندوب...';}
+ if(button){button.disabled=true;button.textContent='جارٍ تجهيز الطلب وإنشاء مهمة التوصيل...';}
  try{
   if(!pickupLocation||Number(pickupLocation.pickup_latitude)===0&&Number(pickupLocation.pickup_longitude)===0)await savePickupLocation();
   const org=current.organizations;
-  const {data,error}=await db.rpc('mark_restaurant_food_order_ready_and_dispatch_v2',{
+  const {data,error}=await db.rpc('mark_restaurant_food_order_ready_and_prepare_delivery_v2',{
    p_restaurant_organization_id:current.organization_id,p_food_order_request_id:requestId,
    p_prep_minutes:prep,p_kitchen_note:note||null,
    p_pickup_address:pickupLocation.pickup_address,
@@ -252,14 +252,14 @@ $('#ordersList').addEventListener('click',async e=>{
   if(!reason||!reason.trim())return;
  }
  if(stage==='ready'){
-  if(!confirm('تأكيد جاهزية الطلب؟ سيتم إنشاء مهمة التوصيل وإسنادها داخل معاملة واحدة.'))return;
+  if(!confirm('تأكيد جاهزية الطلب؟ سيتم إنشاء مهمة التوصيل أولًا، ولن يُرسل المندوب قبل ظهور أجرة الطريق وموافقة العميل.'))return;
   try{
    const deliveryId=await markRestaurantReadyAndDispatch(id,b,prep,note);
    await loadOrders();
    const {data:status}=await db.rpc('get_restaurant_food_order_delivery_status',{p_food_order_request_id:id});
    deliveryStatuses[id]=status||deliveryStatuses[id]||{};
    const state=deliveryStatuses[id]?.state||'waiting_for_courier';
-   alert('تم تأكيد الجاهزية وإنشاء مهمة التوصيل بنجاح. الحالة: '+deliveryStateLabel(state)+' · رقم المهمة: '+deliveryId);
+   alert('تم تأكيد جاهزية الطلب وإنشاء مهمة التوصيل. بانتظار تسعير الطريق وموافقتك قبل إرسال المندوب. الحالة: '+deliveryStateLabel(state)+' · رقم المهمة: '+deliveryId);
   }catch(err){alert('لم يتم اعتماد جاهزية الطلب أو إنشاء مهمة التوصيل. تم التراجع عن العملية بالكامل: '+(err?.message||String(err)));}
   return;
  }
