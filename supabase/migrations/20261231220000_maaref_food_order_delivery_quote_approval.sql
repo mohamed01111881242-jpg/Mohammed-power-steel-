@@ -172,7 +172,9 @@ begin
   insert into public.restaurant_external_delivery_dispatch(
    delivery_request_id,restaurant_organization_id,delivery_organization_id,partner_priority
   ) values(new.delivery_request_id,v_request.organization_id,v_company.company_id,v_company.dispatch_priority)
-  on conflict(delivery_request_id,delivery_organization_id) do nothing;
+  on conflict(delivery_request_id,delivery_organization_id) do update
+   set status='pending',partner_priority=excluded.partner_priority,responded_at=null,response_notes=null,updated_at=now()
+   where public.restaurant_external_delivery_dispatch.status in ('cancelled','rejected');
  end loop;
 
  return new;
@@ -217,6 +219,9 @@ begin
     raise exception 'Delivery route cannot change after a courier or partner has accepted the task';
    end if;
 
+   update public.restaurant_external_delivery_dispatch
+    set status='cancelled',responded_at=now(),response_notes='تم تغيير مسار التوصيل؛ يلزم عرض جديد بعد موافقة العميل.'
+    where delivery_request_id=new.delivery_request_id and status='pending';
    update public.service_requests set delivery_fee_egp=null,updated_at=now()
    where id=new.delivery_request_id;
    new.quoted_delivery_fee_egp:=null;
@@ -308,7 +313,9 @@ begin
  join public.organizations d on d.id=p.delivery_organization_id
  where p.restaurant_organization_id=v_order.targeted_provider_organization_id
   and p.is_active=true and d.account_type='delivery_company' and d.is_listed=true
- on conflict(delivery_request_id,delivery_organization_id) do nothing;
+ on conflict(delivery_request_id,delivery_organization_id) do update
+  set status='pending',partner_priority=excluded.partner_priority,responded_at=null,response_notes=null,updated_at=now()
+  where public.restaurant_external_delivery_dispatch.status in ('cancelled','rejected');
 
  update public.delivery_route_details
  set quoted_delivery_fee_egp=v_quote.delivery_fee_egp,
