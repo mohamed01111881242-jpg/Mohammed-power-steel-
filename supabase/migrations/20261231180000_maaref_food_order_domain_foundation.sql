@@ -136,7 +136,6 @@ create table if not exists private.restaurant_order_inventory_reservations (
   variant_name text not null,
   quantity integer not null check (quantity > 0),
   restored_at timestamptz,
-  consumed_at timestamptz,
   created_at timestamptz not null default now()
 );
 create index if not exists restaurant_order_inventory_reservations_request_idx
@@ -496,7 +495,7 @@ begin
     from (
       select menu_item_id, variant_name, sum(quantity)::integer as quantity
       from private.restaurant_order_inventory_reservations
-      where request_id = p_request_id and restored_at is null and consumed_at is null
+      where request_id = p_request_id and restored_at is null
       group by menu_item_id, variant_name
     ) reservations
     where i.menu_item_id = reservations.menu_item_id
