@@ -1,0 +1,68 @@
+/* Maaref Takata-style experience layer — original Maaref UI, orange/charcoal palette. */
+:root{
+  --mrf-accent:#ff5a00;--mrf-accent-dark:#e64f00;--mrf-charcoal:#313131;
+  --mrf-canvas:#f7f7f7;--mrf-surface:#fff;--mrf-border:#e8e8e8;
+  --mrf-text:#242424;--mrf-muted:#777;--mrf-radius:16px;
+  --mrf-shadow:0 5px 18px rgba(30,30,30,.07);
+}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{background:var(--mrf-canvas);color:var(--mrf-text)}
+button,.button,.promo-contact{background:var(--mrf-accent);color:#fff}
+button:hover:not(:disabled),.button:hover{filter:brightness(.96)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ff5a0040;outline-offset:2px}
+.card,.task,.stat,.formbox,.sector,.market-promo-card,.restaurant-store-card{
+  border:1px solid var(--mrf-border);border-radius:var(--mrf-radius);box-shadow:var(--mrf-shadow)
+}
+.card:hover,.task:hover,.sector:hover{border-color:#ffc29f;box-shadow:0 9px 25px rgba(49,49,49,.10)}
+.pill,.verify{background:#fff0e8;color:#c94300}
+.field input:focus,.field select:focus,.field textarea:focus,input:focus,select:focus,textarea:focus{
+  border-color:var(--mrf-accent);box-shadow:0 0 0 3px #ff5a0020
+}
+.header{background:rgba(49,49,49,.97);backdrop-filter:blur(14px)}
+.brand:before{background:linear-gradient(145deg,#ff8a4c,#ff5a00);color:#fff}
+.hero{background:linear-gradient(115deg,#313131 0%,#454545 55%,#ff5a00 100%)}
+.hero p{color:#f2e8e2}
+.market-nav a:first-child{color:var(--mrf-accent);background:#fff}
+.market-bottom-nav{border-top-color:#e8e8e8}
+.market-bottom-nav a[aria-current=page],.market-bottom-nav a[data-nav-primary=true]{background:var(--mrf-accent);color:#fff}
+.customer-sidebar{border-radius:18px;box-shadow:var(--mrf-shadow)}
+.customer-nav-group{border-color:#eee;background:#fff}
+.customer-nav-group[open] summary{color:var(--mrf-accent);border-color:#ffe0cf}
+.customer-sidebar a:hover,.customer-sidebar a:focus{background:#fff0e8;color:#c94300}
+.sector.active{border-color:var(--mrf-accent);background:#fff4ee;color:#c94300}
+.market-promo-strip a{border-color:#ffe0cf;background:linear-gradient(120deg,#fff0e8,#fff)}
+#restaurantCartBar{background:var(--mrf-charcoal);border-color:var(--mrf-accent)}
+#restaurantCartBar button{background:var(--mrf-accent)}
+/* Courier: task-first workflow, high-contrast status and touch targets. */
+.courier-layout{gap:16px}
+.courier-sidebar{background:var(--mrf-charcoal);border:1px solid #454545;box-shadow:0 12px 30px #0002}
+.courier-sidebar a{border-radius:11px;min-height:42px}
+.courier-sidebar a:hover,.courier-sidebar a:focus-visible{background:#4a4a4a;color:#fff}
+.courier-nav-group{background:#3b3b3b;border-color:#555}
+.courier-nav-group summary{color:#fff}
+.courier-nav-group[open] summary{color:#ffb38c;border-color:#666}
+.courier-command{background:linear-gradient(125deg,#313131,#4a4a4a 62%,#ff5a00);border-color:#555}
+.courier-command-top span{color:#ffd0b8}
+.courier-command-actions button{background:var(--mrf-accent);color:#fff}
+.courier-command-actions button.light{background:#ffffff18;color:#fff;border-color:#ffffff45}
+#courierOperations button:not(.light):not(.courier-sos-button){background:var(--mrf-accent);color:#fff}
+#courierOperations .light{background:#f1f1f1;color:#313131}
+#courierOperations .pill{background:#fff0e8;color:#c94300}
+#courierMobileNav{background:rgba(255,255,255,.97);border-top:1px solid #e8e8e8;box-shadow:0 -8px 24px #00000012}
+#courierMobileNav a[aria-current=page],#courierMobileNav button[aria-current=page]{color:var(--mrf-accent)}
+#courierOperations .task{border-radius:17px;background:#fff}
+#courierOperations .task .actions button{min-height:46px}
+.courier-sos-button{background:#b42318!important;color:#fff!important}
+@media(max-width:760px){
+  .customer-content{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+  .market-bottom-nav{padding-bottom:calc(7px + env(safe-area-inset-bottom))}
+  .courier-layout{gap:10px}
+  .courier-sidebar{border-radius:15px}
+  #courierOperations{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+  #courierOperations .task .actions{gap:8px}
+  #courierOperations .task .actions button{flex:1 1 125px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
