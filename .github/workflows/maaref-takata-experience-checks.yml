@@ -15,6 +15,7 @@ on:
       - "supabase/tests/maaref-takata-experience-static.test.mjs"
       - "supabase/tests/maaref-browser-smoke.test.mjs"
       - "supabase/tests/maaref-live-tracking-postgres.test.sql"
+      - "supabase/tests/maaref-courier-weekly-schedule-postgres.test.sql"
       - ".github/workflows/maaref-takata-experience-checks.yml"
   pull_request:
     branches:
@@ -30,6 +31,7 @@ on:
       - "supabase/tests/maaref-takata-experience-static.test.mjs"
       - "supabase/tests/maaref-browser-smoke.test.mjs"
       - "supabase/tests/maaref-live-tracking-postgres.test.sql"
+      - "supabase/tests/maaref-courier-weekly-schedule-postgres.test.sql"
       - ".github/workflows/maaref-takata-experience-checks.yml"
 
 permissions:
