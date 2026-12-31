@@ -141,7 +141,10 @@ Deno.serve(async (req: Request) => {
       .update(routeSnapshot).eq("delivery_request_id", requestId);
     if (routeSnapshotError) return json({ error: "تم حساب الطريق لكن تعذر حفظ تفاصيله بأمان." }, 500);
 
-    const { data: quoteId, error: quoteSaveError } = await admin.rpc("save_delivery_route_quote", {
+    const saveQuoteRpc = isFoodOrderCustomer
+      ? "save_customer_food_delivery_route_quote"
+      : "save_delivery_route_quote";
+    const { data: quoteId, error: quoteSaveError } = await admin.rpc(saveQuoteRpc, {
       p_delivery_request_id: requestId,
       p_organization_id: companyId,
       p_pricing_rule_id: price.pricing_rule_id,
@@ -149,14 +152,15 @@ Deno.serve(async (req: Request) => {
       p_delivery_fee_egp: price.delivery_fee_egp,
       p_quote_expires_at: expiresAt,
     });
-    if (quoteSaveError) return json({ error: "تم حساب السعر لكن تعذر حفظ عرض الشركة بشكل مستقل." }, 500);
+    if (quoteSaveError) return json({ error: "تم حساب السعر لكن تعذر حفظ عرض أجرة التوصيل بشكل آمن." }, 500);
 
     // The exact route geometry is returned only to the customer who created the request.
     // A company receives distance and price only while a public request is open or it is an active partner recipient.
 
     return json({
       success: true,
-      quote_id: quoteId,
+      quote_id: isFoodOrderCustomer ? null : quoteId,
+      quote_token: isFoodOrderCustomer ? quoteId : null,
       company_organization_id: companyId,
       trip_type: route.trip_type,
       road_distance_km: distanceKm,
