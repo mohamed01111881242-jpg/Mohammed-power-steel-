@@ -1244,7 +1244,7 @@ async function loadCustomerRequests(){
      if(quoteCandidate&&!savedQuote)foodDeliveryQuotes.delete(r.id);
      const quoteActionHtml=delivery.delivery_state==='awaiting_customer_quote'
       ? (savedQuote
-        ? '<div style="margin-top:10px;padding:10px;border-radius:10px;background:#fff8e7;border:1px solid #efdfb1"><strong>عرض أجرة التوصيل</strong><p class="muted">المسافة على الطريق: '+Number(savedQuote.road_distance_km).toLocaleString('ar-EG')+' كم · الوقت التقريبي: '+Number(savedQuote.estimated_minutes).toLocaleString('ar-EG')+' دقيقة</p><p style="font-size:18px;font-weight:900;color:#ff5a00">رسوم التوصيل: '+Number(savedQuote.delivery_fee_egp).toLocaleString('ar-EG')+' جنيه</p><p class="muted">العرض صالح حتى '+esc(new Date(savedQuote.quote_expires_at).toLocaleTimeString('ar-EG'))+'. لن يبدأ الإسناد إلا بعد موافقتك.</p><button type="button" data-food-delivery-approve="'+esc(r.id)+'" data-quote-id="'+esc(savedQuote.quote_id)+'">أوافق على الرسوم وابدأ التوصيل</button></div>'
+        ? '<div style="margin-top:10px;padding:10px;border-radius:10px;background:#fff8e7;border:1px solid #efdfb1"><strong>عرض أجرة التوصيل</strong><p class="muted">المسافة على الطريق: '+Number(savedQuote.road_distance_km).toLocaleString('ar-EG')+' كم · الوقت التقريبي: '+Number(savedQuote.estimated_minutes).toLocaleString('ar-EG')+' دقيقة</p><p style="font-size:18px;font-weight:900;color:#ff5a00">رسوم التوصيل: '+Number(savedQuote.delivery_fee_egp).toLocaleString('ar-EG')+' جنيه</p><p class="muted">العرض صالح حتى '+esc(new Date(savedQuote.quote_expires_at).toLocaleTimeString('ar-EG'))+'. لن يبدأ الإسناد إلا بعد موافقتك.</p><button type="button" data-food-delivery-approve="'+esc(r.id)+'" data-quote-token="'+esc(savedQuote.quote_token)+'">أوافق على الرسوم وابدأ التوصيل</button></div>'
         : '<button type="button" data-food-delivery-quote="'+esc(r.id)+'">احسب أجرة التوصيل على الطريق</button>')
       : '';
      deliveryProgressHtml='<div style="margin:12px 0;padding:12px;border-radius:12px;background:#f1f7ff;border:1px solid #cbdcf2"><strong>🛵 متابعة المندوب</strong><p style="margin:8px 0;font-weight:800">'+esc(deliveryLabels[delivery.delivery_state]||'حالة التوصيل: '+delivery.delivery_state)+'</p>'+stepHtml+liveCourierLocationHtml+(delivery.courier_name?'<p class="muted" style="margin:4px 0">اسم المندوب: '+esc(delivery.courier_name)+'</p>':'')+(delivery.delivery_updated_at?'<p class="muted" style="margin:4px 0">آخر تحديث: '+esc(new Date(delivery.delivery_updated_at).toLocaleString('ar-EG'))+'</p>':'')+quoteActionHtml+'</div>';
@@ -1291,7 +1291,7 @@ $('#customerRequestList').addEventListener('click',async function(event){
   try{
    const {data,error}=await db.functions.invoke('delivery-route-quote',{body:{food_order_request_id:orderId}});
    if(error)throw error;
-   if(!data?.success||!data.quote_id)throw new Error(data?.error||'تعذر إنشاء عرض أجرة التوصيل.');
+   if(!data?.success||!data.quote_token)throw new Error(data?.error||'تعذر إنشاء عرض أجرة التوصيل.');
    foodDeliveryQuotes.set(orderId,data);
    await loadCustomerRequests();
   }catch(error){alert('تعذر حساب أجرة التوصيل: '+(error.message||String(error)));quoteButton.disabled=false;quoteButton.textContent='إعادة حساب أجرة التوصيل';}
@@ -1299,12 +1299,12 @@ $('#customerRequestList').addEventListener('click',async function(event){
  }
  const approveButton=event.target.closest('[data-food-delivery-approve]');
  if(approveButton){
-  const orderId=approveButton.dataset.foodDeliveryApprove,quoteId=approveButton.dataset.quoteId;
+  const orderId=approveButton.dataset.foodDeliveryApprove,quoteToken=approveButton.dataset.quoteToken;
   if(!user){alert('سجّل الدخول للموافقة على رسوم التوصيل.');return;}
   if(!confirm('هل توافق على رسوم التوصيل المعروضة؟ لن يتم إرسال المندوب قبل موافقتك.'))return;
   approveButton.disabled=true;approveButton.textContent='جارٍ اعتماد الرسوم وإرسال المهمة...';
   try{
-   const {data,error}=await db.rpc('approve_restaurant_food_order_delivery_quote_v2',{p_food_order_request_id:orderId,p_quote_id:quoteId});
+   const {data,error}=await db.rpc('approve_restaurant_food_order_delivery_quote_v2',{p_food_order_request_id:orderId,p_quote_token:quoteToken});
    if(error)throw error;
    foodDeliveryQuotes.delete(orderId);
    alert('تم اعتماد أجرة التوصيل وإطلاق الإسناد. يمكنك متابعة المندوب من نفس الطلب.');
