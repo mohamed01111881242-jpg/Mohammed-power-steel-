@@ -105,6 +105,7 @@ $('saveDeliveryAddress')?.addEventListener('click',async()=>{
  try{
   const row=captureDeliveryAddress();if(!row.label)throw new Error('اكتب اسمًا للعنوان مثل المنزل أو العمل.');
   const existing=savedAddressRows.find(x=>x.label.toLowerCase()===row.label.toLowerCase());
+  if(!existing&&savedAddressRows.length>=ADDRESS_BOOK_LIMIT)throw new Error('وصلت للحد الأقصى: 8 عناوين. احذف عنوانًا قديمًا أولًا.');
   const {data,error}=await db.rpc('save_customer_delivery_address',{
    p_address_id:existing?.id||null,p_label:row.label,p_contact_name:row.contactName,p_contact_phone:row.phone,
    p_city:row.city,p_address_line:row.address,p_building_number:row.building,p_floor:row.floor,
