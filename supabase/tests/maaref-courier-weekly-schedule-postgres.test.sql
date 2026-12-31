@@ -1,8 +1,8 @@
 -- Disposable PostgreSQL integration contract for platform courier weekly schedule lifecycle.
-create role anon nologin;
-create role authenticated nologin;
-create schema auth;
-create schema private;
+do $ begin create role anon nologin; exception when duplicate_object then null; end $;
+do $ begin create role authenticated nologin; exception when duplicate_object then null; end $;
+create schema if not exists auth;
+create schema if not exists private;
 create table auth.users(id uuid primary key);
 create or replace function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
