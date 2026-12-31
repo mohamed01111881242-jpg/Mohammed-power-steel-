@@ -251,3 +251,18 @@ assert.match(originalWeeklyCourierScheduleMigration, /overlapping_shifts_not_all
 assert.match(weeklyCourierSchedulePostgresTest, /overlapping weekly shifts were unexpectedly accepted/, 'PostgreSQL test must exercise the real overlap validator');
 assert.match(weeklyCourierSchedulePostgresTest, /resubmission did not reset prior review metadata/, 'PostgreSQL test must cover resetting review metadata on resubmission');
 
+
+const platformDealsMigration = readFileSync('supabase/migrations/20270101120000_maaref_platform_deals_and_restaurant_participation.sql', 'utf8');
+assert.match(platformDealsMigration, /create table if not exists public\.platform_deals/, 'Maaref deals must be platform-owned records');
+assert.match(platformDealsMigration, /ends_at timestamptz generated always as/, 'deal expiry must be calculated by the database');
+assert.match(platformDealsMigration, /duration_hours between 1 and 720/, 'deal duration must be bounded');
+assert.match(platformDealsMigration, /create table if not exists public\.platform_deal_participations/, 'multiple restaurants must be able to participate in one deal');
+assert.match(platformDealsMigration, /private\.has_org_role\(p_organization_id/, 'only restaurant managers may submit participation');
+assert.match(platformDealsMigration, /o\.account_type = 'restaurant'/, 'non-restaurant organizations must not join meal deals');
+assert.match(customer, /id="platformDealList"/, 'customer app must expose a dedicated Maaref deals section');
+assert.match(customer, /loadPlatformDeals\(\)/, 'customer app must load live platform deals');
+assert.match(customer, /data-platform-deal-ends/, 'customer app must display database-expiring deal countdowns');
+assert.match(restaurant, /id="platformDeals"/, 'restaurant app must have a dedicated Maaref deals workspace');
+assert.match(restaurant, /submit_platform_deal_participation/, 'restaurant participation must use the guarded RPC');
+assert.match(admin, /id="platformDealAdminForm"/, 'owner dashboard must create platform-owned deals');
+assert.match(admin, /duration_hours:Number\(fd.get\('duration_hours'\)\)/, 'owner deal creation must set a bounded duration');
