@@ -10,6 +10,7 @@ drop table if exists public.platform_deal_orders cascade;
 drop table if exists public.platform_deal_participations cascade;
 
 alter table public.platform_deals
+  drop column if exists restaurant_target_price_egp,
   add column if not exists wholesale_price_egp numeric(12,2),
   add column if not exists stock_quantity integer not null default 0,
   add column if not exists reserved_quantity integer not null default 0,
