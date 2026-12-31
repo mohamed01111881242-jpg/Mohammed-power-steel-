@@ -10,6 +10,8 @@ on:
       - "restaurant-checkout.html"
       - "app.html"
       - "courier.html"
+      - "supabase/migrations/**"
+      - "supabase/tests/courier-*.test.mjs"
       - "playwright.config.mjs"
       - "tests/maaref-preview.spec.mjs"
       - ".github/workflows/maaref-playwright-preview.yml"
@@ -45,6 +47,8 @@ jobs:
         run: |
           npm init -y
           npm install --no-save @playwright/test@1.56.1
+      - name: Verify courier approval and private-document security guards
+        run: node supabase/tests/courier-universal-approval-static.test.mjs
       - name: Install free Chromium browser
         run: npx playwright install --with-deps chromium
       - name: Run read-only browser checks against the isolated preview
