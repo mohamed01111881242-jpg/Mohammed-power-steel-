@@ -283,12 +283,7 @@ begin
  loop
   if jsonb_typeof(v_item) is distinct from 'object'
      or char_length(coalesce(v_item->>'menu_item_id',''))<>36
-     or case
-       when char_length(coalesce(v_item->>'quantity','')) between 1 and 2
-        and translate(coalesce(v_item->>'quantity',''),'0123456789','')=''
-       then (v_item->>'quantity')::integer<>v_deal.minimum_order_quantity
-       else true
-     end
+     or coalesce(v_item->>'quantity','')<>v_deal.minimum_order_quantity::text
      or coalesce(v_item->>'variant_name','السعر الأساسي')<>'السعر الأساسي'
      or jsonb_typeof(coalesce(v_item->'addons','[]'::jsonb)) is distinct from 'array'
      or jsonb_array_length(coalesce(v_item->'addons','[]'::jsonb))<>0 then
