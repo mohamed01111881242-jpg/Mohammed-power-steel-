@@ -56,10 +56,10 @@ button{background:#ff5a00}
 <div class="field full"><label for="dropoffAddress">الشارع والعلامة المميزة</label><textarea id="dropoffAddress" maxlength="500" placeholder="سيحاول النظام قراءة اسم الشارع والمنطقة من الخريطة؛ راجع البيانات وأضف علامة مميزة." required></textarea></div>
 <input id="latitude" type="hidden"><input id="longitude" type="hidden">
 <div class="field full" id="savedAddressBook">
-<label for="savedAddressName">عناوينك المحفوظة على هذا الجهاز</label>
+<label for="savedAddressName">عناوينك المحفوظة في حسابك</label>
 <div class="grid"><input id="savedAddressName" maxlength="40" placeholder="اسم العنوان: المنزل، العمل..."><select id="savedAddressSelect" aria-label="اختر عنوانًا محفوظًا"><option value="">لا توجد عناوين محفوظة</option></select></div>
 <div class="actions"><button type="button" id="saveDeliveryAddress" class="secondary">حفظ العنوان الحالي</button><button type="button" id="applyDeliveryAddress" class="secondary">استخدام العنوان المحدد</button><button type="button" id="deleteDeliveryAddress" class="secondary">حذف العنوان المحدد</button></div>
-<p class="muted" id="savedAddressStatus">العناوين تُحفظ محليًا في هذا المتصفح وعلى هذا الجهاز فقط، ولا تُرفع إلى خوادم معارف.</p>
+<p class="muted" id="savedAddressStatus">العناوين محفوظة بأمان في حسابك، ويمكنك استخدامها بعد تسجيل الدخول من جهاز آخر.</p>
 </div>
 <div class="field full"><label for="orderNote">ملاحظات للمطعم أو المندوب (اختياري)</label><textarea id="orderNote" maxlength="1000" placeholder="أي تعليمات إضافية..."></textarea></div>
 </div>
@@ -81,13 +81,54 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let cartState=null,activeUser=null,submitting=false,orderCreatedId=null,orderFinalized=false;
 try{cartState=JSON.parse(sessionStorage.getItem('maaref_restaurant_checkout_cart')||'null');}catch(_){}
 const ADDRESS_BOOK_LIMIT=8;
-function addressBookKey(){return 'maaref_saved_delivery_addresses_v1_'+String(activeUser?.id||'guest');}
-function readAddressBook(){try{const value=JSON.parse(localStorage.getItem(addressBookKey())||'[]');return Array.isArray(value)?value.filter(x=>x&&typeof x.name==='string'&&typeof x.city==='string'&&typeof x.address==='string'&&Number.isFinite(Number(x.lat))&&Number.isFinite(Number(x.lng))&&Number(x.lat)>=-90&&Number(x.lat)<=90&&Number(x.lng)>=-180&&Number(x.lng)<=180).slice(0,ADDRESS_BOOK_LIMIT):[];}catch(_){return[];}}
-function renderAddressBook(){const select=$('savedAddressSelect');if(!select)return;const rows=readAddressBook();select.replaceChildren();const empty=document.createElement('option');empty.value='';empty.textContent=rows.length?'اختر عنوانًا محفوظًا':'لا توجد عناوين محفوظة';select.append(empty);rows.forEach((row,index)=>{const option=document.createElement('option');option.value=String(index);option.textContent=row.name+' — '+row.city;select.append(option);});}
-function captureDeliveryAddress(){const lat=Number($('latitude').value),lng=Number($('longitude').value),city=$('dropoffCity').value.trim(),address=$('dropoffAddress').value.trim(),building=$('buildingNumber').value.trim();if(!city||!address||!building||!$('latitude').value||!$('longitude').value||!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180)throw new Error('أكمل المنطقة والشارع ورقم العمارة وحدد الموقع على الخريطة أولًا.');return{name:$('savedAddressName').value.trim(),contactName:$('contactName').value.trim(),phone:$('contactPhone').value.trim(),city,address,building,floor:$('floorNumber').value.trim(),lat,lng};}
-$('saveDeliveryAddress')?.addEventListener('click',()=>{try{const row=captureDeliveryAddress();if(!row.name)throw new Error('اكتب اسمًا للعنوان مثل المنزل أو العمل.');const rows=readAddressBook(),existing=rows.findIndex(x=>x.name.toLowerCase()===row.name.toLowerCase());if(existing>=0)rows[existing]=row;else{if(rows.length>=ADDRESS_BOOK_LIMIT)throw new Error('وصلت للحد الأقصى: 8 عناوين. احذف عنوانًا قديمًا أولًا.');rows.push(row);}localStorage.setItem(addressBookKey(),JSON.stringify(rows));renderAddressBook();$('savedAddressSelect').value=String(existing>=0?existing:rows.length-1);$('savedAddressStatus').textContent='تم حفظ العنوان على هذا الجهاز فقط.';}catch(error){$('savedAddressStatus').textContent=error.message;}});
-$('applyDeliveryAddress')?.addEventListener('click',()=>{const index=Number($('savedAddressSelect').value),row=readAddressBook()[index];if(!row){$('savedAddressStatus').textContent='اختر عنوانًا محفوظًا صالحًا أولًا.';return;}$('dropoffCity').value=row.city;$('dropoffAddress').value=row.address;$('buildingNumber').value=row.building;$('floorNumber').value=row.floor||'';$('contactName').value=row.contactName||$('contactName').value;$('contactPhone').value=row.phone||$('contactPhone').value;$('latitude').value=String(row.lat);$('longitude').value=String(row.lng);$('savedAddressStatus').textContent='تم ملء بيانات العنوان. راجع العلامة على الخريطة قبل تأكيد الطلب.';if(typeof setDeliveryPin==='function')setDeliveryPin(row.lat,row.lng);});
-$('deleteDeliveryAddress')?.addEventListener('click',()=>{const index=Number($('savedAddressSelect').value),rows=readAddressBook();if(!Number.isInteger(index)||index<0||index>=rows.length)return;$('savedAddressStatus').textContent='';rows.splice(index,1);localStorage.setItem(addressBookKey(),JSON.stringify(rows));renderAddressBook();$('savedAddressStatus').textContent='تم حذف العنوان من هذا الجهاز.';});
+let savedAddressRows=[];
+async function renderAddressBook(){
+ const select=$('savedAddressSelect');if(!select)return;
+ if(!activeUser){savedAddressRows=[];return;}
+ const {data,error}=await db.from('customer_delivery_addresses')
+  .select('id,label,contact_name,contact_phone,city,address_line,building_number,floor,latitude,longitude,is_default,updated_at')
+  .eq('user_id',activeUser.id).order('is_default',{ascending:false}).order('updated_at',{ascending:false});
+ if(error){savedAddressRows=[];$('savedAddressStatus').textContent='تعذر تحميل عناوين حسابك: '+error.message;return;}
+ savedAddressRows=data||[];
+ select.replaceChildren();
+ const empty=document.createElement('option');empty.value='';empty.textContent=savedAddressRows.length?'اختر عنوانًا محفوظًا':'لا توجد عناوين محفوظة';select.append(empty);
+ savedAddressRows.forEach(row=>{const option=document.createElement('option');option.value=row.id;option.textContent=row.label+' — '+row.city+(row.is_default?' · افتراضي':'');select.append(option);});
+ $('savedAddressStatus').textContent='العناوين محفوظة في حسابك وتظهر بعد تسجيل الدخول من أجهزتك الأخرى.';
+}
+function captureDeliveryAddress(){
+ const lat=Number($('latitude').value),lng=Number($('longitude').value),city=$('dropoffCity').value.trim(),address=$('dropoffAddress').value.trim(),building=$('buildingNumber').value.trim();
+ if(!city||!address||!building||!$('latitude').value||!$('longitude').value||!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180)throw new Error('أكمل المنطقة والشارع ورقم العمارة وحدد الموقع على الخريطة أولًا.');
+ return{label:$('savedAddressName').value.trim(),contactName:$('contactName').value.trim(),phone:$('contactPhone').value.trim(),city,address,building,floor:$('floorNumber').value.trim(),lat,lng};
+}
+$('saveDeliveryAddress')?.addEventListener('click',async()=>{
+ try{
+  const row=captureDeliveryAddress();if(!row.label)throw new Error('اكتب اسمًا للعنوان مثل المنزل أو العمل.');
+  const existing=savedAddressRows.find(x=>x.label.toLowerCase()===row.label.toLowerCase());
+  const {data,error}=await db.rpc('save_customer_delivery_address',{
+   p_address_id:existing?.id||null,p_label:row.label,p_contact_name:row.contactName,p_contact_phone:row.phone,
+   p_city:row.city,p_address_line:row.address,p_building_number:row.building,p_floor:row.floor,
+   p_latitude:row.lat,p_longitude:row.lng,p_is_default:savedAddressRows.length===0
+  });
+  if(error)throw error;
+  await renderAddressBook();$('savedAddressSelect').value=String(data||existing?.id||'');
+  $('savedAddressStatus').textContent='تم حفظ العنوان بأمان في حسابك.';
+ }catch(error){$('savedAddressStatus').textContent=error.message||'تعذر حفظ العنوان.';}
+});
+$('applyDeliveryAddress')?.addEventListener('click',()=>{
+ const row=savedAddressRows.find(x=>x.id===$('savedAddressSelect').value);
+ if(!row){$('savedAddressStatus').textContent='اختر عنوانًا محفوظًا صالحًا أولًا.';return;}
+ $('dropoffCity').value=row.city;$('dropoffAddress').value=row.address_line;$('buildingNumber').value=row.building_number;
+ $('floorNumber').value=row.floor||'';$('contactName').value=row.contact_name;$('contactPhone').value=row.contact_phone;
+ $('latitude').value=String(row.latitude);$('longitude').value=String(row.longitude);
+ $('savedAddressStatus').textContent='تم ملء بيانات العنوان. راجع العلامة على الخريطة قبل تأكيد الطلب.';
+ if(typeof setDeliveryPin==='function')setDeliveryPin(Number(row.latitude),Number(row.longitude));
+});
+$('deleteDeliveryAddress')?.addEventListener('click',async()=>{
+ const id=$('savedAddressSelect').value;if(!id)return;
+ const {data,error}=await db.rpc('delete_customer_delivery_address',{p_address_id:id});
+ if(error){$('savedAddressStatus').textContent='تعذر حذف العنوان: '+error.message;return;}
+ await renderAddressBook();$('savedAddressStatus').textContent=data?'تم حذف العنوان من حسابك.':'العنوان غير موجود أو سبق حذفه.';
+});
 function money(n){return Number(n||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2})+' جنيه';}
 function cartTotal(){return(cartState?.items||[]).reduce((n,x)=>n+Number(x.lineTotal||0),0);}
 function renderCart(){
