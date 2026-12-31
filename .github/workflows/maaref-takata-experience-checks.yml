@@ -1,0 +1,37 @@
+name: Maaref customer and courier experience checks
+
+on:
+  push:
+    branches:
+      - feature/maaref-takata-experience-20261231
+    paths:
+      - "customer.html"
+      - "courier.html"
+      - "maaref-takata-experience.css"
+      - "supabase/tests/maaref-takata-experience-static.test.mjs"
+      - ".github/workflows/maaref-takata-experience-checks.yml"
+  pull_request:
+    branches:
+      - release/maaref-clean-predeploy-20261230
+    paths:
+      - "customer.html"
+      - "courier.html"
+      - "maaref-takata-experience.css"
+      - "supabase/tests/maaref-takata-experience-static.test.mjs"
+      - ".github/workflows/maaref-takata-experience-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  customer-courier-experience:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Maaref
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verify shared experience layer and operational controls
+        run: node supabase/tests/maaref-takata-experience-static.test.mjs
