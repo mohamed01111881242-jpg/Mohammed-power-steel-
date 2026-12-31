@@ -34,6 +34,12 @@ for (const [name, html] of [['customer.html', customer], ['restaurant.html', res
   }
 }
 
+// Mobile landing opens on restaurant discovery and uses compact food-order cards.
+assert.ok(customer.indexOf('id="restaurantCatalog"') < customer.indexOf('<section class="hero maaref-hero">'));
+assert.match(customer, /\.maaref-hero\{display:none!important\}/);
+assert.match(customer, /restaurant-featured-dish/);
+assert.match(customer, /افتح المنيو/);
+
 // Restaurant discovery is the primary customer landing experience, not a collapsed secondary accordion.
 assert.match(customer, /جعان\؟/);
 assert.match(customer, /مطاعم قريبة منك/);
