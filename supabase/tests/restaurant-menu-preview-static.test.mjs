@@ -89,7 +89,7 @@ assert.match(checkout, /MAAREF MODERN BRAND SYSTEM[\s\S]*?#ff5a1f/);
 assert.match(app, /MAAREF MODERN BRAND SYSTEM[\s\S]*?#ff5a1f/);
 assert.match(manifest, /"theme_color": "#202124"/);
 assert.match(icon, /fill="#ff5a1f"/);
-assert.match(serviceWorker, /maaref-shell-v8/);
+assert.match(serviceWorker, /maaref-shell-v9/);
 
 // Restaurant menu images are uploaded to the existing org-scoped bucket, not pasted as external URLs.
 assert.match(restaurant, /id="menuImageFile" type="file" accept="image\/jpeg,image\/png,image\/webp"/);
