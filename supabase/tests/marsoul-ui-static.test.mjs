@@ -38,7 +38,10 @@ assert.ok(onboardingMigration.includes('revoke all on function public.marsoul_re
 assert.ok(documentReviewMigration.includes('marsoul_admin_list_courier_documents') && documentReviewMigration.includes('private.is_platform_admin'), 'Only platform administrators may list courier document paths for review');
 assert.ok(documentReviewMigration.includes('private.marsoul_can_delete_courier_document') && documentReviewMigration.includes("review_status<>'pending'"), 'A courier cannot delete a document after it has been reviewed or approved');
 assert.ok(courier.includes('normalizeAuthEmail') && courier.includes('NFKC') && courier.includes('\\p{Cf}'), 'Courier auth must normalize hidden Unicode direction/zero-width characters in email input');
-assert.ok(courier.includes("test(email)"), 'Courier signup must reject malformed email before calling Supabase Auth');
+assert.ok(courier.includes("isValidAuthEmail(email)") && courier.includes("test(email)"), 'Courier signup must normalize and validate email independently of browser RTL email validity quirks');
+assert.ok(courier.includes('صيغة البريد الإلكتروني غير صحيحة') && courier.includes('كلمة المرور يجب ألا تقل عن 8 أحرف'), 'Courier signup must show distinct email and password validation errors');
+assert.ok(courier.includes("button.disabled=true") && courier.includes("finally{"), 'Courier signup must prevent duplicate clicks and always restore the submit button');
+assert.ok(courier.includes('أُرسل طلب إنشاء الحساب') && courier.includes('لم نتمكن من إكمال التسجيل'), 'Courier signup must distinguish email-confirmation flow from network/service failures');
 assert.ok(courier.includes('user_already_exists') && courier.includes('signInWithPassword({email,password})'), 'Existing Maaref Auth accounts must be reused for Marsoul courier profile registration instead of creating duplicate Auth users');
 assert.ok(admin.includes("signInWithPassword"), 'Admin login must use email/password');
 assert.ok(customer.includes('marsoul_customer_list_pending_fees') && customer.includes('marsoul_customer_approve_fee'), 'Customer approval page must use the protected fee approval RPCs');
