@@ -1811,7 +1811,7 @@ function drawRestaurantMenus(){
   const cover=logo?'<img src="'+esc(logo)+'" alt="'+esc(p.name)+'" loading="lazy">':'🍽️';
   const featured=items[0];
   const foodPreview=featured?'<div class="restaurant-featured-dish"><span class="restaurant-featured-emoji">🍽️</span><span><b>'+esc(featured.name)+'</b><small>'+(Number(featured.price_egp)||0).toFixed(2)+' جنيه</small></span></div>':'<div class="restaurant-featured-dish"><span class="restaurant-featured-emoji">🍴</span><span><b>المنيو قيد التجهيز</b><small>تابع الأصناف الجديدة</small></span></div>';
-  return '<article class="restaurant-directory-card"><div class="restaurant-directory-cover">'+cover+'</div><div class="restaurant-directory-info"><div class="restaurant-card-topline"><span class="restaurant-open-label">متاح للتصفح</span><span class="restaurant-item-count">'+items.length+' أصناف</span></div><h3>'+esc(p.name)+'</h3><p>📍 '+esc(p.city||'المنطقة غير محددة')+'</p><p>'+esc((p.specialties||[]).slice(0,3).join(' · ')||'مطعم متنوع')+'</p>'+foodPreview+'<button type="button" data-open-restaurant="'+esc(p.id)+'">افتح المنيو <span>←</span></button></div></article>';
+  return '<article class="restaurant-directory-card"><div class="restaurant-directory-cover">'+cover+'<span class="restaurant-cover-count">'+items.length+' أصناف</span></div><div class="restaurant-directory-info"><div class="restaurant-card-topline"><span class="restaurant-open-label">المنيو متاح</span><span class="restaurant-card-location">📍 '+esc(p.city||'العبور')+'</span></div><h3>'+esc(p.name)+'</h3><p class="restaurant-card-cuisine">'+esc((p.specialties||[]).slice(0,2).join(' · ')||'مطعم متنوع')+'</p>'+foodPreview+'<button type="button" data-open-restaurant="'+esc(p.id)+'"><span>تصفح المنيو</span><span aria-hidden="true">←</span></button></div></article>';
  }).join('');
  $('#restaurantMenuList').innerHTML=cards?'<div class="restaurant-directory-grid">'+cards+'</div>':'<div class="empty">لا توجد مطاعم أو نتائج مطابقة لبحثك في المنطقة المحددة.</div>';const count=$('#restaurantResultsCount');if(count)count.textContent=rows.length+' مطعم';
 }
@@ -2329,6 +2329,67 @@ window.addEventListener('hashchange',setActive);setActive();
 .restaurant-menu-category .menu-item-buy input[type=number]{width:54px;min-height:35px;border:1px solid #e4e9e5;border-radius:9px;padding:4px}
 .restaurant-menu-category .menu-item-buy button{background:#176b4a;color:#fff;border:0;border-radius:10px;padding:10px 13px;font-weight:850;font-size:12px}
 @media(max-width:760px){.restaurant-store-banner{height:165px}.restaurant-store-banner-content h3{font-size:20px}.restaurant-menu-category{padding-inline:10px}.restaurant-menu-category .menu-item-card{grid-template-columns:92px minmax(0,1fr)}.restaurant-menu-category .menu-item-photo,.restaurant-menu-category .menu-item-placeholder{width:92px;min-height:142px}.restaurant-menu-category .menu-item-body{padding:9px}.restaurant-menu-category .menu-item-title strong{font-size:13px}.restaurant-menu-category .menu-item-buy button{padding:9px 10px}}
+
+/* Competitive food marketplace visual system */
+#restaurantCatalog{scroll-margin-top:76px}
+.restaurant-marketplace-section{max-width:1180px;margin-inline:auto}
+.restaurant-marketplace-topline{border:0;background:#f7faf7;border-radius:15px;padding:10px 12px;margin-bottom:16px}
+.restaurant-delivery-location>span:first-child{background:#e5f2e9}
+.restaurant-marketplace-caption{letter-spacing:.1px}
+.restaurant-marketplace-section .section-heading h2{font-weight:900;letter-spacing:-.4px}
+.restaurant-results-meta{padding-top:12px;border-top:1px solid #eef1ee}
+.restaurant-results-meta strong{font-size:14px;font-weight:900}
+.restaurant-discovery-tools{display:flex;gap:9px;align-items:center}
+.restaurant-discovery-tools input{border-radius:14px!important;min-height:50px!important;padding-inline:15px!important}
+.restaurant-discovery-tools button{min-height:48px;border-radius:13px!important;padding-inline:17px!important;font-weight:850!important}
+.restaurant-directory-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.restaurant-directory-card{display:flex!important;flex-direction:column!important;overflow:hidden!important;border:1px solid #e8ede9!important;border-radius:19px!important;background:#fff!important;box-shadow:0 5px 20px rgba(17,48,31,.055)!important;transition:transform .18s ease,box-shadow .18s ease}
+.restaurant-directory-card:active{transform:scale(.99)}
+.restaurant-directory-cover{position:relative;height:166px!important;min-height:0!important;background:linear-gradient(135deg,#e8f2e9,#f5e8c9)!important;color:#176b4a!important}
+.restaurant-directory-cover img{width:100%;height:100%;object-fit:cover}
+.restaurant-cover-count{position:absolute;top:10px;left:10px;background:#fff;color:#24533b;border-radius:20px;padding:5px 9px;font-size:10px;font-weight:900;box-shadow:0 2px 9px #0002}
+.restaurant-directory-info{display:flex;flex:1;flex-direction:column;padding:13px!important}
+.restaurant-card-topline{align-items:center}
+.restaurant-open-label{display:inline-flex;align-items:center;gap:5px;color:#176b4a;font-size:10px;font-weight:900}
+.restaurant-open-label:before{content:"";width:6px;height:6px;border-radius:50%;background:#25a568}
+.restaurant-card-location{font-size:10px;color:#89918c}
+.restaurant-directory-info h3{font-size:17px!important;font-weight:900!important;margin:7px 0 3px!important;color:#1d3025!important}
+.restaurant-directory-info .restaurant-card-cuisine{font-size:11px;color:#78827b;margin:0 0 8px}
+.restaurant-featured-dish{margin-top:auto!important;background:#f7f8f5!important;border:1px solid #edf0eb}
+.restaurant-featured-emoji{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#fff;font-size:17px}
+.restaurant-featured-dish b{font-size:11px!important}
+.restaurant-featured-dish small{font-size:10px!important;font-weight:850}
+.restaurant-directory-info button{display:flex!important;justify-content:space-between!important;align-items:center!important;margin-top:11px!important;min-height:42px!important;border-radius:12px!important;background:#176b4a!important;color:#fff!important;font-size:12px!important;font-weight:900!important;padding:10px 13px!important}
+.restaurant-directory-info button span:last-child{font-size:17px}
+@media(max-width:760px){
+ #restaurantCatalog{padding:12px 12px 22px!important}
+ .restaurant-marketplace-topline{padding:9px 11px;margin-bottom:13px}
+ .restaurant-marketplace-caption{display:none}
+ #restaurantCatalog .section-heading h2{font-size:23px!important}
+ #restaurantCatalog .section-heading p{font-size:12px!important;line-height:1.7}
+ #restaurantCatalog .restaurant-discovery-tools{display:flex!important;flex-direction:row!important;gap:7px!important}
+ #restaurantCatalog .restaurant-discovery-tools input{min-width:0;font-size:12px!important}
+ #restaurantCatalog .restaurant-discovery-tools button{white-space:nowrap;font-size:11px!important;padding-inline:12px!important}
+ #restaurantCatalog .restaurant-directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ #restaurantCatalog .restaurant-directory-card{min-width:0;border-radius:15px!important}
+ #restaurantCatalog .restaurant-directory-cover{height:116px!important}
+ #restaurantCatalog .restaurant-directory-info{padding:9px!important}
+ #restaurantCatalog .restaurant-directory-info h3{font-size:14px!important;margin:6px 0 2px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #restaurantCatalog .restaurant-card-location{font-size:9px}
+ #restaurantCatalog .restaurant-card-topline{gap:4px}
+ #restaurantCatalog .restaurant-open-label{font-size:9px}
+ #restaurantCatalog .restaurant-directory-info .restaurant-card-cuisine{font-size:10px;min-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #restaurantCatalog .restaurant-featured-dish{gap:5px;padding:5px!important}
+ #restaurantCatalog .restaurant-featured-dish b{font-size:10px!important}
+ #restaurantCatalog .restaurant-featured-dish small{font-size:9px!important}
+ #restaurantCatalog .restaurant-directory-info button{font-size:11px!important;min-height:38px!important;padding:8px 9px!important}
+ #restaurantCatalog .restaurant-cover-count{top:7px;left:7px;padding:4px 7px;font-size:9px}
+}
+@media(max-width:350px){
+ #restaurantCatalog .restaurant-directory-grid{grid-template-columns:1fr!important}
+ #restaurantCatalog .restaurant-directory-cover{height:145px!important}
+}
+@media(prefers-reduced-motion:reduce){.restaurant-directory-card{transition:none!important}}
 </style>
 <!-- maaref-preview-refresh-20261216: deploy latest integration preview -->
 
