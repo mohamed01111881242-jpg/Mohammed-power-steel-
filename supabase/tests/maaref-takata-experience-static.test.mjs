@@ -11,6 +11,8 @@ const workflow = readFileSync('.github/workflows/maaref-takata-experience-checks
 const theme = readFileSync('maaref-takata-experience.css', 'utf8');
 const foodOrderMigration = readFileSync('supabase/migrations/20261231180000_maaref_food_order_domain_foundation.sql', 'utf8');
 const foodOrderReadyDispatchMigration = readFileSync('supabase/migrations/20261231210000_maaref_food_order_ready_dispatch_atomic.sql', 'utf8');
+const foodOrderDeliveryQuoteMigration = readFileSync('supabase/migrations/20261231220000_maaref_food_order_delivery_quote_approval.sql', 'utf8');
+const deliveryRouteQuoteFunction = readFileSync('supabase/functions/delivery-route-quote/index.ts', 'utf8');
 const weeklyCourierScheduleMigration = readFileSync('supabase/migrations/20261231200000_maaref_platform_courier_weekly_schedule_api.sql', 'utf8');
 const originalWeeklyCourierScheduleMigration = readFileSync('supabase/migrations/20261229232140_add_platform_courier_weekly_schedules.sql', 'utf8');
 const weeklyCourierSchedulePostgresTest = readFileSync('supabase/tests/maaref-courier-weekly-schedule-postgres.test.sql', 'utf8');
@@ -108,7 +110,16 @@ assert.match(foodOrderPostgresTest, /Insufficient stock left a partial order/, '
 assert.match(foodOrderPostgresTest, /Failed delivery creation left the food order in ready state/, 'food-order integration must prove ready-state rollback when dispatch fails');
 assert.match(foodOrderPostgresTest, /Courier dispatch was not idempotent/, 'food-order integration must prove delivery task idempotency');
 assert.ok(foodOrderReadyDispatchMigration.indexOf('update_restaurant_order_stage_v2') >= 0 && foodOrderReadyDispatchMigration.indexOf('create_restaurant_food_order_delivery_request') > foodOrderReadyDispatchMigration.indexOf('update_restaurant_order_stage_v2'), 'ready transition and delivery creation must share one server transaction');
-assert.match(restaurant, /mark_restaurant_food_order_ready_and_dispatch_v2/, 'restaurant ready action must call the atomic dispatch RPC');
+assert.match(restaurant, /mark_restaurant_food_order_ready_and_prepare_delivery_v2/, 'restaurant ready action must create its delivery task through the atomic RPC');
+assert.match(foodOrderDeliveryQuoteMigration, /approve_restaurant_food_order_delivery_quote_v2/, 'customer quote approval must be enforced by a server RPC');
+assert.match(foodOrderDeliveryQuoteMigration, /delivery_fee_egp=v_quote\.delivery_fee_egp/, 'delivery fee must be stored only from the server quote');
+assert.match(foodOrderDeliveryQuoteMigration, /Customer delivery quote approval is required before dispatch/, 'legacy and background dispatch paths must be blocked before customer approval');
+assert.match(foodOrderDeliveryQuoteMigration, /private\.create_restaurant_food_order_delivery_request/, 'restaurant ready flow must create a delivery task without bypassing the quote gate');
+assert.match(deliveryRouteQuoteFunction, /isFoodOrderCustomer/, 'food-order owner must be allowed to request the delivery route quote');
+assert.match(deliveryRouteQuoteFunction, /road_distance_meters: Math\.round\(road\.distance\)/, 'route quote must persist the server-calculated road distance');
+assert.match(customer, /data-food-delivery-quote/, 'customer must be able to request the delivery fee quote');
+assert.match(customer, /data-food-delivery-approve/, 'customer must explicitly approve the delivery fee before dispatch');
+assert.match(liveTrackingMigration, /awaiting_customer_quote/, 'customer tracking must show the pending delivery quote state');
 assert.match(foodOrderPostgresTest, /Customer cancellation did not restore stock/, 'food-order integration must prove atomic stock restoration on customer cancellation');
 assert.match(foodOrderPostgresTest, /Restaurant rejection did not restore stock/, 'food-order integration must prove atomic stock restoration on restaurant rejection');
 assert.match(foodOrderPostgresTest, /Cross-customer cancellation unexpectedly succeeded/, 'food-order integration must prove customer ownership isolation');
