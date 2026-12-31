@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, resolve, sep } from 'node:path';
+import { chromium } from 'playwright';
+
+const root = process.cwd();
+const mime = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.webp': 'image/webp'
+};
+
+const server = createServer(async (req, res) => {
+  try {
+    const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+    const relative = pathname === '/' ? '/customer.html' : pathname;
+    const file = resolve(root, '.' + relative);
+    if (!file.startsWith(root + sep)) {
+      res.writeHead(403).end('Forbidden');
+      return;
+    }
+    const bytes = await readFile(file);
+    res.writeHead(200, { 'content-type': mime[extname(file)] || 'application/octet-stream' });
+    res.end(bytes);
+  } catch {
+    res.writeHead(404).end('Not found');
+  }
+});
+
+await new Promise(resolveListen => server.listen(0, '127.0.0.1', resolveListen));
+const address = server.address();
+const base = 'http://127.0.0.1:' + address.port;
+const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+
+try {
+  for (const file of ['customer.html', 'restaurant.html', 'restaurant-checkout.html', 'courier.html']) {
+    const page = await browser.newPage();
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+    // Keep this smoke test offline and read-only. No Supabase or third-party request is made.
+    await page.route('https://**/*', route => route.abort());
+    await page.goto(base + '/' + file, { waitUntil: 'domcontentloaded' });
+    await page.locator('body').waitFor({ state: 'visible' });
+    const text = await page.locator('body').innerText();
+    assert.ok(text.trim().length > 20, file + ' should render a real page body');
+    assert.deepEqual(pageErrors, [], file + ' should not throw uncaught browser exceptions');
+    if (file === 'restaurant.html') {
+      await page.locator('#ordersList').waitFor({ state: 'attached' });
+      await page.locator('#menuList').waitFor({ state: 'attached' });
+    }
+    if (file === 'restaurant-checkout.html') {
+      await page.locator('#checkoutForm').waitFor({ state: 'attached' });
+      await page.locator('#savedAddressBook').waitFor({ state: 'attached' });
+    }
+    await page.close();
+  }
+  process.stdout.write('Maaref Chromium smoke tests passed for customer, restaurant, checkout and courier pages.\n');
+} finally {
+  await browser.close();
+  await new Promise(resolveClose => server.close(resolveClose));
+}
