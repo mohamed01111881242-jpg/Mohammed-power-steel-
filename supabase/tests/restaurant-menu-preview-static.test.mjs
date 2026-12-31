@@ -82,13 +82,13 @@ assert.match(restaurant, /api\.qrserver\.com\/v1\/create-qr-code/);
 assert.match(restaurant, /refreshMenuShare\(\);/);
 
 // Brand consistency: customer, provider, checkout, app shell and PWA assets use Maaref palette.
-assert.match(customer, /\.hero[^}]*linear-gradient\([^}]*#313131[^}]*#ff5a00/);
+assert.match(customer, /\.hero[^}]*linear-gradient\([^}]*#123b2c[^}]*#176b4a/);
 assert.doesNotMatch(customer, /linear-gradient\(115deg,#0d3929 0%,#176b4a/);
-assert.match(businessTools, /\.btn\{[^}]*background:#ff5a00/);
+assert.match(businessTools, /\.btn\{[^}]*background:#176b4a/);
 assert.match(businessTools, /tabs button\.active\{background:#ff5a00/);
 assert.match(checkout, /theme-color" content="#313131"/);
 assert.match(checkout, /button\{[^}]*background:#ff5a00/);
-assert.match(app, /--dark:#313131;--green:#ff5a00/);
+assert.match(app, /--dark:#123b2c;--green:#176b4a/);
 assert.match(manifest, /"theme_color": "#313131"/);
 assert.match(icon, /fill="#ff5a00"/);
 assert.match(serviceWorker, /maaref-shell-v8/);
@@ -110,7 +110,7 @@ assert.match(businessTools, /maaref-temp-courier\.js/);
 assert.doesNotMatch(businessTools, /maaref-ai-widget\.js/);
 assert.match(tempCourier, /path\.indexOf\('restaurant'\)>=0/);
 assert.match(tempCourier, /path\.indexOf\('business-tools'\)>=0/);
-assert.match(tempCourier, /#ff5a00/);
+assert.match(tempCourier, /#176b4a/);
 assert.doesNotMatch(tempCourier, /#176345|#123d2e/);
 
 console.log('Restaurant menu deep-link, share, QR, checkout handoff, and inline JS checks passed.');
