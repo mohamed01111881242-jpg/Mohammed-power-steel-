@@ -320,3 +320,13 @@
 - Talabat POS Integration: تزامن المنيو والتوفر، نفاد الصنف، فتح/غلق المطعم وحالة busy: https://integration.talabat.com/
 - Talabat Rider: الورديات المرنة، شفافية الأرباح والمدفوعات والحوافز والسلامة: https://play.google.com/store/apps/details?id=com.logistics.rider.talabat
 - تقرير Talabat السنوي 2025: التنبؤ بالطلب والورديات وتبادلها وخوارزميات التوزيع: https://ir.talabat.com/wp-content/uploads/2026/03/20260331_talabat-Annual-Report-2025-En-Interactive.pdf
+
+
+### 7. إصلاح جذري لفصل جاهزية المطعم عن إسناد التوصيل — 31 ديسمبر 2026
+- كشفت مراجعة مسار المطعم أن الواجهة كانت تنفذ عمليتين منفصلتين: تحديث حالة الطلب إلى `ready` ثم استدعاء إنشاء مهمة التوصيل. فشل العملية الثانية كان يترك طلبًا جاهزًا بلا مهمة توصيل.
+- أضيفت migration `20261231210000_maaref_food_order_ready_dispatch_atomic.sql` لإنشاء RPC واحد `mark_restaurant_food_order_ready_and_dispatch_v2`؛ ينفذ انتقال حالة المطبخ ثم يستدعي مسار إنشاء مهمة التوصيل والإسناد الحالي داخل معاملة PostgreSQL واحدة.
+- رُبط زر «جاهز للاستلام» في `restaurant.html` بالـ RPC الجديد. أما طلب إعادة المحاولة للمهمة الموجودة فيظل متاحًا لمسار التعافي، ويستفيد من منطق المهمة المرتبطة بالطلب.
+- أضيفت اختبارات PostgreSQL المعزولة لإثبات: فشل GPS يتراجع عن الجاهزية وحجز المخزون، نجاح العملية ينشئ مهمة واحدة، إعادة المحاولة لا تكرر المهمة، وعدم منح anon صلاحية RPC.
+- تحققنا قراءة فقط من وجود wrapper الإنتاج الحالي `create_restaurant_food_order_delivery_request` ومن صلاحية authenticated لاستدعائه؛ لم نطبق migration على الإنتاج.
+- GitHub Actions run `53015418970`: نجح PostgreSQL parser، واختبار PostgreSQL المعزول، وتثبيت Playwright/Chromium، وoffline Chromium smoke tests، والفحوص الساكنة. لم نعتبر ذلك اختبارًا لقاعدة الإنتاج.
+- ما زال `ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false`، وPR #131 مفتوحًا كمسودة وغير مدمج. فتح checkout يحتاج تطبيق سلسلة migrations كاملة على بيئة staging مطابقة للمخطط واختبار دورة العميل/المطعم/المندوب والتحصيل قبل أي نشر.
