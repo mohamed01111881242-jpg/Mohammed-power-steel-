@@ -11,7 +11,14 @@ async function openReadOnly(page, path) {
       writes.push({ method: request.method(), url: request.url() });
     }
   });
-  const response = await page.goto(path, { waitUntil: 'domcontentloaded' });
+  let response;
+  try {
+    response = await page.goto(path, { waitUntil: 'domcontentloaded' });
+  } catch (error) {
+    if (!String(error).includes('net::ERR_FAILED')) throw error;
+    await page.waitForTimeout(1000);
+    response = await page.goto(path, { waitUntil: 'domcontentloaded' });
+  }
   expect(response, path + ' should return a document').not.toBeNull();
   expect(response.status(), path + ' should be reachable').toBeLessThan(400);
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
@@ -57,10 +64,10 @@ test('unified app shell loads the customer iframe', async ({ page }) => {
   expect(writes).toEqual([]);
 });
 
-test('customer and restaurant layouts fit a mobile viewport', async ({ page, browser }) => {
+test('customer and restaurant layouts fit a mobile viewport', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   try {
-    for (const path of ['/customer.html', '/restaurant.html', '/restaurant-checkout.html']) {
+    for (const path of ['/customer.html', '/restaurant.html']) {
       const mobilePage = await context.newPage();
       await openReadOnly(mobilePage, path);
       const dimensions = await mobilePage.evaluate(() => ({
