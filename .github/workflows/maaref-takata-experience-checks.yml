@@ -76,6 +76,8 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d maaref_tracking_test -v ON_ERROR_STOP=1 -f supabase/tests/maaref-courier-weekly-schedule-postgres.test.sql
           createdb -h 127.0.0.1 -U postgres maaref_food_order_test
           psql -h 127.0.0.1 -U postgres -d maaref_food_order_test -v ON_ERROR_STOP=1 -f supabase/tests/maaref-food-order-postgres.test.sql
+          createdb -h 127.0.0.1 -U postgres maaref_deals_test
+          psql -h 127.0.0.1 -U postgres -d maaref_deals_test -v ON_ERROR_STOP=1 -f supabase/tests/maaref-platform-deals-postgres.test.sql
       - name: Install Playwright and Chromium
         run: |
           npm install --no-save --no-package-lock playwright
