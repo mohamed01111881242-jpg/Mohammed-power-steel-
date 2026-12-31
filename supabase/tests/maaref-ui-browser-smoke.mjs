@@ -9,7 +9,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
   page.on('pageerror', () => {});
   await page.goto(base + '/customer.html', { waitUntil: 'domcontentloaded' });
-  await page.locator('link[href*="maaref-theme.css"]').waitFor();
+  await page.locator('link[href*="maaref-theme.css"]').waitFor({ state: 'attached' });
   const customer = await page.evaluate(() => ({
     direction: document.documentElement.dir,
     lang: document.documentElement.lang,
