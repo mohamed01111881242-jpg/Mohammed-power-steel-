@@ -448,15 +448,14 @@ language plpgsql
 security definer
 set search_path = ''
 as $function$
-declare v_fee numeric;
+declare v_fee numeric; v_is_food_order boolean:=false;
 begin
  if new.status in ('accepted','offered','heading_to_pickup','picked_up','heading_to_customer') then
-  select d.delivery_fee_egp into v_fee
+  select d.delivery_fee_egp,(p.id is not null) into v_fee,v_is_food_order
   from public.service_requests d
-  where d.id=new.delivery_request_id and d.request_type='delivery'
-    and d.parent_request_id is not null
-    and exists(select 1 from public.service_requests p where p.id=d.parent_request_id and p.request_type='food_order');
-  if v_fee is null then
+  left join public.service_requests p on p.id=d.parent_request_id and p.request_type='food_order'
+  where d.id=new.delivery_request_id and d.request_type='delivery';
+  if v_is_food_order and v_fee is null then
    raise exception 'Customer delivery quote approval is required before dispatch';
   end if;
  end if;
