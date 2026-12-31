@@ -19,7 +19,7 @@ create table if not exists public.platform_deals (
   quantity_limit integer check (quantity_limit is null or quantity_limit > 0),
   starts_at timestamptz not null default now(),
   duration_hours integer not null default 48 check (duration_hours between 1 and 720),
-  ends_at timestamptz generated always as (starts_at + (duration_hours * interval '1 hour')) stored,
+  ends_at timestamptz not null,
   status text not null default 'draft'
     check (status in ('draft','pending','active','paused','rejected')),
   image_url text check (image_url is null or image_url ~ '^https://'),
@@ -27,6 +27,25 @@ create table if not exists public.platform_deals (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+
+create or replace function private.set_platform_deal_expiry()
+returns trigger
+language plpgsql security invoker set search_path = ''
+as $function$
+begin
+  if new.duration_hours not between 1 and 720 then
+    raise exception 'Deal duration must be between 1 and 720 hours';
+  end if;
+  new.ends_at := new.starts_at + (new.duration_hours * 3600) * interval '1 second';
+  return new;
+end;
+$function$;
+
+drop trigger if exists platform_deals_set_expiry on public.platform_deals;
+create trigger platform_deals_set_expiry
+before insert or update of starts_at, duration_hours on public.platform_deals
+for each row execute function private.set_platform_deal_expiry();
 
 create index if not exists platform_deals_customer_live_idx
   on public.platform_deals(status, starts_at, ends_at desc)
