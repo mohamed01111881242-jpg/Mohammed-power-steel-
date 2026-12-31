@@ -1,42 +1,10 @@
--- Smoke-test the exact commercial public menu visibility migration against
--- disposable function stubs with the same signatures and source patterns.
--- This validates the migration's pg_get_functiondef/regexp_replace patch only.
-\set ON_ERROR_STOP on
+-- Smoke-test the public menu visibility migration against the real functions
+-- created by the isolated commercial migration replay. Do not replace production-shaped
+-- function signatures with disposable stubs: PostgreSQL preserves input argument names
+-- on CREATE OR REPLACE and would reject a stub with unnamed parameters.
+\\set ON_ERROR_STOP on
 
-CREATE OR REPLACE FUNCTION public.commercial_tenant_create_branch(uuid,uuid,text,text,text)
-RETURNS uuid
-LANGUAGE plpgsql
-AS $function$
-BEGIN
-  IF EXISTS (SELECT 1 FROM public.organizations o WHERE o.account_type = 'restaurant') THEN
-    RETURN gen_random_uuid();
-  END IF;
-  RETURN gen_random_uuid();
-END;
-$function$;
-
-CREATE OR REPLACE FUNCTION public.commercial_tenant_set_publication(uuid,boolean)
-RETURNS void
-LANGUAGE plpgsql
-AS $function$
-BEGIN
-  PERFORM 1 FROM public.organizations o
-  WHERE o.account_type = 'restaurant' AND o.is_listed = true;
-END;
-$function$;
-
-CREATE OR REPLACE FUNCTION public.commercial_public_tenant_storefront(text,text)
-RETURNS jsonb
-LANGUAGE plpgsql
-AS $function$
-BEGIN
-  PERFORM 1 FROM public.organizations o
-  WHERE o.account_type = 'restaurant' AND o.is_listed = true;
-  RETURN '{}'::jsonb;
-END;
-$function$;
-
-\ir ../migrations/20261223120000_commercial_public_menu_unit_visibility_fix.sql
+\\ir ../migrations/20261223120000_commercial_public_menu_unit_visibility_fix.sql
 
 DO $assert$
 DECLARE
@@ -64,7 +32,3 @@ BEGIN
   END IF;
 END
 $assert$;
-
-DROP FUNCTION public.commercial_tenant_create_branch(uuid,uuid,text,text,text);
-DROP FUNCTION public.commercial_tenant_set_publication(uuid,boolean);
-DROP FUNCTION public.commercial_public_tenant_storefront(text,text);
