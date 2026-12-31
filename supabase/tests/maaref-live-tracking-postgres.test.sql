@@ -123,17 +123,17 @@ begin
   if exists(select 1 from public.list_customer_food_order_delivery_progress_v2(array['00000000-0000-0000-0000-000000000202'::uuid])) then
     raise exception 'customer can read another customer order';
   end if;
-end $;
+end $assert$;
 
 -- A food order without an approved delivery quote must show the approval gate, not an offer.
-do $
+do $assert$
 declare v record;
 begin
  select * into v from public.list_customer_food_order_delivery_progress_v2(array['00000000-0000-0000-0000-000000000202'::uuid]);
  if v.delivery_state <> 'awaiting_customer_quote' then
   raise exception 'unapproved food delivery must await customer quote, got %',v.delivery_state;
  end if;
-end $;
+end $assert$;
 
 -- Fixture mutations run as the database owner, never as the authenticated customer.
 reset role;
