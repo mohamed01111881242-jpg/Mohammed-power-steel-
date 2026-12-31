@@ -151,6 +151,14 @@ as $inspect$
   (select i.quantity_on_hand from public.restaurant_menu_item_inventory i where i.menu_item_id=p_menu_item_id and i.variant_name=p_variant_name),
   (select count(*) from private.restaurant_order_inventory_reservations r where r.request_id=p_request_id)
 $inspect$;
+create or replace function public.test_food_order_rejection_audited(p_request_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $inspect$
+ select exists(
+  select 1 from public.restaurant_order_stage_events
+  where request_id=p_request_id and to_status='rejected' and reason='المطعم مغلق'
+ )
+$inspect$;
 
 
 insert into auth.users(id) values
@@ -447,7 +455,7 @@ begin
  end if;
  select * into v_metrics from public.test_food_order_metrics(v_order,'00000000-0000-4000-8000-000000000301','كبير');
  if v_metrics.stock<>9 then raise exception 'Restaurant rejection did not restore stock: %',v_metrics.stock; end if;
- if not exists(select 1 from public.restaurant_order_stage_events where request_id=v_order and to_status='rejected' and reason='المطعم مغلق') then
+ if not public.test_food_order_rejection_audited(v_order) then
   raise exception 'Restaurant rejection reason was not audited';
  end if;
 end $block$;
