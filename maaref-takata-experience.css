@@ -120,3 +120,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 .maaref-deal-partner-link{display:block;padding:7px 9px;border-radius:9px;background:#fff;color:#165c3d;font-weight:700}
 .maaref-deal-partner-link:hover{background:#e5f5eb}
+
+.maaref-deal-journey{display:flex;gap:7px;flex-wrap:wrap;padding:9px;border-radius:11px;background:#f3f8f4;color:#285c42;font-size:12px;font-weight:700}
+.maaref-deal-journey span{flex:1 1 110px;text-align:center}
