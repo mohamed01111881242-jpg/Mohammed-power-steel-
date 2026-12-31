@@ -13,7 +13,7 @@ begin
     'commercial_owner_create_reseller_for_email(text,text,text,timestamptz,timestamptz)',
     'commercial_owner_set_reseller_status(uuid,text)',
     'commercial_owner_set_reseller_collection_mode(uuid,text)',
-    'commercial_owner_revoke_reseller_product_grant(uuid)',
+    'commercial_owner_revoke_reseller_product_grant(uuid,text)',
     'commercial_owner_set_product_lifecycle(uuid,text)',
     'commercial_owner_create_product_plan(uuid,text,text,text,numeric,text,boolean)',
     'commercial_owner_grant_reseller_product(uuid,uuid,integer,numeric,boolean,timestamptz,timestamptz)',
