@@ -288,3 +288,6 @@ assert.match(restaurant, /سعر الجملة للمطعم/, 'restaurant app mus
 
 assert.match(customer, /platform_deal=/, 'deal partner cards must deep-link to the selected restaurant menu');
 assert.match(customer, /activeDeal\.platform_deal_participations/, 'selected restaurant menu must confirm its approved deal participation');
+
+assert.match(admin, /id="platformDealAdminList"/, 'owner dashboard must list and control active Maaref deals');
+assert.match(admin, /data-platform-deal-admin-status/, 'owner dashboard must pause or resume platform deals');
