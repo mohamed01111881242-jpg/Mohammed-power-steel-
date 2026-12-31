@@ -40,6 +40,15 @@ assert.match(customer, /\.maaref-hero\{display:none!important\}/);
 assert.match(customer, /restaurant-featured-dish/);
 assert.match(customer, /افتح المنيو/);
 
+// Competitive marketplace cards use a clean two-column mobile grid and never claim unverified live/open status.
+assert.match(customer, /restaurant-cover-count/);
+assert.match(customer, /المنيو متاح/);
+assert.doesNotMatch(customer, /متاح للتصفح/);
+assert.match(customer, /restaurant-card-location/);
+assert.match(customer, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
+assert.match(customer, /restaurant-directory-card:active/);
+assert.match(customer, /restaurant-featured-dish/);
+
 // Restaurant detail view supports searchable menu, category tabs, food imagery, and a clear store header.
 assert.match(customer, /restaurant-menu-search/);
 assert.match(customer, /restaurant-menu-tabs/);
