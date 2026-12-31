@@ -8,6 +8,7 @@ const checkout = readFileSync('restaurant-checkout.html', 'utf8');
 const restaurant = readFileSync('restaurant.html', 'utf8');
 const theme = readFileSync('maaref-takata-experience.css', 'utf8');
 const foodOrderMigration = readFileSync('supabase/migrations/20261231180000_maaref_food_order_domain_foundation.sql', 'utf8');
+const weeklyCourierScheduleMigration = readFileSync('supabase/migrations/20261231200000_maaref_platform_courier_weekly_schedule_api.sql', 'utf8');
 function assertInlineScriptsParse(filename, html) {
   const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
   let parsed = 0;
@@ -160,3 +161,14 @@ assert.match(liveTrackingMigration, /grant execute on function public\.list_cust
 
 
 console.log('Maaref customer, restaurant and courier domain checks passed.');
+
+
+assert.match(courier, /id="freeCourierScheduleWeekStart"/, 'free courier must be able to submit a weekly availability plan');
+assert.match(courier, /submit_my_platform_courier_weekly_schedule/, 'weekly schedule UI must use the authenticated server RPC');
+assert.match(courier, /list_my_platform_courier_weekly_schedules/, 'courier must be able to review submitted weekly schedule states');
+assert.match(courier, /لا تتغير صلاحية استقبال المهام قبل الاعتماد/, 'a submitted schedule must not silently activate courier availability');
+assert.match(weeklyCourierScheduleMigration, /admin_review_platform_courier_weekly_schedule/, 'weekly schedules must have an explicit management review contract');
+assert.match(weeklyCourierScheduleMigration, /status='approved'/, 'only approved weekly schedules may affect courier availability');
+assert.match(weeklyCourierScheduleMigration, /platform_courier_weekly_schedules/, 'weekly schedule lifecycle must use the existing schedule table');
+assert.match(weeklyCourierScheduleMigration, /revoke all on function public\.admin_review_platform_courier_weekly_schedule/, 'weekly schedule review RPC must not be public');
+assert.match(weeklyCourierScheduleMigration, /grant execute on function public\.admin_review_platform_courier_weekly_schedule[\s\S]*to authenticated/, 'authenticated admin review must be explicitly granted and permission checked in function');
