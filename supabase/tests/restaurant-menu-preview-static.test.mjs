@@ -72,6 +72,18 @@ assert.match(restaurant, /id="menuQrImage"/);
 assert.match(restaurant, /api\.qrserver\.com\/v1\/create-qr-code/);
 assert.match(restaurant, /refreshMenuShare\(\);/);
 
+// Brand consistency: customer, provider, checkout, app shell and PWA assets use Maaref palette.
+assert.match(customer, /\.hero[^}]*linear-gradient\([^}]*#313131[^}]*#ff5a00/);
+assert.doesNotMatch(customer, /linear-gradient\(115deg,#0d3929 0%,#176b4a/);
+assert.match(businessTools, /\.btn\{[^}]*background:#ff5a00/);
+assert.match(businessTools, /tabs button\.active\{background:#ff5a00/);
+assert.match(checkout, /theme-color" content="#313131"/);
+assert.match(checkout, /button\{[^}]*background:#ff5a00/);
+assert.match(app, /--dark:#313131;--green:#ff5a00/);
+assert.match(manifest, /"theme_color": "#313131"/);
+assert.match(icon, /fill="#ff5a00"/);
+assert.match(serviceWorker, /maaref-shell-v8/);
+
 // Customer experience must not expose assistant or temporary-courier booking.
 assert.doesNotMatch(customer, /maarefAiWidget|maarefAiHistory|platform-assistant|maaref-temp-courier\.js|#temp-bookings/);
 assert.match(restaurant, /window\.MAAREF_TEMP_DB=db/);
