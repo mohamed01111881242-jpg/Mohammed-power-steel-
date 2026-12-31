@@ -25,6 +25,7 @@ create table public.service_requests (
   created_by uuid not null,
   targeted_provider_organization_id uuid,
   parent_request_id uuid,
+  delivery_fee_egp numeric(12,2),
   status text not null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
