@@ -129,7 +129,7 @@ update public.platform_delivery_assignments
 set status='accepted',updated_at=now()
 where delivery_request_id='00000000-0000-0000-0000-000000000301';
 set role authenticated;
-do $
+do $$
 declare v record;
 begin
   select * into v from public.list_customer_food_order_delivery_progress_v2(array['00000000-0000-0000-0000-000000000201'::uuid]);
@@ -142,7 +142,7 @@ end $$;
 reset role;
 update public.platform_courier_presence set last_seen_at=now()-interval '3 minutes';
 set role authenticated;
-do $
+do $$
 declare v record;
 begin
   select * into v from public.list_customer_food_order_delivery_progress_v2(array['00000000-0000-0000-0000-000000000201'::uuid]);
@@ -151,7 +151,7 @@ end $$;
 reset role;
 update public.platform_courier_presence set last_seen_at=now()+interval '1 minute';
 set role authenticated;
-do $
+do $$
 declare v record;
 begin
   select * into v from public.list_customer_food_order_delivery_progress_v2(array['00000000-0000-0000-0000-000000000201'::uuid]);
@@ -164,7 +164,7 @@ update public.platform_courier_presence set last_seen_at=now();
 update public.service_requests set status='completed',updated_at=now()
 where id='00000000-0000-0000-0000-000000000301';
 set role authenticated;
-do $
+do $$
 declare v record;
 begin
   select * into v from public.list_customer_food_order_delivery_progress_v2(array['00000000-0000-0000-0000-000000000201'::uuid]);
@@ -183,7 +183,7 @@ values ('00000000-0000-0000-0000-000000000102','00000000-0000-0000-0000-00000000
 insert into public.delivery_courier_presence(organization_id,user_id,current_latitude,current_longitude,last_seen_at)
 values ('00000000-0000-0000-0000-000000000102','00000000-0000-0000-0000-000000000402',30.222,31.555,now());
 set role authenticated;
-do $
+do $$
 declare v record;
 begin
   select * into v from public.list_customer_food_order_delivery_progress_v2(array['00000000-0000-0000-0000-000000000201'::uuid]);
@@ -193,7 +193,7 @@ begin
 end $$;
 
 set role anon;
-do $
+do $$
 begin
   begin
     perform * from public.list_customer_food_order_delivery_progress_v2(array['00000000-0000-0000-0000-000000000201'::uuid]);
@@ -201,7 +201,7 @@ begin
   exception when insufficient_privilege then
     null;
   end;
-end $;
+end $$;
 reset role;
 
 \echo 'Maaref live tracking PostgreSQL integration contract tests passed.'
