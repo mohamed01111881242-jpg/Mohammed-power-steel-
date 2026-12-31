@@ -54,8 +54,6 @@ assert.match(checkout, /العناوين تُحفظ محليًا في هذا ا�
 assert.match(checkout, /deleteDeliveryAddress/, 'customers must be able to delete saved addresses');
 
 
-console.log('Maaref customer/courier experience checks passed.');
-
 const kitchenQueue = readFileSync('maaref-restaurant-kitchen-queue.js', 'utf8');
 assert.match(restaurant, /maaref-restaurant-kitchen-queue\.js\?v=20261231-1/, 'restaurant app must load the kitchen queue enhancement');
 assert.match(kitchenQueue, /activeStates = new Set\(\['pending', 'confirmed', 'preparing'\]\)/, 'kitchen queue must include only orders still requiring preparation');
@@ -91,3 +89,5 @@ assert.match(restaurant, /subscribeRestaurantOrderChanges/, 'restaurant app must
 assert.match(customer, /create_food_order_atomic_v2/, 'customer food orders must use the atomic RPC instead of multi-step inserts');
 assert.match(customer, /ATOMIC_FOOD_ORDER_ENABLED=false/, 'customer food checkout must remain closed until staging database tests pass');
 assert.match(customer, /restaurant_status==='pending'/, 'customer must see the restaurant acceptance-pending state');
+
+console.log('Maaref customer, restaurant and courier domain checks passed.');
