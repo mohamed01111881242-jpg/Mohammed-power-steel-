@@ -7,6 +7,7 @@ do $roles$ begin
 end $roles$;
 create schema auth;
 create schema private;
+grant usage on schema private to authenticated;
 create table auth.users(id uuid primary key);
 create or replace function auth.uid() returns uuid language sql stable as $$
  select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid
