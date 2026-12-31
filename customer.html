@@ -1219,6 +1219,8 @@ async function loadCustomerRequests(){
    const canManage=r.status==='open'&&!acceptedIds.has(r.id)&&(r.request_type!=='food_order'||progress?.restaurant_status==='pending');
    const budget=(r.budget_min!=null||r.budget_max!=null)?'<p class="muted">الميزانية: '+(r.budget_min!=null?Number(r.budget_min).toLocaleString('ar-EG'):'—')+' إلى '+(r.budget_max!=null?Number(r.budget_max).toLocaleString('ar-EG'):'—')+' جنيه</p>':'';
    const controls=canManage?'<div class="actions"><button type="button" class="light" data-customer-request-edit="'+esc(r.id)+'">تعديل الطلب</button><button type="button" style="background:#fff0ed;color:#a63232" data-customer-request-cancel="'+esc(r.id)+'" data-request-type="'+esc(r.request_type)+'">إلغاء الطلب</button></div>':(r.status==='open'&&acceptedIds.has(r.id)?'<p class="muted">تم قبول عرض على هذا الطلب؛ التعديل والإلغاء متوقفان لحماية الاتفاق.</p>':'');
+   const canReorder=r.request_type==='food_order'&&(r.status==='completed'||r.status==='cancelled'||progress?.restaurant_status==='rejected'||progress?.restaurant_status==='cancelled'||delivery?.delivery_state==='delivered');
+   const reorderControl=canReorder?'<div class="actions"><button type="button" data-reorder-food="'+esc(r.id)+'">إعادة الطلب</button></div>':'';
    let foodProgressHtml='',deliveryProgressHtml='';
    if(r.request_type==='food_order'&&r.status!=='cancelled'){
     if(progress){
@@ -1249,7 +1251,7 @@ async function loadCustomerRequests(){
    }
    const timelineEvents=timelineByRequest.get(r.id)||[];
    const timelineHtml=timelineEvents.length?'<div style="margin:10px 0;padding:11px;border:1px solid #e5e9ef;border-radius:11px;background:#f8fafc"><strong style="font-size:13px">سجل مراحل الطلب</strong>'+timelineEvents.map(event=>'<div style="padding:7px 0;border-bottom:1px solid #e5e9ef"><strong style="font-size:12px">'+esc(timelineEventLabels[event.event_type]||'تم تحديث الطلب')+'</strong>'+(event.new_status?'<span class="muted"> · '+esc(timelineStatusLabels[event.new_status]||'تم التحديث')+'</span>':'')+'<p class="muted" style="margin:3px 0 0;font-size:11px">'+esc(new Date(event.created_at).toLocaleString('ar-EG'))+'</p></div>').join('')+'</div>':'';
-   return '<article class="card" style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><strong>'+esc(r.title||'طلب خدمة')+'</strong><span class="pill">'+esc(customerRequestStatusLabels[r.status]||r.status||'غير محددة')+'</span></div><p>'+esc(r.details||'لا توجد تفاصيل إضافية')+'</p><p class="muted">📍 '+esc(r.city||'لم تحدد المنطقة')+' · '+esc(new Date(r.created_at).toLocaleString('ar-EG'))+'</p>'+budget+timelineHtml+foodProgressHtml+deliveryProgressHtml+restaurantReviewHtml+controls+'</article>';
+   return '<article class="card" style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><strong>'+esc(r.title||'طلب خدمة')+'</strong><span class="pill">'+esc(customerRequestStatusLabels[r.status]||r.status||'غير محددة')+'</span></div><p>'+esc(r.details||'لا توجد تفاصيل إضافية')+'</p><p class="muted">📍 '+esc(r.city||'لم تحدد المنطقة')+' · '+esc(new Date(r.created_at).toLocaleString('ar-EG'))+'</p>'+budget+timelineHtml+foodProgressHtml+deliveryProgressHtml+restaurantReviewHtml+controls+reorderControl+'</article>';
   }).join('');
   if(note)note.textContent='تم تحميل '+requests.length.toLocaleString('ar-EG')+' طلبات.';
  }catch(error){
@@ -1269,6 +1271,61 @@ $('#customerRequestList').addEventListener('submit',async function(event){
  await loadCustomerRequests();
 });
 $('#customerRequestList').addEventListener('click',async function(event){
+ const reorder=event.target.closest('[data-reorder-food]');
+ if(reorder){
+  const requestId=reorder.dataset.reorderFood;
+  if(!user){alert('سجّل الدخول لإعادة الطلب.');return;}
+  reorder.disabled=true;
+  try{
+   const {data:oldLines,error:oldError}=await db.from('restaurant_order_items')
+    .select('restaurant_organization_id,menu_item_id,item_name,variant_name,quantity,addons')
+    .eq('request_id',requestId).order('created_at',{ascending:true});
+   if(oldError)throw oldError;
+   if(!oldLines?.length)throw new Error('لا توجد أصناف محفوظة لهذا الطلب.');
+   const restaurantId=oldLines[0].restaurant_organization_id;
+   if(oldLines.some(line=>line.restaurant_organization_id!==restaurantId))throw new Error('الطلب يحتوي على أكثر من مطعم؛ لا يمكن إعادة بنائه كسلة واحدة.');
+   const ids=[...new Set(oldLines.map(line=>line.menu_item_id).filter(Boolean))];
+   if(!ids.length)throw new Error('أصناف الطلب السابق لم تعد مرتبطة بالمنيو.');
+   const {data:currentItems,error:menuError}=await db.from('restaurant_menu_items')
+    .select('id,name,price_egp,price_options,addons,is_available,organization_id')
+    .in('id',ids).eq('organization_id',restaurantId);
+   if(menuError)throw menuError;
+   const menuById=new Map((currentItems||[]).map(item=>[item.id,item]));
+   const rebuilt=[];
+   for(const line of oldLines){
+    const item=menuById.get(line.menu_item_id);
+    if(!item||!item.is_available)throw new Error('الصنف «'+(line.item_name||'غير معروف')+'» لم يعد متاحًا. راجع منيو المطعم قبل إعادة الطلب.');
+    const variants=Array.isArray(item.price_options)?item.price_options:[];
+    const variant=variants.length?variants.find(v=>v.name===line.variant_name):null;
+    if(variants.length&&!variant)throw new Error('حجم «'+line.variant_name+'» لم يعد متاحًا للصنف «'+item.name+'».');
+    if(!variants.length&&line.variant_name&&line.variant_name!=='السعر الأساسي')throw new Error('تغيرت خيارات الصنف «'+item.name+'». راجع المنيو.');
+    const price=Number(variant?variant.price:item.price_egp);
+    if(!Number.isFinite(price)||price<0)throw new Error('السعر الحالي للصنف غير صالح.');
+    const oldAddonNames=(Array.isArray(line.addons)?line.addons:[]).map(a=>typeof a==='string'?a:String(a?.name||'')).filter(Boolean);
+    const availableAddons=Array.isArray(item.addons)?item.addons:[];
+    const chosen=oldAddonNames.map(name=>{
+     const found=availableAddons.find(a=>(typeof a==='string'?a:String(a?.name||''))===name);
+     if(!found)throw new Error('الإضافة «'+name+'» لم تعد متاحة للصنف «'+item.name+'».');
+     const addonPrice=typeof found==='string'?0:Number(found.price||0);
+     if(!Number.isFinite(addonPrice)||addonPrice<0)throw new Error('سعر إحدى الإضافات غير صالح.');
+     return{name,price:addonPrice};
+    });
+    const quantity=Math.max(1,Math.min(50,Number(line.quantity)||1));
+    const extrasTotal=chosen.reduce((sum,a)=>sum+a.price,0);
+    const cartKey=item.id+'|'+(variant?.name||'السعر الأساسي')+'|'+chosen.map(a=>a.name).sort().join(',');
+    rebuilt.push({cartKey,name:item.name,itemId:item.id,variantName:variant?.name||'السعر الأساسي',price,quantity,addons:chosen,extrasTotal,lineTotal:(price+extrasTotal)*quantity});
+   }
+   if(restaurantCart.length&&restaurantCartRestaurantId!==restaurantId&&!confirm('السلة الحالية من مطعم آخر. هل تريد استبدالها بالطلب السابق؟'))return;
+   if(restaurantCart.length&&restaurantCartRestaurantId===restaurantId&&!confirm('هل تريد استبدال السلة الحالية بالأصناف المعاد طلبها؟'))return;
+   restaurantCart=rebuilt;restaurantCartRestaurantId=restaurantId;
+   const restaurant=providers.find(x=>x.id===restaurantId);selectedRestaurantId=restaurantId;
+   syncRestaurantMenuUrl(restaurantId);drawRestaurantMenus();refreshRestaurantCart();
+   document.getElementById('restaurantCartBar')?.scrollIntoView({behavior:'smooth',block:'center'});
+   alert('تمت إعادة بناء السلة بالأسعار الحالية. راجع الأصناف والإضافات ورسوم التوصيل قبل إرسال الطلب.');
+  }catch(error){alert('تعذرت إعادة الطلب: '+(error.message||String(error)));}
+  finally{reorder.disabled=false;}
+  return;
+ }
  const cancel=event.target.closest('[data-customer-request-cancel]');
  const edit=event.target.closest('[data-customer-request-edit]');
  if(!cancel&&!edit)return;
