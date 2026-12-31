@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
+// Keep isolated customer, restaurant and checkout copies byte-for-byte aligned with current source.
 const customer = readFileSync('customer.html', 'utf8');
 const restaurant = readFileSync('restaurant.html', 'utf8');
 const businessTools = readFileSync('business-tools.html', 'utf8');
