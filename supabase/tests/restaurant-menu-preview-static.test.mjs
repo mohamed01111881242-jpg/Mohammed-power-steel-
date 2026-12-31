@@ -111,4 +111,4 @@ assert.match(tempCourier, /path\.indexOf\('business-tools'\)>=0/);
 assert.match(tempCourier, /#ff5a1f/);
 assert.doesNotMatch(tempCourier, /#176345|#123d2e/);
 
-console.log('Restaurant menu deep-link, share, QR, checkout handoff, and inline JS checks passed.');
+assert.match(customer, /MAAREF MODERN BRAND SYSTEM/);\nassert.match(restaurant, /MAAREF MODERN BRAND SYSTEM/);\nassert.match(checkout, /MAAREF MODERN BRAND SYSTEM/);\nconsole.log('Restaurant menu deep-link, share, QR, modern brand, checkout handoff, and inline JS checks passed.');
