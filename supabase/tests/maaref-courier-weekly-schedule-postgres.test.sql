@@ -61,6 +61,19 @@ begin
     jsonb_build_array(jsonb_build_object('weekday',extract(dow from now() at time zone 'Africa/Cairo')::integer,'start','00:00','end','23:59'))
   );
   if v_result->>'status'<>'submitted' then raise exception 'schedule was not submitted'; end if;
+  begin
+    perform public.submit_my_platform_courier_weekly_schedule(
+      (now() at time zone 'Africa/Cairo')::date - extract(dow from now() at time zone 'Africa/Cairo')::integer,
+      (now() at time zone 'Africa/Cairo')::date - extract(dow from now() at time zone 'Africa/Cairo')::integer + 6,
+      'Africa/Cairo',
+      jsonb_build_array(
+        jsonb_build_object('weekday',extract(dow from now() at time zone 'Africa/Cairo')::integer,'start','00:00','end','12:00'),
+        jsonb_build_object('weekday',extract(dow from now() at time zone 'Africa/Cairo')::integer,'start','11:00','end','23:59')
+      )
+    );
+    raise exception 'overlapping weekly shifts were unexpectedly accepted';
+  exception when sqlstate '22023' then null;
+  end;
   select count(*) into v_count from public.list_my_platform_courier_weekly_schedules();
   if v_count<>1 then raise exception 'courier cannot read own schedule'; end if;
   if public.is_platform_courier_scheduled_now('00000000-0000-0000-0000-000000000001') then
@@ -101,7 +114,27 @@ begin
   if not public.is_platform_courier_scheduled_now('00000000-0000-0000-0000-000000000001') then
     raise exception 'approved schedule did not grant current shift eligibility';
   end if;
-end $$;
+end $;
+
+-- Re-submitting a reviewed week resets its review state and removes its eligibility until reviewed again.
+do $
+declare v_result jsonb; v_row record; v_week_start date;
+begin
+  v_week_start := (now() at time zone 'Africa/Cairo')::date
+    - extract(dow from now() at time zone 'Africa/Cairo')::integer;
+  v_result := public.submit_my_platform_courier_weekly_schedule(
+    v_week_start,v_week_start+6,'Africa/Cairo',
+    jsonb_build_array(jsonb_build_object('weekday',extract(dow from now() at time zone 'Africa/Cairo')::integer,'start','00:00','end','23:59'))
+  );
+  if v_result->>'status'<>'submitted' then raise exception 'resubmission did not return submitted state'; end if;
+  select * into v_row from public.list_my_platform_courier_weekly_schedules();
+  if v_row.status<>'submitted' or v_row.reviewed_at is not null or v_row.review_note<>'' then
+    raise exception 'resubmission did not reset prior review metadata';
+  end if;
+  if public.is_platform_courier_scheduled_now('00000000-0000-0000-0000-000000000001') then
+    raise exception 'resubmitted schedule remained active before management approval';
+  end if;
+end $;
 
 reset role;
 set role authenticated;
