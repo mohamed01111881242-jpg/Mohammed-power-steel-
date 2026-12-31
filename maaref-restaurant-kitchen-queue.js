@@ -39,9 +39,11 @@
         const startedAt = order.order_status === 'preparing' ? order.kitchen_updated_at : order.request_created_at;
         const age = elapsedMinutes(startedAt, now);
         const expected = Number(order.prep_minutes);
-        const late = age !== null && (order.order_status === 'confirmed'
-          ? age >= 10
-          : Number.isFinite(expected) && expected > 0 && age >= expected);
+        const late = age !== null && (order.order_status === 'pending'
+          ? age >= 5
+          : order.order_status === 'confirmed'
+            ? age >= 10
+            : Number.isFinite(expected) && expected > 0 && age >= expected);
         return { order, age, late };
       }).sort((a, b) => (b.age ?? -1) - (a.age ?? -1));
     const pending = queue.filter(x => x.order.order_status === 'pending').length;
