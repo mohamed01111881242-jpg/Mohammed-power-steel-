@@ -269,4 +269,111 @@ $function$;
 revoke all on function public.approve_restaurant_food_order_delivery_quote_v2(uuid,uuid) from public,anon;
 grant execute on function public.approve_restaurant_food_order_delivery_quote_v2(uuid,uuid) to authenticated;
 
+
+-- Background and manual dispatch paths must also respect the customer-approval gate.
+create or replace function public.dispatch_waiting_restaurant_food_orders()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare v record; v_count integer:=0; v_result jsonb;
+begin
+ if (select auth.uid()) is null or not exists(
+   select 1 from public.platform_courier_profiles p
+   join public.platform_courier_presence pr on pr.user_id=p.user_id
+   where p.user_id=(select auth.uid()) and p.approval_status='approved'
+     and pr.is_available=true and pr.location_permission='granted'
+     and pr.last_seen_at>now()-interval '3 minutes'
+ ) then
+  raise exception 'Approved online platform courier required' using errcode='42501';
+ end if;
+ for v in
+  select d.id
+  from public.service_requests d
+  join public.service_requests parent on parent.id=d.parent_request_id and parent.request_type='food_order'
+  join public.restaurant_order_operations op on op.request_id=parent.id and op.restaurant_organization_id=d.organization_id and op.status='ready'
+  where d.request_type='delivery' and d.status in ('open','in_progress')
+    and d.delivery_fee_egp is not null
+    and not exists(select 1 from public.restaurant_external_delivery_dispatch x
+      where x.delivery_request_id=d.id and x.status='accepted')
+    and not exists(select 1 from public.delivery_courier_assignments a
+      where a.delivery_request_id=d.id and a.status in ('offered','accepted','heading_to_pickup','picked_up','heading_to_customer','delivered'))
+    and not exists(select 1 from public.platform_delivery_assignments a
+      where a.delivery_request_id=d.id and a.status in ('accepted','heading_to_pickup','picked_up','heading_to_customer','delivered'))
+  order by d.created_at
+  limit 30
+ loop
+  v_result:=private.dispatch_ready_restaurant_food_order(v.id);
+  if v_result->>'state'='offered' then v_count:=v_count+1; end if;
+ end loop;
+ return v_count;
+end;
+$function$;
+
+create or replace function public.admin_dispatch_restaurant_food_courier(p_food_order_request_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare v_delivery_id uuid; v_result jsonb;
+begin
+ if auth.uid() is null or not public.admin_check_platform_permission('delivery.manage') then
+  raise exception 'Delivery manage permission required' using errcode='42501';
+ end if;
+ select d.id into v_delivery_id from public.service_requests d
+ join public.service_requests f on f.id=d.parent_request_id and f.request_type='food_order'
+ join public.restaurant_order_operations op on op.request_id=f.id and op.status='ready'
+ where f.id=p_food_order_request_id and d.request_type='delivery'
+  and d.status in ('open','in_progress') and d.delivery_fee_egp is not null
+ order by d.created_at desc limit 1;
+ if v_delivery_id is null then
+  return jsonb_build_object('state','awaiting_customer_quote','message','لا يمكن إرسال مندوب قبل حساب أجرة الطريق وموافقة العميل.');
+ end if;
+ v_result:=private.dispatch_ready_restaurant_food_order(v_delivery_id);
+ insert into public.platform_admin_audit_log(actor_user_id,action,entity_type,entity_id,details)
+ values(auth.uid(),'restaurant.delivery.manual_dispatch_attempt','service_request',v_delivery_id,
+  jsonb_build_object('food_order_request_id',p_food_order_request_id,'result',v_result,'source','admin_dashboard'));
+ return v_result||jsonb_build_object('delivery_request_id',v_delivery_id);
+end;
+$function$;
+
+-- Block stale/legacy pending partner and courier offers that predate the quote gate.
+create or replace function private.guard_food_order_dispatch_requires_customer_quote()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare v_fee numeric;
+begin
+ if new.status in ('accepted','offered','heading_to_pickup','picked_up','heading_to_customer') then
+  select d.delivery_fee_egp into v_fee
+  from public.service_requests d
+  where d.id=new.delivery_request_id and d.request_type='delivery'
+    and d.parent_request_id is not null;
+  if v_fee is null then
+   raise exception 'Customer delivery quote approval is required before dispatch';
+  end if;
+ end if;
+ return new;
+end;
+$function$;
+
+drop trigger if exists guard_food_order_quote_before_platform_assignment on public.platform_delivery_assignments;
+create trigger guard_food_order_quote_before_platform_assignment
+before insert or update of status on public.platform_delivery_assignments
+for each row execute function private.guard_food_order_dispatch_requires_customer_quote();
+
+drop trigger if exists guard_food_order_quote_before_company_assignment on public.delivery_courier_assignments;
+create trigger guard_food_order_quote_before_company_assignment
+before insert or update of status on public.delivery_courier_assignments
+for each row execute function private.guard_food_order_dispatch_requires_customer_quote();
+
+drop trigger if exists guard_food_order_quote_before_partner_acceptance on public.restaurant_external_delivery_dispatch;
+create trigger guard_food_order_quote_before_partner_acceptance
+before update of status on public.restaurant_external_delivery_dispatch
+for each row execute function private.guard_food_order_dispatch_requires_customer_quote();
+
 commit;
