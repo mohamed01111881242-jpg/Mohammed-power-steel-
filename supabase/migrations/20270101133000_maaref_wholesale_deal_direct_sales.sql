@@ -203,19 +203,35 @@ begin
  where d.id=p_deal_id and d.status='active'
    and d.starts_at<=now() and d.ends_at>now()
  for update;
- if not found then raise exception 'Maaref deal is expired or unavailable'; end if;
+ if not found then
+   -- A completed retry remains resolvable after the deal expires; the existing order is immutable.
+   select * into v_deal from public.platform_deals d where d.id=p_deal_id;
+ end if;
+
+ select id into v_order_id from public.platform_deal_orders
+ where buyer_user_id=v_user and idempotency_key=p_idempotency_key;
+ if v_order_id is not null then
+   if not exists(select 1 from public.platform_deal_orders o
+     where o.id=v_order_id and o.deal_id=p_deal_id and o.buyer_type=p_buyer_type
+       and o.buyer_organization_id is not distinct from p_buyer_organization_id
+       and o.quantity=p_quantity and o.contact_name=btrim(p_contact_name)
+       and o.contact_phone=btrim(p_contact_phone)
+       and o.delivery_address=btrim(p_delivery_address)
+       and o.delivery_city=btrim(p_delivery_city)) then
+     raise exception 'Idempotency key was already used with different deal order data';
+   end if;
+   return v_order_id;
+ end if;
+
+ if v_deal.id is null or v_deal.status<>'active' or v_deal.starts_at>now() or v_deal.ends_at<=now() then
+   raise exception 'Maaref deal is expired or unavailable';
+ end if;
  if p_quantity>v_deal.max_quantity_per_order then raise exception 'Quantity exceeds the order limit'; end if;
  if p_quantity<v_deal.minimum_order_quantity then raise exception 'Quantity is below the minimum order quantity'; end if;
  if v_deal.stock_quantity-v_deal.reserved_quantity-v_deal.sold_quantity < p_quantity then
    raise exception 'Insufficient Maaref stock'; end if;
  v_price:=case when p_buyer_type='restaurant' then v_deal.wholesale_price_egp else v_deal.customer_price_egp end;
  if v_price is null or v_price<=0 then raise exception 'Price is not configured for this buyer type'; end if;
-
- select id into v_order_id from public.platform_deal_orders
- where buyer_user_id=v_user and idempotency_key=p_idempotency_key;
- if v_order_id is not null then
-   return v_order_id;
- end if;
 
  update public.platform_deals
  set reserved_quantity=reserved_quantity+p_quantity,updated_at=now()
