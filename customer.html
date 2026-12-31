@@ -926,6 +926,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
 const SUPABASE_URL="https://llkxjglbxxsrhagjfhqx.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
 const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)||null;
+const MAAREF_ATOMIC_FOOD_ORDER_ENABLED=false; // Release only after applying and testing the migration in isolated staging.
 const $=s=>document.querySelector(s);
 // Bind the primary publish action immediately, before the rest of the page initializes.
 document.addEventListener('click',function(event){
@@ -1579,11 +1580,7 @@ async function handleCustomerRequestSubmit(e){
   }
   if(!user||user.id!==activeUser.id)renderCustomerAuthState(activeUser);
   const kind=$('#requestKind').value;let deliverySuccessMessage='';
-  if(kind==='food_order'){
-   status.textContent='تأكيد طلبات المطاعم متوقف مؤقتًا لحماية طلبك. لا تستخدم نشر الطلب القديم؛ حفظ الطلب سيُعاد فتحه بعد اعتماد واختبار المسار الذري. لم يتم إنشاء أي طلب أو حفظ بيانات.';
-   $('#restaurantCheckoutButton')?.scrollIntoView({behavior:'smooth',block:'center'});
-   return;
-  }
+  if(kind==='food_order'&&!MAAREF_ATOMIC_FOOD_ORDER_ENABLED){status.textContent='طلب الطعام متوقف مؤقتًا لحماية بياناتك. لن ننشئ طلبًا جزئيًا أو نخصم أي مبلغ حتى اجتياز اختبارات قاعدة البيانات المرحلية.';$('#restaurantCheckoutButton')?.scrollIntoView({behavior:'smooth',block:'center'});return;}
   if(kind==='food_order'){
    if(!restaurantCartRestaurantId||!Array.isArray(restaurantCart)||!restaurantCart.length){
     status.textContent='لا يمكن نشر طلب المطعم قبل اختيار مطعم وإضافة صنف واحد على الأقل إلى السلة. لم يتم إنشاء أي طلب.';
@@ -1596,11 +1593,12 @@ async function handleCustomerRequestSubmit(e){
    }
   }
   refreshDeliveryFields();
+ let contactName='',contactPhone='',dropoffAddress='',dropoffCity='',dropLat=NaN,dropLng=NaN;
  if(kind==='food_order'||kind==='delivery'){
-  const contactName=$('#deliveryContactName').value.trim(),contactPhone=$('#deliveryContactPhone').value.trim();
-  const dropoffAddress=$('#deliveryDropoffAddress').value.trim(),dropoffCity=$('#deliveryDropoffCity').value.trim();
+  contactName=$('#deliveryContactName').value.trim();contactPhone=$('#deliveryContactPhone').value.trim();
+  dropoffAddress=$('#deliveryDropoffAddress').value.trim();dropoffCity=$('#deliveryDropoffCity').value.trim();
   const dropLatRaw=$('#deliveryLatitude').value.trim(),dropLngRaw=$('#deliveryLongitude').value.trim();
-  const dropLat=Number(dropLatRaw),dropLng=Number(dropLngRaw);
+  dropLat=Number(dropLatRaw);dropLng=Number(dropLngRaw);
   const hasValidDropoff=!!dropLatRaw&&!!dropLngRaw&&Number.isFinite(dropLat)&&Number.isFinite(dropLng)&&dropLat>=-90&&dropLat<=90&&dropLng>=-180&&dropLng<=180;
   const invalidDropoffField=
    contactName.length<2?'deliveryContactName':
@@ -1632,17 +1630,15 @@ async function handleCustomerRequestSubmit(e){
   console.info('[Maaref customer request] authenticated user confirmed');
   const orgId=await ensureCustomerOrg(activeUser);
   if(kind==='food_order'){
-   // Never use the legacy multi-write path for food orders. The only supported
-   // path is the server-authoritative, idempotent transaction.
-   const ATOMIC_FOOD_ORDER_ENABLED=false; // Enable only after the migration is applied and DB integration tests pass in staging.
-   if(!ATOMIC_FOOD_ORDER_ENABLED){
-    status.textContent='طلب الطعام متوقف مؤقتًا لحماية بياناتك. لن ننشئ طلبًا جزئيًا أو نخصم أي مبلغ. أعد المحاولة بعد تفعيل مسار الطلب الذري المعتمد.';
-    return;
-   }
    if(!restaurantCartRestaurantId||!restaurantCart.length)throw new Error('سلة المطعم فارغة أو غير مكتملة.');
-   let key=sessionStorage.getItem('maaref_food_order_idempotency_key');
-   if(!key){if(!globalThis.crypto?.randomUUID)throw new Error('المتصفح لا يدعم حماية تكرار الطلب.');key=crypto.randomUUID();sessionStorage.setItem('maaref_food_order_idempotency_key',key);}
    const items=restaurantCart.map(x=>({menu_item_id:x.itemId,quantity:Number(x.quantity),variant_name:x.variantName||'السعر الأساسي',addons:(x.addons||[]).map(a=>String(a.name||''))}));
+   const orderPayload={customer_organization_id:orgId,restaurant_organization_id:restaurantCartRestaurantId,contact_name:contactName,contact_phone:contactPhone,dropoff_address:dropoffAddress,dropoff_latitude:dropLat,dropoff_longitude:dropLng,dropoff_city:dropoffCity,items,order_note:$('#requestDetails').value.trim()||null};
+   const fingerprint=JSON.stringify(orderPayload);
+   let key=sessionStorage.getItem('maaref_food_order_idempotency_key');
+   if(!key||sessionStorage.getItem('maaref_food_order_payload_fingerprint')!==fingerprint){
+    if(!globalThis.crypto?.randomUUID)throw new Error('المتصفح لا يدعم حماية تكرار الطلب.');
+    key=crypto.randomUUID();sessionStorage.setItem('maaref_food_order_idempotency_key',key);sessionStorage.setItem('maaref_food_order_payload_fingerprint',fingerprint);
+   }
    const {data:requestId,error:atomicError}=await db.rpc('create_food_order_atomic_v2',{
     p_idempotency_key:key,p_customer_organization_id:orgId,p_restaurant_organization_id:restaurantCartRestaurantId,
     p_contact_name:contactName,p_contact_phone:contactPhone,p_dropoff_address:dropoffAddress,
@@ -1650,8 +1646,8 @@ async function handleCustomerRequestSubmit(e){
     p_items:items,p_order_note:$('#requestDetails').value.trim()||null
    });
    if(atomicError)throw atomicError;
-   if(!requestId)throw new Error('لم يرجع الخادم رقم الطلب. احتفظ بمفتاح المحاولة وأعد المحاولة دون تغيير السلة.');
-   sessionStorage.removeItem('maaref_food_order_idempotency_key');
+   if(!requestId)throw new Error('لم يرجع الخادم رقم الطلب. أعد المحاولة بالمفتاح نفسه.');
+   sessionStorage.removeItem('maaref_food_order_idempotency_key');sessionStorage.removeItem('maaref_food_order_payload_fingerprint');
    status.textContent='تم تسجيل طلب الطعام بأمان. رقم الطلب: '+requestId+'.';
    e.target.reset();restaurantCart=[];restaurantCartRestaurantId='';refreshRestaurantCart();refreshDeliveryFields();
    await Promise.all([loadCustomerReport(),loadCustomerOffers(),loadCustomerRequests()]);
@@ -1660,22 +1656,12 @@ async function handleCustomerRequestSubmit(e){
   if(!orgId)throw new Error('لم يتم إنشاء ملف العميل أو العثور عليه. لم يُرسل الطلب.');
   console.info('[Maaref customer request] customer organization ready');
   status.textContent='تم تجهيز الحساب. جارٍ حفظ طلبك...';
-  const {data:created,error}=await db.from('service_requests').insert({organization_id:orgId,created_by:activeUser.id,request_type:kind,targeted_provider_organization_id:kind==='food_order'&&restaurantCart.length?restaurantCartRestaurantId:null,title:({execution:'تنفيذ شغل',manufacturing:'تصنيع',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',food_order:'طلب وجبة',delivery:'طلب توصيل',product:'شراء منتج'})[kind],details:($('#requestDistrict').value.trim()?'الحي / المنطقة الفرعية: '+$('#requestDistrict').value.trim()+'\n':'')+$('#requestDetails').value.trim(),city:$('#requestCity').value.trim(),budget_min:null,budget_max:null,delivery_priority:kind==='delivery'?$('#deliveryPriority').value:'standard',status:'open',is_public:true}).select('id').single();
+  const {data:created,error}=await db.from('service_requests').insert({organization_id:orgId,created_by:activeUser.id,request_type:kind,targeted_provider_organization_id:null,title:({execution:'تنفيذ شغل',manufacturing:'تصنيع',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',food_order:'طلب وجبة',delivery:'طلب توصيل',product:'شراء منتج'})[kind],details:($('#requestDistrict').value.trim()?'الحي / المنطقة الفرعية: '+$('#requestDistrict').value.trim()+'\n':'')+$('#requestDetails').value.trim(),city:$('#requestCity').value.trim(),budget_min:null,budget_max:null,delivery_priority:kind==='delivery'?$('#deliveryPriority').value:'standard',status:'open',is_public:true}).select('id').single();
   if(error){console.error('[Maaref customer request] insert failed',error);throw error;}
   console.info('[Maaref customer request] request saved',created?.id);
-  if(kind==='food_order'){
-   const restaurantId=restaurantCartRestaurantId;
-   if(!restaurantId||!restaurantCart.length)throw new Error('تم إنشاء الطلب لكن تفاصيل السلة غير مكتملة. احتفظ برقم الطلب '+created.id+' وتواصل مع الدعم قبل إعادة الإرسال.');
-   const orderLines=restaurantCart.map(x=>({request_id:created.id,restaurant_organization_id:restaurantId,menu_item_id:x.itemId||null,item_name:x.name,variant_name:x.variantName||'السعر الأساسي',quantity:x.quantity,unit_price_egp:x.price,addons:x.addons||[],extras_total_egp:x.extrasTotal||0,line_total_egp:x.lineTotal}));
-   const {error:itemsError}=await db.from('restaurant_order_items').insert(orderLines);
-   if(itemsError){status.textContent='تم إنشاء الطلب رقم '+created.id+' لكن تعذر حفظ تفاصيل الأصناف: '+itemsError.message+' — لا تعِد نشر الطلب. احتفظ بالرقم وتواصل مع الدعم.';return;}
-  }
   status.textContent='تم حفظ طلبك بنجاح. رقم الطلب: '+created.id+'. جارٍ تحديث «طلباتي»...';
   await loadCustomerRequests();
-  if(kind==='food_order'){
-   const {error:handoffError}=await db.rpc('save_food_order_handoff',{p_request_id:created.id,p_contact_name:$('#deliveryContactName').value.trim(),p_contact_phone:$('#deliveryContactPhone').value.trim(),p_dropoff_address:$('#deliveryDropoffAddress').value.trim(),p_dropoff_latitude:Number($('#deliveryLatitude').value),p_dropoff_longitude:Number($('#deliveryLongitude').value),p_dropoff_city:$('#deliveryDropoffCity').value.trim()});
-   if(handoffError){status.textContent='تم نشر الطلب، لكن تعذر حفظ بيانات التوصيل: '+handoffError.message+' — لا تنشره مرة أخرى؛ احتفظ برقم الطلب '+created.id;return;}
-  }else if(kind==='delivery'){
+  if(kind==='delivery'){
    const {error:handoffError}=await db.rpc('save_delivery_handoff',{p_request_id:created.id,p_contact_name:$('#deliveryContactName').value.trim(),p_contact_phone:$('#deliveryContactPhone').value.trim(),p_dropoff_address:$('#deliveryDropoffAddress').value.trim(),p_dropoff_latitude:Number($('#deliveryLatitude').value),p_dropoff_longitude:Number($('#deliveryLongitude').value)});
    if(handoffError){status.textContent='تم نشر الطلب، لكن تعذر حفظ بيانات التوصيل: '+handoffError.message+' — لا تنشره مرة أخرى؛ احتفظ برقم الطلب '+created.id;return;}
    {
