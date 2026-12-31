@@ -109,6 +109,9 @@ assert.match(foodOrderPostgresTest, /Invalid order payload left partial order ro
 assert.match(foodOrderPostgresTest, /Insufficient stock left a partial order/, 'food-order integration must prove stock exhaustion rollback');
 assert.match(foodOrderPostgresTest, /Failed delivery creation left the food order in ready state/, 'food-order integration must prove ready-state rollback when dispatch fails');
 assert.match(foodOrderPostgresTest, /Courier dispatch was not idempotent/, 'food-order integration must prove delivery task idempotency');
+assert.match(foodOrderPostgresTest, /Food delivery dispatched or charged before customer quote approval/, 'food-order integration must prove no dispatch or charge before customer approval');
+assert.match(foodOrderPostgresTest, /Quote approval retry duplicated courier dispatch/, 'food-order integration must prove customer quote approval idempotency');
+assert.match(foodOrderPostgresTest, /Another customer approved a food delivery quote/, 'food-order integration must prove quote ownership isolation');
 assert.ok(foodOrderReadyDispatchMigration.indexOf('update_restaurant_order_stage_v2') >= 0 && foodOrderReadyDispatchMigration.indexOf('create_restaurant_food_order_delivery_request') > foodOrderReadyDispatchMigration.indexOf('update_restaurant_order_stage_v2'), 'ready transition and delivery creation must share one server transaction');
 assert.match(restaurant, /mark_restaurant_food_order_ready_and_prepare_delivery_v2/, 'restaurant ready action must create its delivery task through the atomic RPC');
 assert.match(foodOrderDeliveryQuoteMigration, /approve_restaurant_food_order_delivery_quote_v2/, 'customer quote approval must be enforced by a server RPC');
