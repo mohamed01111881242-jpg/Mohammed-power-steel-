@@ -1468,8 +1468,34 @@ let customerExplicitSignOut=false;
 async function signOutCustomer(){if(!db)return;const btn=$('#customerSignOut');btn.disabled=true;customerExplicitSignOut=true;try{const {error}=await db.auth.signOut({scope:'local'});if(error)throw error;renderCustomerAuthState(null);$('#customerReport').innerHTML='<div class="empty">سجّل الدخول لعرض طلباتك وعروض مقدمي الخدمة.</div>';$('#customerOffersList').innerHTML='<div class="empty">سجّل الدخول لمتابعة عروض الأسعار.</div>';$('#customerRequestList').innerHTML='<div class="empty">سجّل الدخول لعرض طلباتك.</div>';showStatus('تم تسجيل الخروج. يمكنك الدخول مرة أخرى في أي وقت.');}catch(error){customerExplicitSignOut=false;alert('تعذر تسجيل الخروج: '+error.message);}finally{btn.disabled=false;customerExplicitSignOut=false;}}
 $('#customerSignOut').addEventListener('click',signOutCustomer);
 $('#signUpEmailPassword').addEventListener('click',signUpCustomer);$('#signInEmailPassword').addEventListener('click',signInCustomer);
-$('#customerMenuToggle').addEventListener('click',()=>{const sidebar=$('#customerSidebar'),open=sidebar.classList.toggle('open');$('#customerMenuToggle').setAttribute('aria-expanded',String(open));$('#customerMenuToggle').setAttribute('aria-label',open?'إغلاق قائمة العميل':'فتح قائمة العميل');});
-$('#customerSidebar').addEventListener('click',e=>{if(e.target.closest('a')){$('#customerSidebar').classList.remove('open');$('#customerMenuToggle').setAttribute('aria-expanded','false');$('#customerMenuToggle').setAttribute('aria-label','فتح قائمة العميل');}});
+const customerMenuToggle=$('#customerMenuToggle'),customerSidebar=$('#customerSidebar');
+function setCustomerSidebarOpen(open){
+ if(!customerSidebar||!customerMenuToggle)return;
+ const mobile=window.matchMedia('(max-width:760px)').matches;
+ customerSidebar.classList.toggle('open',!!open&&mobile);
+ customerMenuToggle.setAttribute('aria-expanded',String(!!open&&mobile));
+ customerMenuToggle.setAttribute('aria-label',open?'إغلاق قائمة العميل':'فتح قائمة العميل');
+ document.body.classList.toggle('customer-menu-open',!!open&&mobile);
+ if(open&&mobile){const first=customerSidebar.querySelector('a,summary,button');first?.focus({preventScroll:true});}
+}
+customerMenuToggle.addEventListener('click',()=>setCustomerSidebarOpen(!customerSidebar.classList.contains('open')));
+customerSidebar.addEventListener('click',e=>{
+ const link=e.target.closest('a');
+ if(link)setCustomerSidebarOpen(false);
+});
+document.addEventListener('pointerdown',e=>{
+ if(!customerSidebar.classList.contains('open'))return;
+ if(customerSidebar.contains(e.target)||customerMenuToggle.contains(e.target))return;
+ setCustomerSidebarOpen(false);
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&customerSidebar.classList.contains('open')){
+  setCustomerSidebarOpen(false);customerMenuToggle.focus({preventScroll:true});
+ }
+});
+window.addEventListener('hashchange',()=>setCustomerSidebarOpen(false));
+window.addEventListener('popstate',()=>setCustomerSidebarOpen(false));
+window.addEventListener('resize',()=>{if(!window.matchMedia('(max-width:760px)').matches)setCustomerSidebarOpen(false);});
 $('#searchBtn').addEventListener('click',drawProviders);$('#searchInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();drawProviders();$('#providers').scrollIntoView({behavior:'smooth'});}});
 $('#sectorButtons').addEventListener('click',e=>{const b=e.target.closest('[data-sector]');if(!b)return;sector=b.dataset.sector;document.querySelectorAll('.sector').forEach(x=>x.classList.toggle('active',x===b));drawProviders();});drawPlatformAds();
 loadMarketplacePromotions();
@@ -2151,6 +2177,43 @@ window.addEventListener('hashchange',setActive);setActive();
  #deliverySelectPickupPoint,#deliverySelectDropoffPoint,#deliveryUseLocation{flex:1 1 145px}
  #deliveryMapPreview .leaflet-control-zoom{margin:9px}
  #deliveryMapPreview .leaflet-control-zoom a{width:44px;height:44px;line-height:42px}
+}
+
+/* Clean mobile storefront: one primary action, no competing floating controls */
+@media(max-width:760px){
+ .market-nav{display:none!important}
+ .customer-content{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
+ .maaref-hero{margin:12px 0 16px!important;padding:19px 16px!important;border-radius:16px!important;box-shadow:none!important}
+ .maaref-hero h1{font-size:clamp(24px,6vw,30px)!important;line-height:1.35!important;margin:0 0 8px!important}
+ .maaref-hero p{font-size:13px!important;line-height:1.75!important;margin:0 0 12px!important;max-width:34em}
+ .maaref-hero .search{display:flex!important;flex-direction:row!important;gap:6px!important;padding:6px!important;border-radius:12px!important}
+ .maaref-hero .search input{min-width:0!important;font-size:12px!important;padding:8px 6px!important}
+ .maaref-hero .search button{width:auto!important;white-space:nowrap!important;padding:9px 12px!important;font-size:12px!important}
+ .maaref-hero .hero-actions{display:flex!important;gap:8px!important;flex-wrap:wrap!important;margin-top:10px!important}
+ .maaref-hero .hero-actions a{flex:1 1 145px!important;min-height:42px!important;padding:9px 10px!important;font-size:12px!important;text-align:center!important}
+ .customer-section-title{margin:16px 0!important}
+ .section{margin:20px 0!important}
+ .section-heading h2,.section h2{font-size:18px!important;margin-bottom:8px!important}
+ .discovery-grid .sector{flex-basis:112px!important;padding:12px 9px!important}
+ .market-bottom-nav{min-height:58px!important;box-shadow:0 -2px 10px #102f240b!important}
+ .market-bottom-nav a{font-size:10px!important}
+ .maaref-ai-widget{position:static!important;width:fit-content!important;max-width:calc(100% - 24px)!important;margin:16px auto 96px!important;z-index:auto!important}
+ .maaref-ai-toggle{padding:9px 14px!important;font-size:12px!important;box-shadow:none!important;border:1px solid #dce8e0!important}
+ .maaref-ai-panel{position:fixed!important;left:12px!important;right:12px!important;bottom:12px!important;width:auto!important;height:min(68dvh,520px)!important;z-index:99999!important;margin:0!important}
+}
+@media(max-width:390px){
+ .maaref-hero{padding:16px 13px!important}
+ .maaref-hero h1{font-size:23px!important}
+ .maaref-hero .hero-actions a{flex-basis:100%!important}
+ .market-bottom-nav a{font-size:9px!important}
+}
+
+/* Sidebar interaction states: dismissible, keyboard accessible, and never stuck open */
+@media(max-width:760px){
+ body.customer-menu-open{overflow:hidden!important;touch-action:none}
+ body.customer-menu-open:after{content:"";position:fixed;inset:0;background:rgba(10,28,21,.38);z-index:590}
+ .customer-sidebar.open{display:flex!important;position:fixed!important;z-index:600!important;top:12px!important;right:12px!important;left:12px!important;bottom:auto!important;width:auto!important;max-height:min(78dvh,620px)!important;overflow-y:auto!important;border-radius:18px!important;background:#fff!important;box-shadow:0 18px 50px rgba(8,35,24,.24)!important;overscroll-behavior:contain!important}
+ #customerMenuToggle{position:relative;z-index:610}
 }
 </style>
 <!-- maaref-preview-refresh-20261216: deploy latest integration preview -->
