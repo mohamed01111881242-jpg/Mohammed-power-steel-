@@ -81,5 +81,7 @@ assert.match(businessTools, /maaref-temp-courier\.js/);
 assert.doesNotMatch(businessTools, /maaref-ai-widget\.js/);
 assert.match(tempCourier, /path\.indexOf\('restaurant'\)>=0/);
 assert.match(tempCourier, /path\.indexOf\('business-tools'\)>=0/);
+assert.match(tempCourier, /#ff5a00/);
+assert.doesNotMatch(tempCourier, /#176345|#123d2e/);
 
 console.log('Restaurant menu deep-link, share, QR, checkout handoff, and inline JS checks passed.');
