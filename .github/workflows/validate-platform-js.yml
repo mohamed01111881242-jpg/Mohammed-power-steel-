@@ -33,6 +33,7 @@ on:
       - "maaref-theme.css"
       - "maaref-chat.js"
       - "supabase/tests/maaref-ui-scope-brand-static.test.mjs"
+      - "supabase/tests/maaref-ui-browser-smoke.mjs"
       - "supabase/tests/restaurant-delivery-partner-sla-ui-static.test.mjs"
       - "supabase/tests/account-onboarding-static.test.mjs"
       - ".github/workflows/validate-platform-js.yml"
@@ -113,6 +114,10 @@ jobs:
         env:
           MAAREF_PREVIEW_URL: http://127.0.0.1:4173
         run: node supabase/tests/marsoul-browser-smoke.mjs
+      - name: Run Maaref customer and restaurant Chromium UI smoke tests
+        env:
+          MAAREF_PREVIEW_URL: http://127.0.0.1:4173
+        run: node supabase/tests/maaref-ui-browser-smoke.mjs
       - name: Upload Marsoul browser screenshots
         if: always()
         uses: actions/upload-artifact@v4
