@@ -47,6 +47,7 @@ create or replace function public.create_food_order_atomic_v2(
 as $$ begin raise exception 'Restaurant food-order flow must not be called by a Maaref deal'; end $$;
 
 \ir ../migrations/20270101120000_maaref_platform_deals_and_restaurant_participation.sql
+\ir ../migrations/20270101130000_maaref_wholesale_deal_buyer_orders.sql
 \ir ../migrations/20270101133000_maaref_wholesale_deal_direct_sales.sql
 
 insert into auth.users(id) values
