@@ -241,6 +241,56 @@ before update of pickup_address,pickup_latitude,pickup_longitude,dropoff_address
 on public.delivery_route_details
 for each row execute function private.reset_food_order_delivery_quote_on_route_change();
 
+-- Rotate the quote identity on every recalculation. An old customer screen must never
+-- be able to approve a newly recalculated amount using a stale quote id.
+create or replace function public.save_delivery_route_quote(
+ p_delivery_request_id uuid,
+ p_organization_id uuid,
+ p_pricing_rule_id uuid,
+ p_road_distance_km numeric,
+ p_delivery_fee_egp numeric,
+ p_quote_expires_at timestamp with time zone
+) returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare v_id uuid;
+begin
+ if p_road_distance_km is null or p_road_distance_km<=0 or p_road_distance_km>2000
+  or p_delivery_fee_egp is null or p_delivery_fee_egp<0 or p_quote_expires_at<=now() then
+  raise exception 'Invalid route quote values';
+ end if;
+ if not exists(select 1 from public.service_requests r
+  where r.id=p_delivery_request_id and r.request_type='delivery') then
+  raise exception 'Delivery request not found';
+ end if;
+ if not exists(select 1 from public.delivery_pricing_rules r
+  where r.id=p_pricing_rule_id and r.is_active
+   and r.organization_id is not distinct from p_organization_id) then
+  raise exception 'Pricing rule is not active for this delivery scope';
+ end if;
+ if p_organization_id is null then
+  insert into public.delivery_route_quotes(delivery_request_id,organization_id,pricing_rule_id,road_distance_km,delivery_fee_egp,quote_expires_at)
+  values(p_delivery_request_id,null,p_pricing_rule_id,p_road_distance_km,p_delivery_fee_egp,p_quote_expires_at)
+  on conflict (delivery_request_id) where organization_id is null
+  do update set id=gen_random_uuid(),pricing_rule_id=excluded.pricing_rule_id,
+   road_distance_km=excluded.road_distance_km,delivery_fee_egp=excluded.delivery_fee_egp,
+   quote_created_at=now(),quote_expires_at=excluded.quote_expires_at,updated_at=now()
+  returning id into v_id;
+ else
+  insert into public.delivery_route_quotes(delivery_request_id,organization_id,pricing_rule_id,road_distance_km,delivery_fee_egp,quote_expires_at)
+  values(p_delivery_request_id,p_organization_id,p_pricing_rule_id,p_road_distance_km,p_delivery_fee_egp,p_quote_expires_at)
+  on conflict (delivery_request_id,organization_id) where organization_id is not null
+  do update set id=gen_random_uuid(),pricing_rule_id=excluded.pricing_rule_id,
+   road_distance_km=excluded.road_distance_km,delivery_fee_egp=excluded.delivery_fee_egp,
+   quote_created_at=now(),quote_expires_at=excluded.quote_expires_at,updated_at=now()
+  returning id into v_id;
+ end if;
+ return v_id;
+end;
+$function$;
+
 -- The customer is the only party allowed to approve the route quote for their food order.
 create or replace function public.approve_restaurant_food_order_delivery_quote_v2(
  p_food_order_request_id uuid,
