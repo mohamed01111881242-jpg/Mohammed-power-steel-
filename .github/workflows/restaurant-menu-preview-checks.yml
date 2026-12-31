@@ -36,5 +36,5 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Verify premium restaurant storefront, menu search and category tabs, ordering-first discovery, customer sidebar, QR, checkout handoff, and JavaScript syntax
+      - name: Verify competitive mobile marketplace cards, restaurant storefront, menu search and categories, customer sidebar, QR, checkout handoff, and JavaScript syntax
         run: node supabase/tests/restaurant-menu-preview-static.test.mjs
