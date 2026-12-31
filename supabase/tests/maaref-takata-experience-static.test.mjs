@@ -69,7 +69,7 @@ assert.doesNotMatch(kitchenQueue, /\.rpc\(|\.insert\(|\.update\(|\.delete\(/, 'k
 assert.match(foodOrderMigration, /create or replace function public\.create_food_order_atomic_v2/, 'food checkout must have one authoritative server transaction');
 assert.match(foodOrderMigration, /private\.food_order_idempotency/, 'food order creation must persist idempotency state');
 assert.match(foodOrderMigration, /for update/, 'idempotency and inventory rows must be locked during order creation');
-assert.match(foodOrderMigration, /payload_fingerprint is distinct from v_fingerprint/, 'reusing an idempotency key with changed order data must fail');
+assert.match(foodOrderMigration, /v_existing_fingerprint is distinct from v_fingerprint/, 'reusing an idempotency key with changed order data must fail');
 assert.match(foodOrderMigration, /restaurant_menu_item_inventory/, 'food order transaction must enforce restaurant inventory');
 assert.match(foodOrderMigration, /quantity_on_hand = quantity_on_hand - v_quantity/, 'tracked inventory must decrement in the same transaction');
 assert.match(foodOrderMigration, /update_restaurant_order_stage_v2/, 'restaurant lifecycle must be server-enforced');
