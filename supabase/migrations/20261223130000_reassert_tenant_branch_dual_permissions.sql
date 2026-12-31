@@ -31,7 +31,7 @@ begin
   select 1 from commercial.tenant_organization_links x
   join public.organizations o on o.id=x.organization_id
   where x.tenant_id=p_tenant_id and x.organization_id=p_brand_organization_id
-   and x.unit_type='restaurant' and x.status='active' and o.account_type in ('company','restaurant')
+   and x.unit_type='restaurant' and x.status='active' and o.account_type in ('company', 'restaurant')
  ) then raise exception 'brand restaurant is not linked to this tenant' using errcode='42501'; end if;
 
  select coalesce(max(case when jsonb_typeof(le.entitlement_value)='number'
