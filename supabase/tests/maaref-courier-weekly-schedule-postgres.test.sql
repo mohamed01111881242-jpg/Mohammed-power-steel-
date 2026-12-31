@@ -10,22 +10,6 @@ $$;
 
 alter table public.platform_courier_profiles
   add column if not exists approval_status text not null default 'approved';
-create table public.platform_courier_weekly_schedules(
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id),
-  week_start date not null,
-  week_end date not null,
-  timezone text not null default 'Africa/Cairo',
-  shifts jsonb not null,
-  status text not null default 'submitted',
-  submitted_at timestamptz not null default now(),
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  constraint platform_courier_weekly_schedules_range_ck check(week_end=week_start+6),
-  constraint platform_courier_weekly_schedules_shifts_array_ck check(jsonb_typeof(shifts)='array' and jsonb_array_length(shifts) between 1 and 21),
-  constraint platform_courier_weekly_schedules_status_check check(status in ('submitted','superseded')),
-  constraint platform_courier_weekly_schedules_user_week_uq unique(user_id,week_start)
-);
 create table public.platform_courier_operating_hours(
   user_id uuid not null,
   weekday smallint not null,
@@ -52,27 +36,7 @@ create or replace function public.admin_check_platform_permission(p_permission t
 returns boolean language sql stable as $$
   select auth.uid()='00000000-0000-0000-0000-000000000002'::uuid
 $$;
-create or replace function private.submit_my_platform_courier_weekly_schedule(
-  p_week_start date,p_week_end date,p_timezone text,p_shifts jsonb
-)
-returns jsonb language plpgsql security definer set search_path='' as $$
-declare v_id uuid; v_user uuid:=auth.uid();
-begin
-  if v_user is null then raise exception 'auth required' using errcode='42501'; end if;
-  if p_week_end<>p_week_start+6 or jsonb_typeof(p_shifts)<>'array' or jsonb_array_length(p_shifts) not between 1 and 21 then
-    raise exception 'invalid schedule' using errcode='22023';
-  end if;
-  if not exists(select 1 from public.platform_courier_profiles where user_id=v_user and approval_status='approved') then
-    raise exception 'approved profile required' using errcode='42501';
-  end if;
-  insert into public.platform_courier_weekly_schedules(user_id,week_start,week_end,timezone,shifts,status)
-  values(v_user,p_week_start,p_week_end,p_timezone,p_shifts,'submitted')
-  on conflict(user_id,week_start) do update set week_end=excluded.week_end,timezone=excluded.timezone,
-    shifts=excluded.shifts,status='submitted',submitted_at=now(),updated_at=now()
-  returning id into v_id;
-  return jsonb_build_object('ok',true,'schedule_id',v_id,'status','submitted');
-end;
-$$;
+\i supabase/migrations/20261229232140_add_platform_courier_weekly_schedules.sql
 
 \i supabase/migrations/20261231200000_maaref_platform_courier_weekly_schedule_api.sql
 
