@@ -83,7 +83,7 @@ assert.match(restaurant, /refreshMenuShare\(\);/);
 
 // Brand consistency: all public and operational workspaces use the modern charcoal + orange system.
 assert.match(customer, /MAAREF MODERN BRAND SYSTEM[\s\S]*?#ff5a1f/);
-assert.match(businessTools, /MAAREF MODERN BRAND SYSTEM[\s\S]*?#ff5a1f/);
+assert.match(businessTools, /maaref-modern-brand-business-tools[\s\S]*?#ff5a1f/);
 assert.match(checkout, /theme-color" content="#202124"/);
 assert.match(checkout, /MAAREF MODERN BRAND SYSTEM[\s\S]*?#ff5a1f/);
 assert.match(app, /MAAREF MODERN BRAND SYSTEM[\s\S]*?#ff5a1f/);
