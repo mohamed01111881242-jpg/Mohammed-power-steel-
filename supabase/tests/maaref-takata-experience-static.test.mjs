@@ -270,6 +270,10 @@ assert.match(wholesaleDealsMigration, /Insufficient Maaref stock/, 'stock availa
 assert.match(wholesaleDealsMigration, /Idempotency key was already used with different deal order data/, 'idempotency keys must be bound to the immutable order payload');
 assert.match(wholesaleDealsMigration, /reserved_quantity=reserved_quantity\+p_quantity/, 'order creation must reserve Maaref stock atomically');
 assert.match(wholesaleDealsMigration, /admin_update_maaref_deal_fulfillment_v2/, 'Maaref administration must control fulfillment');
+assert.match(wholesaleDealsMigration, /revoke all on public\\.platform_deals from anon,authenticated/, 'wholesale prices must not be exposed by the public table grant');
+assert.match(wholesaleDealsMigration, /platform_deal_public_catalog/, 'customers must read a retail-only public deal view');
+assert.match(wholesaleDealsMigration, /list_my_maaref_wholesale_deals_v1/, 'approved restaurants must load wholesale prices through a permission-checked RPC');
+assert.match(wholesaleDealsMigration, /admin_list_maaref_deal_orders_v1/, 'owner order reports must use a guarded admin RPC');
 assert.doesNotMatch(wholesaleDealsMigration, /platform_courier/, 'wholesale fulfillment must not reuse the direct restaurant courier subsystem');
 assert.match(customer, /id="platformDealList"/, 'customer app must expose Maaref deals');
 assert.match(customer, /loadPlatformDeals\(\)/, 'customer app must load live Maaref deals');
@@ -279,6 +283,7 @@ assert.doesNotMatch(restaurant, /submit_platform_deal_participation|طلب ال�
 assert.match(admin, /id="platformDealAdminForm"/, 'owner dashboard must create Maaref-owned deals');
 assert.match(admin, /wholesale_price_egp/, 'owner dashboard must configure restaurant wholesale price');
 assert.match(admin, /stock_quantity/, 'owner dashboard must configure Maaref stock');
+assert.match(admin, /admin_list_maaref_deal_orders_v1/, 'owner dashboard must load Maaref orders through the admin RPC');
 assert.match(workflow, /20270101133000_maaref_wholesale_deal_direct_sales\.sql/, 'CI must parse the new Maaref direct-sale migration');
 assert.match(workflow, /maaref-platform-deals-postgres\.test\.sql/, 'CI must run wholesale/retail deal PostgreSQL tests');
 
@@ -290,3 +295,6 @@ assert.match(platformDealsPostgresTest, /customer spoofed restaurant wholesale i
 assert.match(platformDealsPostgresTest, /idempotent retry created a duplicate order/, 'PostgreSQL test must prove idempotent order creation');
 assert.match(platformDealsPostgresTest, /Maaref deal unexpectedly created a restaurant food order/, 'Maaref deal orders must not create restaurant food orders');
 assert.match(platformDealsPostgresTest, /legacy restaurant participation table still exists/, 'legacy restaurant execution schema must be removed');
+assert.match(platformDealsPostgresTest, /customer read the wholesale price directly/, 'PostgreSQL test must prove wholesale price secrecy');
+assert.match(platformDealsPostgresTest, /oversell unexpectedly succeeded/, 'PostgreSQL test must prove stock cannot be oversold');
+assert.match(platformDealsPostgresTest, /A linked Maaref delivery task and courier source are required/, 'dispatch must be blocked until a real delivery task is linked');
