@@ -95,8 +95,10 @@ values
 insert into public.restaurant_order_operations(request_id,restaurant_organization_id,status,prep_minutes,stage_started_at)
 values ('00000000-0000-0000-0000-000000000201','00000000-0000-0000-0000-000000000101','preparing',20,now());
 
-insert into public.service_requests(id,request_type,created_by,parent_request_id,status)
-values ('00000000-0000-0000-0000-000000000301','delivery','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000201','open');
+insert into public.service_requests(id,request_type,created_by,parent_request_id,delivery_fee_egp,status)
+values
+ ('00000000-0000-0000-0000-000000000301','delivery','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000201',28,'open'),
+ ('00000000-0000-0000-0000-000000000302','delivery','00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000202',null,'open');
 
 -- An offered assignment must not reveal the courier's position.
 insert into public.platform_delivery_assignments(delivery_request_id,courier_user_id,status)
@@ -121,7 +123,17 @@ begin
   if exists(select 1 from public.list_customer_food_order_delivery_progress_v2(array['00000000-0000-0000-0000-000000000202'::uuid])) then
     raise exception 'customer can read another customer order';
   end if;
-end $$;
+end $;
+
+-- A food order without an approved delivery quote must show the approval gate, not an offer.
+do $
+declare v record;
+begin
+ select * into v from public.list_customer_food_order_delivery_progress_v2(array['00000000-0000-0000-0000-000000000202'::uuid]);
+ if v.delivery_state <> 'awaiting_customer_quote' then
+  raise exception 'unapproved food delivery must await customer quote, got %',v.delivery_state;
+ end if;
+end $;
 
 -- Fixture mutations run as the database owner, never as the authenticated customer.
 reset role;
