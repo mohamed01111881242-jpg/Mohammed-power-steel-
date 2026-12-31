@@ -169,7 +169,7 @@ console.log('Maaref customer, restaurant and courier domain checks passed.');
 assert.match(courier, /id="freeCourierScheduleWeekStart"/, 'free courier must be able to submit a weekly availability plan');
 assert.match(courier, /submit_my_platform_courier_weekly_schedule/, 'weekly schedule UI must use the authenticated server RPC');
 assert.match(courier, /list_my_platform_courier_weekly_schedules/, 'courier must be able to review submitted weekly schedule states');
-assert.match(courier, /لا تتغير صلاحية استقبال المهام قبل الاعتماد/, 'a submitted schedule must not silently activate courier availability');
+assert.match(courier, /لن تتغير صلاحية استقبال المهام قبل الاعتماد/, 'a submitted schedule must not silently activate courier availability');
 assert.match(weeklyCourierScheduleMigration, /admin_review_platform_courier_weekly_schedule/, 'weekly schedules must have an explicit management review contract');
 assert.match(weeklyCourierScheduleMigration, /status='approved'/, 'only approved weekly schedules may affect courier availability');
 assert.match(weeklyCourierScheduleMigration, /platform_courier_weekly_schedules/, 'weekly schedule lifecycle must use the existing schedule table');
