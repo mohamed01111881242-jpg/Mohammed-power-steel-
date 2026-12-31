@@ -203,6 +203,37 @@ begin
  end if;
 end $legacy$;
 
+-- Reject overselling and reject reusing an idempotency key with changed order data.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $stock_guard$
+begin
+ begin
+  perform public.create_maaref_deal_order_atomic_v2(
+   '30000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000005',
+   'customer',null,21,'عميل آخر','01000000003','عنوان آخر','العبور',null,null,'طلب يتجاوز المخزون');
+  raise exception 'oversell unexpectedly succeeded';
+ exception when others then
+  if sqlerrm='oversell unexpectedly succeeded' then raise; end if;
+ end;
+end $stock_guard$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+do $idempotency_guard$
+begin
+ begin
+  perform public.create_maaref_deal_order_atomic_v2(
+   '30000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000003',
+   'restaurant','20000000-0000-4000-8000-000000000001',4,'مطعم مشتري','01000000001',
+   'عنوان المطعم','العبور',null,null,'طلب معدل');
+  raise exception 'changed idempotency payload unexpectedly succeeded';
+ exception when others then
+  if sqlerrm='changed idempotency payload unexpectedly succeeded' then raise; end if;
+ end;
+end $idempotency_guard$;
+reset role;
+
 -- Prove the approved restaurant can retrieve its wholesale catalog, while admin reporting is guarded.
 insert into public.platform_admins(user_id) values('10000000-0000-4000-8000-000000000003');
 set role authenticated;
