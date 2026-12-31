@@ -10,10 +10,10 @@ migration_paths = [
 for migration_path in migration_paths:
     sql = migration_path.read_text(encoding="utf-8")
 
-    assert re.search(r"^begin;\\s*$", sql, re.IGNORECASE | re.MULTILINE), f"{migration_path} must start one explicit transaction"
-    assert len(re.findall(r"^begin;\\s*$", sql, re.IGNORECASE | re.MULTILINE)) == 1, f"{migration_path} must contain exactly one transaction start"
-    assert len(re.findall(r"^commit;\\s*$", sql, re.IGNORECASE | re.MULTILINE)) == 1, f"{migration_path} must contain exactly one transaction commit"
-    assert re.search(r"commit;\\s*\\Z", sql, re.IGNORECASE), f"no SQL or truncated fragments may follow COMMIT in {migration_path}"
+    assert re.search(r"^begin;\s*$", sql, re.IGNORECASE | re.MULTILINE), f"{migration_path} must start one explicit transaction"
+    assert len(re.findall(r"^begin;\s*$", sql, re.IGNORECASE | re.MULTILINE)) == 1, f"{migration_path} must contain exactly one transaction start"
+    assert len(re.findall(r"^commit;\s*$", sql, re.IGNORECASE | re.MULTILINE)) == 1, f"{migration_path} must contain exactly one transaction commit"
+    assert re.search(r"commit;\s*\Z", sql, re.IGNORECASE), f"no SQL or truncated fragments may follow COMMIT in {migration_path}"
 
     statements = parse_sql(sql)
     assert len(statements) >= 10, f"{migration_path} unexpectedly contains too few SQL statements"
