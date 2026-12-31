@@ -52,6 +52,8 @@ assert.ok(admin.includes('id="operations"') && admin.includes('مركز تشغي
 assert.ok(admin.includes('opsKpis') && admin.includes('opsQueues') && admin.includes('renderOpsBoard'), 'Operations cockpit must summarize live work queues from server-backed records');
 assert.ok(admin.includes("awaiting_customer_approval") && admin.includes("status==='ready'||j.status==='dispatching'"), 'Operations cockpit must expose customer approvals and unassigned dispatch work');
 assert.ok(admin.includes('pendingPayouts') && admin.includes('pendingCouriers'), 'Operations cockpit must track courier onboarding and payout backlogs');
+assert.ok(admin.includes('function formatJobAge') && admin.includes('أقدم مهمة مفتوحة') && admin.includes('عمر المهمة:'), 'Operations cockpit and job queue must expose elapsed age from server created_at timestamps');
+assert.ok(admin.includes('وليس موعد SLA تعاقديًا'), 'Elapsed-age indicators must not be misrepresented as contractual SLA deadlines');
 assert.ok(admin.includes('setInterval(()=>{if(document.visibilityState===\'visible\')refreshOpsBoard();},30000)'), 'Operations cockpit must refresh periodically only while the admin tab is visible');
 assert.ok(admin.includes('الأرقام المعروضة قديمة؛ لا تعتمد عليها حتى ينجح التحديث'), 'Operations cockpit must warn when a refresh fails instead of presenting stale data as current');
 
