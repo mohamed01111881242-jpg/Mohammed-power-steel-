@@ -29,13 +29,33 @@ Deno.serve(async (req: Request) => {
 
   let payload: any;
   try { payload = await req.json(); } catch { return json({ error: "بيانات الطلب غير صحيحة." }, 400); }
-  const requestId = String(payload?.delivery_request_id ?? "");
+  let requestId = String(payload?.delivery_request_id ?? "");
+  const foodOrderId = String(payload?.food_order_request_id ?? "");
   const companyId = payload?.company_organization_id ? String(payload.company_organization_id) : null;
-  if (!/^[0-9a-f-]{36}$/i.test(requestId) || (companyId && !/^[0-9a-f-]{36}$/i.test(companyId))) {
-    return json({ error: "معرّف طلب التوصيل أو الشركة غير صحيح." }, 400);
+  if ((!requestId && !foodOrderId) ||
+      (requestId && !/^[0-9a-f-]{36}$/i.test(requestId)) ||
+      (foodOrderId && !/^[0-9a-f-]{36}$/i.test(foodOrderId)) ||
+      (companyId && !/^[0-9a-f-]{36}$/i.test(companyId))) {
+    return json({ error: "معرّف طلب التوصيل أو طلب الطعام أو الشركة غير صحيح." }, 400);
   }
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  if (foodOrderId) {
+    const { data: foodOrder } = await admin.from("service_requests")
+      .select("id,created_by,request_type")
+      .eq("id", foodOrderId).maybeSingle();
+    if (foodOrder?.request_type !== "food_order" || foodOrder.created_by !== authData.user.id) {
+      return json({ error: "لا يمكنك طلب تسعير توصيل طلب لا تملكه." }, 403);
+    }
+    const { data: deliveryTask } = await admin.from("service_requests")
+      .select("id")
+      .eq("parent_request_id", foodOrderId)
+      .eq("request_type", "delivery")
+      .order("created_at", { ascending: false })
+      .limit(1).maybeSingle();
+    if (!deliveryTask?.id) return json({ error: "مهمة التوصيل لم تُنشأ بعد." }, 409);
+    requestId = deliveryTask.id;
+  }
   const { data: request, error: requestError } = await admin.from("service_requests")
     .select("id,created_by,request_type,is_public,status,parent_request_id").eq("id", requestId).maybeSingle();
   if (requestError || !request || request.request_type !== "delivery") return json({ error: "طلب التوصيل غير موجود." }, 404);
