@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-// Mobile overflow diagnostics are retained until all phone layouts pass.
+// Modern brand cascade check: test the fully updated stylesheet order, including late legacy style blocks.
 const blockedBackend = '**/llkxjglbxxsrhagjfhqx.supabase.co/**';
 
 async function openReadOnly(page, path) {
