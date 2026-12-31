@@ -36,7 +36,7 @@
     const now = Date.now();
     const queue = orders.filter(order => order && activeStates.has(order.order_status))
       .map(order => {
-        const startedAt = order.order_status === 'preparing' ? (order.kitchen_updated_at || order.request_created_at) : order.request_created_at;
+        const startedAt = order.order_status === 'preparing' ? order.kitchen_updated_at : order.request_created_at;
         const age = elapsedMinutes(startedAt, now);
         const expected = Number(order.prep_minutes);
         const late = age !== null && (order.order_status === 'confirmed'
@@ -75,7 +75,7 @@
       const meta = document.createElement('div');
       meta.className = 'muted';
       meta.textContent = (order.order_status === 'confirmed' ? 'بانتظار بدء التجهيز' : 'قيد التحضير') +
-        ' · ' + (age === null ? 'وقت الحالة غير متاح' : (order.order_status === 'preparing' ? 'مدة التحضير ' : 'بانتظار البدء ') + age + ' دقيقة');
+        ' · ' + (age === null ? (order.order_status === 'preparing' ? 'وقت بدء التحضير غير متاح' : 'وقت الطلب غير متاح') : (order.order_status === 'preparing' ? 'مدة التحضير ' : 'بانتظار البدء ') + age + ' دقيقة');
       details.append(name, meta);
       const status = document.createElement('span');
       status.className = 'pill' + (isLate ? ' red' : order.order_status === 'preparing' ? ' green' : '');
