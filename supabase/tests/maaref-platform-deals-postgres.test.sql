@@ -176,7 +176,7 @@ select public.create_food_order_from_platform_deal_atomic_v1(
  'اختبار طلب الصفقة'
 );
 reset role;
-do $
+do $deal_order$
 begin
  if (select count(*) from public.platform_deal_orders
      where deal_id='30000000-0000-4000-8000-000000000001')<>1 then
@@ -192,7 +192,7 @@ begin
  ) then
   raise exception 'deal identity was not carried into the courier delivery request';
  end if;
-end $;
+end $deal_order$;
 
 set role anon;
 do $
