@@ -18,7 +18,8 @@ create table public.organizations (
   name text not null,
   account_type text not null,
   is_listed boolean not null default true,
-  city text
+  city text,
+  created_at timestamptz not null default now()
 );
 create table private.test_org_memberships (
   user_id uuid not null,
@@ -61,6 +62,7 @@ create table public.service_requests (
   is_public boolean not null default false,
   targeted_provider_organization_id uuid,
   parent_request_id uuid,
+  delivery_fee_egp numeric(12,2),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -112,8 +114,82 @@ create table public.restaurant_order_operations (
 
 -- Supporting relations referenced by the atomic order progress SQL contract.
 create table public.restaurant_external_delivery_dispatch (
-  delivery_request_id uuid not null, status text not null
+  delivery_request_id uuid not null,
+  restaurant_organization_id uuid,
+  delivery_organization_id uuid,
+  partner_priority integer,
+  status text not null,
+  responded_at timestamptz,
+  response_notes text,
+  updated_at timestamptz not null default now(),
+  primary key(delivery_request_id,delivery_organization_id)
 );
+create table public.delivery_coverage_areas (
+  organization_id uuid not null, city text not null, is_active boolean not null default true
+);
+create table public.restaurant_delivery_partners (
+  restaurant_organization_id uuid not null, delivery_organization_id uuid not null,
+  priority integer not null default 1, is_active boolean not null default true
+);
+create table public.delivery_route_details (
+  delivery_request_id uuid primary key,
+  created_by uuid,
+  trip_type text not null,
+  pickup_address text not null,
+  pickup_latitude double precision not null,
+  pickup_longitude double precision not null,
+  dropoff_address text not null,
+  dropoff_latitude double precision not null,
+  dropoff_longitude double precision not null,
+  dropoff_city text,
+  road_distance_meters bigint,
+  road_duration_seconds integer,
+  route_geometry jsonb,
+  route_provider text,
+  quoted_delivery_fee_egp numeric,
+  pricing_rule_id uuid,
+  quote_created_at timestamptz,
+  quote_expires_at timestamptz,
+  customer_approved_quote_id uuid,
+  updated_at timestamptz not null default now()
+);
+create table public.delivery_route_quotes (
+  id uuid primary key default gen_random_uuid(),
+  delivery_request_id uuid not null,
+  organization_id uuid,
+  pricing_rule_id uuid not null,
+  road_distance_km numeric not null,
+  delivery_fee_egp numeric not null,
+  quote_created_at timestamptz not null default now(),
+  quote_expires_at timestamptz not null
+);
+create table public.delivery_pricing_rules (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid,
+  trip_type text not null,
+  base_fee_egp numeric not null default 0,
+  price_per_km_egp numeric not null,
+  minimum_fee_egp numeric not null default 0,
+  is_active boolean not null default true,
+  effective_from timestamptz not null default now(),
+  created_by uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table public.test_food_dispatch_calls (
+  delivery_request_id uuid primary key,
+  dispatch_count integer not null default 1
+);
+create or replace function private.dispatch_ready_restaurant_food_order(p_delivery_request_id uuid)
+returns jsonb language plpgsql security definer set search_path=''
+as $dispatch_test$
+begin
+ insert into public.test_food_dispatch_calls(delivery_request_id,dispatch_count)
+ values(p_delivery_request_id,1)
+ on conflict(delivery_request_id) do nothing;
+ return jsonb_build_object('state',case when found then 'offered' else 'waiting' end);
+end;
+$dispatch_test$;
 create table public.platform_delivery_assignments (
   delivery_request_id uuid not null, courier_user_id uuid not null,
   status text not null, updated_at timestamptz not null default now()
@@ -155,12 +231,21 @@ begin
   values(p_restaurant_organization_id,(select auth.uid()),'delivery',p_title,coalesce(p_notes,''),p_dropoff_city,'open',false,p_food_order_request_id)
   returning id into v_delivery_id;
   insert into public.test_dispatch_invocations values(p_food_order_request_id,v_delivery_id);
+  insert into public.delivery_route_details(
+   delivery_request_id,created_by,trip_type,pickup_address,pickup_latitude,pickup_longitude,
+   dropoff_address,dropoff_latitude,dropoff_longitude,dropoff_city
+  )
+  select v_delivery_id,(select auth.uid()),'in_city','المطعم',30.1,31.1,
+   h.dropoff_address,h.dropoff_latitude,h.dropoff_longitude,h.dropoff_city
+  from public.delivery_handoff_details h where h.request_id=p_food_order_request_id
+  on conflict(delivery_request_id) do nothing;
  end if;
  return v_delivery_id;
 end;
 $test_dispatch$;
 
 \i supabase/migrations/20261231210000_maaref_food_order_ready_dispatch_atomic.sql
+\i supabase/migrations/20261231220000_maaref_food_order_delivery_quote_approval.sql
 
 -- Test-only SECURITY DEFINER inspectors keep assertions privileged without granting
 -- customers broad SELECT access to restaurant items or private reservation ledgers.
@@ -189,6 +274,17 @@ as $inspect$
   select 1 from public.restaurant_order_stage_events
   where request_id=p_request_id and to_status='rejected' and reason='المطعم مغلق'
  )
+$inspect$;
+
+create or replace function public.test_food_delivery_quote_metrics(p_order_id uuid)
+returns table(delivery_fee numeric,approved_quote_id uuid,dispatch_count bigint,partner_count bigint)
+language sql stable security definer set search_path=''
+as $inspect$
+ select
+  (select d.delivery_fee_egp from public.service_requests d where d.parent_request_id=p_order_id and d.request_type='delivery' order by d.created_at desc limit 1),
+  (select rd.customer_approved_quote_id from public.delivery_route_details rd join public.service_requests d on d.id=rd.delivery_request_id where d.parent_request_id=p_order_id and d.request_type='delivery' order by d.created_at desc limit 1),
+  (select count(*) from public.test_food_dispatch_calls x join public.service_requests d on d.id=x.delivery_request_id where d.parent_request_id=p_order_id),
+  (select count(*) from public.restaurant_external_delivery_dispatch x join public.service_requests d on d.id=x.delivery_request_id where d.parent_request_id=p_order_id)
 $inspect$;
 
 create or replace function public.test_food_order_dispatch_metrics(p_request_id uuid)
@@ -456,7 +552,7 @@ begin
  if v_state<>'preparing' then raise exception 'Restaurant preparation transition failed'; end if;
  -- Invalid pickup GPS must roll back the stage transition and keep its stock reservation.
  begin
-  perform public.mark_restaurant_food_order_ready_and_dispatch_v2(
+  perform public.mark_restaurant_food_order_ready_and_prepare_delivery_v2(
    '00000000-0000-4000-8000-000000000201',v_order,null,null,
    'المطعم',30.1,31.1,101,now(),'العبور','اختبار فشل GPS');
   raise exception 'Invalid pickup GPS unexpectedly finalized ready state';
@@ -472,11 +568,11 @@ begin
  if v_metrics.reservation_count<>1 or v_metrics.stock<>9 then
   raise exception 'Failed delivery creation did not roll back inventory commitment';
  end if;
- v_delivery:=public.mark_restaurant_food_order_ready_and_dispatch_v2(
+ v_delivery:=public.mark_restaurant_food_order_ready_and_prepare_delivery_v2(
   '00000000-0000-4000-8000-000000000201',v_order,null,null,
   'المطعم',30.1,31.1,10,now(),'العبور','اختبار إنشاء المهمة');
  if v_delivery is null then raise exception 'Atomic ready-and-dispatch returned no delivery task'; end if;
- if public.mark_restaurant_food_order_ready_and_dispatch_v2(
+ if public.mark_restaurant_food_order_ready_and_prepare_delivery_v2(
   '00000000-0000-4000-8000-000000000201',v_order,null,null,
   'المطعم',30.1,31.1,10,now(),'العبور','إعادة المحاولة')<>v_delivery then
   raise exception 'Retry created a second delivery task';
@@ -542,10 +638,10 @@ begin
  if has_function_privilege('anon','public.create_food_order_atomic_v2(uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text)','EXECUTE') then
   raise exception 'Anonymous role can execute atomic food order RPC';
  end if;
- if has_function_privilege('anon','public.mark_restaurant_food_order_ready_and_dispatch_v2(uuid,uuid,integer,text,text,double precision,double precision,double precision,timestamp with time zone,text,text)','EXECUTE') then
+ if has_function_privilege('anon','public.mark_restaurant_food_order_ready_and_prepare_delivery_v2(uuid,uuid,integer,text,text,double precision,double precision,double precision,timestamp with time zone,text,text)','EXECUTE') then
   raise exception 'Anonymous role can execute atomic ready-and-dispatch RPC';
  end if;
- if not has_function_privilege('authenticated','public.mark_restaurant_food_order_ready_and_dispatch_v2(uuid,uuid,integer,text,text,double precision,double precision,double precision,timestamp with time zone,text,text)','EXECUTE') then
+ if not has_function_privilege('authenticated','public.mark_restaurant_food_order_ready_and_prepare_delivery_v2(uuid,uuid,integer,text,text,double precision,double precision,double precision,timestamp with time zone,text,text)','EXECUTE') then
   raise exception 'Authenticated restaurant role cannot execute atomic ready-and-dispatch RPC';
  end if;
  if has_function_privilege('authenticated','public.list_restaurant_orders_v2(uuid,integer)','EXECUTE') is false then
