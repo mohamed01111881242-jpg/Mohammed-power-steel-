@@ -175,7 +175,8 @@ async function chooseOrg(){current=orgs[Number($('#orgSelect').value)||0];if(!cu
 
 async function loadRestaurantPlatformDeals(){
  const host=$('#restaurantPlatformDeals');if(!host||!current)return;
- const [{data,error},clock]=await Promise.all([db.from('platform_deals').select('id,title,description,deal_type,components,customer_price_egp,restaurant_target_price_egp,minimum_order_quantity,quantity_unit,original_price_egp,starts_at,ends_at,status').eq('status','active').eq('deal_type','meal_bundle').order('ends_at',{ascending:true}).limit(50),db.rpc('platform_deal_server_now')]);\n if(!clock.error&&clock.data)restaurantDealClockOffsetMs=Date.parse(clock.data)-Date.now();
+ const [{data,error},clock]=await Promise.all([db.from('platform_deals').select('id,title,description,deal_type,components,customer_price_egp,restaurant_target_price_egp,minimum_order_quantity,quantity_unit,original_price_egp,starts_at,ends_at,status').eq('status','active').eq('deal_type','meal_bundle').order('ends_at',{ascending:true}).limit(50),db.rpc('platform_deal_server_now')]);
+ if(!clock.error&&clock.data)restaurantDealClockOffsetMs=Date.parse(clock.data)-Date.now();
  if(error){host.innerHTML='<div class="empty">تعذر تحميل صفقات معارف: '+esc(error.message)+'</div>';return;}
  const ids=(data||[]).map(d=>d.id);
  let mine=[];
