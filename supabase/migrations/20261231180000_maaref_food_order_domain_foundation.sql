@@ -366,7 +366,7 @@ begin
     kitchen_note, updated_by, stage_started_at
   ) values (
     v_request_id, p_restaurant_organization_id, 'pending', 20,
-    '', v_user_id, now()
+    '', null, now()
   );
 
   insert into public.restaurant_order_stage_events (
