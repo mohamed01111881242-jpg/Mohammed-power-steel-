@@ -1215,7 +1215,7 @@ async function loadCustomerRequests(){
   }
   host.innerHTML=requests.map(r=>{
    const progress=foodProgressById.get(r.id),delivery=deliveryProgressById.get(r.id);
-   const canManage=r.status==='open'&&!acceptedIds.has(r.id)&&(r.request_type!=='food_order'||!progress||progress.restaurant_status==='pending');
+   const canManage=r.status==='open'&&!acceptedIds.has(r.id)&&(r.request_type!=='food_order'||progress?.restaurant_status==='pending');
    const budget=(r.budget_min!=null||r.budget_max!=null)?'<p class="muted">الميزانية: '+(r.budget_min!=null?Number(r.budget_min).toLocaleString('ar-EG'):'—')+' إلى '+(r.budget_max!=null?Number(r.budget_max).toLocaleString('ar-EG'):'—')+' جنيه</p>':'';
    const controls=canManage?'<div class="actions"><button type="button" class="light" data-customer-request-edit="'+esc(r.id)+'">تعديل الطلب</button><button type="button" style="background:#fff0ed;color:#a63232" data-customer-request-cancel="'+esc(r.id)+'">إلغاء الطلب</button></div>':(r.status==='open'&&acceptedIds.has(r.id)?'<p class="muted">تم قبول عرض على هذا الطلب؛ التعديل والإلغاء متوقفان لحماية الاتفاق.</p>':'');
    let foodProgressHtml='',deliveryProgressHtml='';
