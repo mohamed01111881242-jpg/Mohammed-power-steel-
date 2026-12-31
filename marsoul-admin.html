@@ -132,7 +132,6 @@ function renderOpsBoard(){
   }
   exceptions.sort((a,b)=>new Date(a.at)-new Date(b.at));
  void renderDurableExceptions(exceptions);
-}
 
  if(opsLastRefresh)$('opsUpdatedAt').textContent='آخر تحديث: '+opsLastRefresh.toLocaleTimeString('ar-EG');
 }
