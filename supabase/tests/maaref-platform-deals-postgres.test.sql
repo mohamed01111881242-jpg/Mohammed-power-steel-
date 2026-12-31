@@ -99,6 +99,12 @@ begin
 end $$;
 
 reset role;
+insert into public.platform_admins(user_id) values ('10000000-0000-4000-8000-000000000003');
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+select public.admin_review_platform_deal_participation(
+ (select id from public.platform_deal_participations
+  where organization_id='20000000-0000-4000-8000-000000000001'),'approved'
+);
 update public.platform_deal_participations
 set status='approved'
 where organization_id='20000000-0000-4000-8000-000000000001';
