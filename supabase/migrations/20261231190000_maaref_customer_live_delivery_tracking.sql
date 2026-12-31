@@ -53,6 +53,7 @@ begin
       when d.id is null then 'not_created'
       when d.status = 'completed' then 'delivered'
       when d.status = 'cancelled' then 'cancelled'
+      when d.delivery_fee_egp is null then 'awaiting_customer_quote'
       when a.assignment_status is not null then a.assignment_status
       when exists (
         select 1 from public.restaurant_external_delivery_dispatch x
@@ -116,7 +117,7 @@ begin
   left join public.restaurant_order_operations op
     on op.request_id = f.id and op.restaurant_organization_id = o.id
   left join lateral (
-    select d0.id, d0.status, d0.updated_at
+    select d0.id, d0.status, d0.updated_at, d0.delivery_fee_egp
     from public.service_requests d0
     where d0.parent_request_id = f.id and d0.request_type = 'delivery'
     order by d0.created_at desc
