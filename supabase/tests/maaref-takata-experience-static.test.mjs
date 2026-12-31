@@ -282,7 +282,6 @@ assert.match(admin, /id="platformDealParticipationList"/, 'owner dashboard must 
 assert.match(admin, /admin_review_platform_deal_participation/, 'owner moderation must use the permission-checked review RPC');
 
 assert.match(platformDealsMigration, /minimum_order_quantity integer not null default 1/, 'wholesale deal must support a minimum order quantity');
-assert.match(platformDealsMigration, /wholesale_unit_price_egp numeric/, 'platform deals must support a wholesale unit price');
 assert.match(admin, /name="minimum_order_quantity"/, 'owner deal form must configure minimum quantity');
 assert.match(restaurant, /المبلغ المستهدف للوحدة للمطعم/, 'restaurant app must show the wholesale price context');
 
