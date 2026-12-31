@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 const customer = readFileSync('customer.html', 'utf8');
 const courier = readFileSync('courier.html', 'utf8');
 const checkout = readFileSync('restaurant-checkout.html', 'utf8');
+const restaurant = readFileSync('restaurant.html', 'utf8');
 const theme = readFileSync('maaref-takata-experience.css', 'utf8');
 
 assert.match(customer, /maaref-takata-experience\.css\?v=1/, 'customer app must load the shared experience layer');
