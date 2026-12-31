@@ -104,4 +104,9 @@ assert.ok(partnerAssistMigration.includes("status='payment_required'") && partne
 assert.ok(partnerAssistMigration.includes('primary_assignment_unchanged') && partnerAssistMigration.includes('assistant_only'), 'Partner must assist without replacing the primary courier');
 assert.ok(partnerAssistMigration.includes('private.is_platform_admin') && partnerAssistMigration.includes('payment_reference'), 'Partner payment verification must be admin-gated and auditable');
 
+const eventLogMigration = fs.readFileSync('supabase/migrations/20261231200000_marsoul_admin_event_log.sql','utf8');
+assert.ok(admin.includes('marsoul_admin_list_event_log') && admin.includes('id="auditRows"') && admin.includes('x.actor_label') && admin.includes('x.created_at'), 'Marsoul admin must display actor and server timestamp from the event log RPC');
+assert.ok(eventLogMigration.includes('private.is_platform_admin()') && eventLogMigration.includes('security definer') && eventLogMigration.includes('limit 250'), 'Marsoul event history must be bounded and restricted to platform administrators');
+assert.ok(eventLogMigration.includes('from public.marsoul_delivery_events') && eventLogMigration.includes('revoke all on function public.marsoul_admin_list_event_log() from public, anon'), 'Event history must read the existing server event stream and deny public execution');
+
 console.log('Marsoul UI static contract passed.');
