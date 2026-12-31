@@ -183,12 +183,12 @@ async function loadRestaurantPlatformDeals(){
  ]);
  if(!clock.error&&clock.data)restaurantDealClockOffsetMs=Date.parse(clock.data)-Date.now();
  if(eligibilityError&&eligibilityError.code!=='PGRST116'){host.innerHTML='<div class="notice">تعذر التحقق من أهلية الشراء: '+esc(eligibilityError.message)+'</div>';return;}
- if(dealsError){host.innerHTML='<div class="notice">تعذر تحميل كتالوج معارف: '+esc(dealsError.message)+'</div>';return;}
  const approved=eligibility?.is_approved===true;
  if(!approved){
   host.innerHTML='<div class="notice">حساب المطعم غير معتمد بعد للشراء بالجملة. معارف تراجع أهلية الحساب التجاري؛ هذا اعتماد مشتري فقط وليس مشاركة في تنفيذ الصفقات.</div>';
   return;
  }
+ if(dealsError){host.innerHTML='<div class="notice">تعذر تحميل كتالوج معارف: '+esc(dealsError.message)+'</div>';return;}
  host.innerHTML=(deals||[]).filter(d=>d.wholesale_price_egp!=null).map(d=>{
   const parts=(d.components||[]).map(x=>typeof x==='string'?x:(x.name||x.title||'')).filter(Boolean);
   const available=Number(d.stock_quantity)-Number(d.reserved_quantity||0)-Number(d.sold_quantity||0);
