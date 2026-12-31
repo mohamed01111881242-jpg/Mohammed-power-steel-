@@ -86,3 +86,34 @@ body:has(.toprow) .top{background:linear-gradient(110deg,#313131,#FF5A00)!import
 .text-link,.role-arrow{color:#E64F00!important}
 .eyebrow,.hero .eyebrow{color:#CAFF00!important}
 .metric-fill{background:linear-gradient(90deg,#CAFF00,#FF5A00)!important}
+
+
+/* Maaref customer/restaurant app shell: Talabat-inspired palette, independent identity. */
+:root{
+  --maaref-orange:#FF5A00!important;
+  --maaref-orange-hover:#E64F00!important;
+  --maaref-charcoal:#313131!important;
+  --maaref-page:#F7F7F7!important;
+  --maaref-surface:#FFFFFF!important;
+  --green:#FF5A00!important;
+  --dark:#313131!important;
+  --bg:#F7F7F7!important;
+  --ink:#242424!important;
+  --muted:#707070!important;
+  --line:#E7E7E7!important;
+}
+body{background:#F7F7F7!important;color:#242424!important}
+.header,header.header,.market-header{background:#313131!important;color:#fff!important}
+.header .brand,.header .brand small{color:#fff!important}
+button,.btn,.button,.primary-button{background:#FF5A00!important;color:#fff!important;border-color:#FF5A00!important}
+button.light,.btn.light,.secondary,.button-secondary{background:#F0F0F0!important;color:#313131!important;border-color:#E2E2E2!important}
+a{color:#E64F00}
+.card,.panel,.sector,.service-card,.market-card,.product-card,.restaurant-card,.customer-section-shell{
+ background:#fff!important;border-color:#E7E7E7!important;box-shadow:0 3px 14px #2424240a!important
+}
+.hero,.maaref-hero{background:linear-gradient(115deg,#313131 0%,#FF5A00 100%)!important;color:#fff!important}
+.hero h1,.hero p,.hero .hero-kicker,.hero .eyebrow{color:#fff!important}
+.market-bottom-nav{background:#fff!important;border-top:1px solid #E7E7E7!important}
+.market-bottom-nav a{color:#525252!important}
+.market-bottom-nav a[data-nav-primary="true"],.market-bottom-nav a.active{color:#FF5A00!important}
+input:focus,select:focus,textarea:focus{border-color:#FF5A00!important;outline-color:#FF5A00!important}
