@@ -174,7 +174,7 @@ async function chooseOrg(){current=orgs[Number($('#orgSelect').value)||0];if(!cu
 
 async function loadRestaurantPlatformDeals(){
  const host=$('#restaurantPlatformDeals');if(!host||!current)return;
- const {data,error}=await db.from('platform_deals').select('id,title,description,deal_type,components,customer_price_egp,restaurant_target_price_egp,original_price_egp,quantity_limit,starts_at,ends_at,status').eq('status','active').lte('starts_at',new Date().toISOString()).gt('ends_at',new Date().toISOString()).order('ends_at',{ascending:true}).limit(50);
+ const {data,error}=await db.from('platform_deals').select('id,title,description,deal_type,components,customer_price_egp,restaurant_target_price_egp,original_price_egp,quantity_limit,starts_at,ends_at,status').eq('status','active').order('ends_at',{ascending:true}).limit(50);
  if(error){host.innerHTML='<div class="empty">تعذر تحميل صفقات معارف: '+esc(error.message)+'</div>';return;}
  const ids=(data||[]).map(d=>d.id);
  let mine=[];
