@@ -1,4 +1,5 @@
 name: Maaref customer and courier experience checks
+# Keep platform-deal schema, RLS and countdown contracts in this validation workflow.
 
 on:
   push:
