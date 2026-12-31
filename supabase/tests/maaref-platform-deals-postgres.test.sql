@@ -172,7 +172,7 @@ begin
  second_id:=public.create_maaref_deal_order_atomic_v2(
   '30000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000003',
   'restaurant','20000000-0000-4000-8000-000000000001',3,'مطعم مشتري','01000000001',
-  'عنوان المطعم','العبور',null,null,'إعادة المحاولة');
+  'عنوان المطعم','العبور',null,null,'شراء مخزون للمطعم');
  if first_id is distinct from second_id then raise exception 'idempotent retry created a duplicate order'; end if;
 end $retry$;
 reset role;
