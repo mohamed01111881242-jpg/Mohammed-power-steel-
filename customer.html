@@ -846,7 +846,6 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
  <div class="customer-section-title"><span class="eyebrow">سوق معارف</span><h1 id="customerSectionTitle">القسم</h1><p id="customerSectionDescription" class="muted">تصفح الأنشطة والخدمات المتاحة في هذا القسم.</p></div>
  <div id="customerSectionContent"></div>
 </section>
-<section class="hero maaref-hero"><div class="hero-copy"><span class="hero-kicker">معارف • طلبات المطاعم والتوصيل</span><h1>جعان؟<br><em>اطلب اللي بتحبه بسهولة.</em></h1><p>اكتشف مطاعم منطقتك، تصفح المنيو، اختار وجبتك، وتابع طلبك من مكان واحد.</p><div class="search"><span aria-hidden="true">⌕</span><input id="searchInput" aria-label="ابحث عن خدمة أو نشاط" placeholder="ابحث عن خدمة، منتج، مطعم أو منطقة"><button id="searchBtn">ابحث الآن</button></div><div class="hero-actions"><a href="#restaurantCatalog">اطلب من المطاعم <b>←</b></a><a href="./bus.html">احجز رحلة باص <b>＋</b></a></div></div><div class="hero-art" aria-hidden="true"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-showcase"><span>✦</span><strong>معارف</strong><small>سوقك… في مكان واحد</small><div class="showcase-icons"><i>🛍️</i><i>🛠️</i><i>🚚</i></div></div><div class="hero-float float-top">🎁 <span>عروض مميزة</span></div><div class="hero-float float-bottom">📍 <span>اختيارات حسب منطقتك</span></div></div></section>
 <section class="section restaurant-marketplace-section" id="restaurantCatalog">
 <div class="section-heading"><div><span class="eyebrow">اطلب من منطقتك</span><h2>مطاعم قريبة منك</h2><p class="muted">اختار مطعمك، شوف الأصناف المتاحة، وضيف وجبتك للسلة.</p></div><span class="discovery-mark" aria-hidden="true">🍽️</span></div>
 <div id="platformAdRestaurantList" class="cards" aria-label="إعلانات المطاعم"></div>
@@ -855,6 +854,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
 <div id="restaurantMenuList" class="cards"><div class="empty">جارٍ تحميل المطاعم...</div></div>
 <div id="restaurantCartBar" class="restaurant-cart-bar"><div><strong id="restaurantCartStatus">سلة الطعام فارغة.</strong><small id="restaurantCartHint">اختار أصنافك من المطعم ثم راجع السلة هنا.</small></div><button type="button" id="restaurantCheckoutButton" disabled>إتمام الطلب</button></div>
 </section>
+<section class="hero maaref-hero"><div class="hero-copy"><span class="hero-kicker">معارف • طلبات المطاعم والتوصيل</span><h1>جعان؟<br><em>اطلب اللي بتحبه بسهولة.</em></h1><p>اكتشف مطاعم منطقتك، تصفح المنيو، اختار وجبتك، وتابع طلبك من مكان واحد.</p><div class="search"><span aria-hidden="true">⌕</span><input id="searchInput" aria-label="ابحث عن خدمة أو نشاط" placeholder="ابحث عن خدمة، منتج، مطعم أو منطقة"><button id="searchBtn">ابحث الآن</button></div><div class="hero-actions"><a href="#restaurantCatalog">اطلب من المطاعم <b>←</b></a><a href="./bus.html">احجز رحلة باص <b>＋</b></a></div></div><div class="hero-art" aria-hidden="true"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-showcase"><span>✦</span><strong>معارف</strong><small>سوقك… في مكان واحد</small><div class="showcase-icons"><i>🛍️</i><i>🛠️</i><i>🚚</i></div></div><div class="hero-float float-top">🎁 <span>عروض مميزة</span></div><div class="hero-float float-bottom">📍 <span>اختيارات حسب منطقتك</span></div></div></section>
 <section class="section top-discovery-section" id="sectors"><div class="section-heading"><div><span class="eyebrow">ابدأ من هنا</span><h2>تدور على إيه النهارده؟</h2><p class="muted">اختار القسم المناسب، وشوف الخدمات والعروض المتاحة بسهولة.</p></div><span class="discovery-mark" aria-hidden="true">⌕</span></div><div class="sectors discovery-grid" id="sectorButtons" aria-label="الخدمات المتاحة حاليًا">
 <a class="sector" href="./customer.html?section=restaurant" data-sector="restaurant"><span>🍽️</span><strong>المطاعم والوجبات</strong><small class="muted">اختار مطعمك واطلب وجبتك</small></a>
 <a class="sector" href="./customer.html?section=delivery" data-sector="delivery"><span>🚚</span><strong>مندوب معارف</strong><small class="muted">مندوب حر أو توصيل مؤقت حسب احتياجك</small></a>
@@ -1803,7 +1803,9 @@ function drawRestaurantMenus(){
  const cards=rows.map(p=>{
   const items=restaurantMenuCache.filter(x=>x.organization_id===p.id&&x.is_available!==false),logo=p.logo_url||p.image_url;
   const cover=logo?'<img src="'+esc(logo)+'" alt="'+esc(p.name)+'" loading="lazy">':'🍽️';
-  return '<article class="restaurant-directory-card"><div class="restaurant-directory-cover">'+cover+'</div><div class="restaurant-directory-info"><h3>'+esc(p.name)+'</h3><p>📍 '+esc(p.city||'المنطقة غير محددة')+'</p><p>'+esc((p.specialties||[]).slice(0,3).join(' · ')||'مطعم متنوع')+'</p><p>🍴 '+items.length+' صنف متاح</p><button type="button" data-open-restaurant="'+esc(p.id)+'">عرض القائمة</button></div></article>';
+  const featured=items[0];
+  const foodPreview=featured?'<div class="restaurant-featured-dish"><span class="restaurant-featured-emoji">🍽️</span><span><b>'+esc(featured.name)+'</b><small>'+(Number(featured.price_egp)||0).toFixed(2)+' جنيه</small></span></div>':'<div class="restaurant-featured-dish"><span class="restaurant-featured-emoji">🍴</span><span><b>المنيو قيد التجهيز</b><small>تابع الأصناف الجديدة</small></span></div>';
+  return '<article class="restaurant-directory-card"><div class="restaurant-directory-cover">'+cover+'</div><div class="restaurant-directory-info"><div class="restaurant-card-topline"><span class="restaurant-open-label">متاح للتصفح</span><span class="restaurant-item-count">'+items.length+' أصناف</span></div><h3>'+esc(p.name)+'</h3><p>📍 '+esc(p.city||'المنطقة غير محددة')+'</p><p>'+esc((p.specialties||[]).slice(0,3).join(' · ')||'مطعم متنوع')+'</p>'+foodPreview+'<button type="button" data-open-restaurant="'+esc(p.id)+'">افتح المنيو <span>←</span></button></div></article>';
  }).join('');
  $('#restaurantMenuList').innerHTML=cards?'<div class="restaurant-directory-grid">'+cards+'</div>':'<div class="empty">لا توجد مطاعم أو نتائج مطابقة لبحثك في المنطقة المحددة.</div>';
 }
@@ -2232,6 +2234,35 @@ window.addEventListener('hashchange',setActive);setActive();
 .restaurant-marketplace-section .restaurant-cart-bar{background:#123b2c;border:0;box-shadow:0 10px 24px rgba(18,59,44,.16)}
 .restaurant-marketplace-section .restaurant-cart-bar button{background:#f0c95a;color:#183b2b}
 @media(max-width:760px){.restaurant-marketplace-section{padding:14px 12px;border-radius:17px;margin:12px 0 22px}.restaurant-marketplace-section .section-heading h2{font-size:20px}.restaurant-marketplace-section .restaurant-directory-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.restaurant-marketplace-section .restaurant-directory-cover{height:105px}.restaurant-marketplace-section .restaurant-directory-info{padding:10px}.restaurant-marketplace-section .restaurant-directory-info h3{font-size:14px}.restaurant-marketplace-section .restaurant-directory-info p{font-size:11px}.restaurant-marketplace-section .restaurant-directory-info button{font-size:12px;padding:9px 8px}}
+
+/* Food-ordering marketplace first screen: discovery before promotional hero */
+@media(max-width:760px){
+ .maaref-hero{display:none!important}
+ #restaurantCatalog{margin:0!important;padding:15px 12px 22px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important}
+ #restaurantCatalog .section-heading{display:block!important;margin:2px 0 12px!important}
+ #restaurantCatalog .section-heading h2{font-size:22px!important;font-weight:900!important;color:#222!important}
+ #restaurantCatalog .section-heading p{font-size:12px!important;color:#7b817e!important}
+ #restaurantCatalog .restaurant-discovery-tools{display:flex!important;flex-direction:row!important;gap:7px!important;margin:12px 0!important}
+ #restaurantCatalog .restaurant-discovery-tools input{height:48px!important;border-radius:13px!important;background:#f5f6f5!important}
+ #restaurantCatalog .restaurant-discovery-tools button{font-size:11px!important;padding:8px!important}
+ #restaurantCatalog #cuisineFilters{gap:8px!important;padding:5px 0 13px!important}
+ #restaurantCatalog #cuisineFilters button{border-radius:22px!important;padding:9px 14px!important;background:#f3f4f3!important;border:0!important;color:#343a36!important;font-weight:700!important}
+ #restaurantCatalog #cuisineFilters button.active{background:#176b4a!important;color:white!important}
+ #restaurantCatalog .restaurant-directory-grid{grid-template-columns:1fr!important;gap:12px!important}
+ #restaurantCatalog .restaurant-directory-card{display:grid!important;grid-template-columns:112px minmax(0,1fr)!important;min-height:150px!important;border:1px solid #eceeec!important;border-radius:16px!important;overflow:hidden!important;box-shadow:0 3px 12px rgba(0,0,0,.045)!important}
+ #restaurantCatalog .restaurant-directory-cover{height:100%!important;min-height:150px!important;border-radius:0!important;font-size:34px!important}
+ #restaurantCatalog .restaurant-directory-info{padding:11px!important;min-width:0!important}
+ #restaurantCatalog .restaurant-directory-info h3{font-size:16px!important;font-weight:900!important;margin:5px 0!important;color:#202521!important}
+ #restaurantCatalog .restaurant-directory-info p{font-size:11px!important;margin:3px 0!important;color:#737a75!important}
+ #restaurantCatalog .restaurant-directory-info button{width:100%!important;display:flex!important;justify-content:space-between!important;align-items:center!important;margin-top:8px!important;background:#176b4a!important;color:white!important;border-radius:10px!important;min-height:38px!important}
+ .restaurant-card-topline{display:flex;justify-content:space-between;gap:6px;font-size:10px;color:#68736c}
+ .restaurant-open-label{color:#16744e;font-weight:800}
+ .restaurant-featured-dish{display:flex;align-items:center;gap:7px;margin-top:7px;padding:6px 8px;background:#faf7ee;border-radius:9px;min-width:0}
+ .restaurant-featured-dish span:last-child{display:flex;flex-direction:column;min-width:0}
+ .restaurant-featured-dish b{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#343a36}
+ .restaurant-featured-dish small{font-size:10px;color:#8b6a20}
+ .restaurant-featured-emoji{font-size:20px}
+}
 </style>
 <!-- maaref-preview-refresh-20261216: deploy latest integration preview -->
 
