@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const customer = readFileSync('customer.html', 'utf8');
 const courier = readFileSync('courier.html', 'utf8');
+const checkout = readFileSync('restaurant-checkout.html', 'utf8');
 const theme = readFileSync('maaref-takata-experience.css', 'utf8');
 
 assert.match(customer, /maaref-takata-experience\.css\?v=1/, 'customer app must load the shared experience layer');
@@ -41,6 +42,6 @@ assert.match(customer, /restaurantCart=savedRestaurantCart\.items\.map\(normaliz
 assert.match(customer, /Number\.isFinite\(unitPrice\)/, 'restaurant item prices must be finite before adding to cart');
 assert.match(customer, /chosen\.some\(a=>!a\.name\|\|!Number\.isFinite\(a\.price\)\|\|a\.price<0\)/, 'invalid add-on prices must be rejected');
 assert.match(customer, /قيمة الأصناف والإضافات:/, 'cart must clearly disclose the items and add-ons subtotal');
-assert.match(customer, /ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false/, 'restaurant checkout must remain fail-closed until atomic order creation is approved');
+assert.match(checkout, /ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false/, 'restaurant checkout must remain fail-closed until atomic order creation is approved');
 
 console.log('Maaref customer/courier experience checks passed.');
