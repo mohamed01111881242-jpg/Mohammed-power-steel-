@@ -81,7 +81,9 @@ begin
     end,
     case
       when a.assignment_status in ('accepted','heading_to_pickup','picked_up','heading_to_customer')
+       and d.status not in ('completed','cancelled')
        and coalesce(pcpres.last_seen_at, dcpres.last_seen_at) > now() - interval '2 minutes'
+       and coalesce(pcpres.last_seen_at, dcpres.last_seen_at) <= now()
        and coalesce(pcpres.current_latitude, dcpres.current_latitude) between -90 and 90
        and coalesce(pcpres.current_longitude, dcpres.current_longitude) between -180 and 180
         then coalesce(pcpres.current_latitude, dcpres.current_latitude)
@@ -89,7 +91,9 @@ begin
     end,
     case
       when a.assignment_status in ('accepted','heading_to_pickup','picked_up','heading_to_customer')
+       and d.status not in ('completed','cancelled')
        and coalesce(pcpres.last_seen_at, dcpres.last_seen_at) > now() - interval '2 minutes'
+       and coalesce(pcpres.last_seen_at, dcpres.last_seen_at) <= now()
        and coalesce(pcpres.current_latitude, dcpres.current_latitude) between -90 and 90
        and coalesce(pcpres.current_longitude, dcpres.current_longitude) between -180 and 180
         then coalesce(pcpres.current_longitude, dcpres.current_longitude)
@@ -97,7 +101,9 @@ begin
     end,
     case
       when a.assignment_status in ('accepted','heading_to_pickup','picked_up','heading_to_customer')
+       and d.status not in ('completed','cancelled')
        and coalesce(pcpres.last_seen_at, dcpres.last_seen_at) > now() - interval '2 minutes'
+       and coalesce(pcpres.last_seen_at, dcpres.last_seen_at) <= now()
        and coalesce(pcpres.current_latitude, dcpres.current_latitude) between -90 and 90
        and coalesce(pcpres.current_longitude, dcpres.current_longitude) between -180 and 180
         then coalesce(pcpres.last_seen_at, dcpres.last_seen_at)
