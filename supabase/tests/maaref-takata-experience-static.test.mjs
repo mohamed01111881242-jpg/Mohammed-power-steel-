@@ -11,6 +11,8 @@ const workflow = readFileSync('.github/workflows/maaref-takata-experience-checks
 const theme = readFileSync('maaref-takata-experience.css', 'utf8');
 const foodOrderMigration = readFileSync('supabase/migrations/20261231180000_maaref_food_order_domain_foundation.sql', 'utf8');
 const weeklyCourierScheduleMigration = readFileSync('supabase/migrations/20261231200000_maaref_platform_courier_weekly_schedule_api.sql', 'utf8');
+const originalWeeklyCourierScheduleMigration = readFileSync('supabase/migrations/20261229232140_add_platform_courier_weekly_schedules.sql', 'utf8');
+const weeklyCourierSchedulePostgresTest = readFileSync('supabase/tests/maaref-courier-weekly-schedule-postgres.test.sql', 'utf8');
 function assertInlineScriptsParse(filename, html) {
   const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
   let parsed = 0;
@@ -180,4 +182,8 @@ assert.match(admin, /admin_list_platform_courier_weekly_schedules/, 'owner dashb
 assert.match(admin, /admin_review_platform_courier_weekly_schedule/, 'owner dashboard must review schedules through the permission-checked RPC');
 assert.match(courier, /id="freeCourierWeeklyScheduleHistory"/, 'free courier must see weekly schedule review outcomes');
 assert.match(workflow, /maaref-courier-weekly-schedule-postgres\.test\.sql/, 'CI must execute weekly schedule PostgreSQL integration coverage');
+assert.match(originalWeeklyCourierScheduleMigration, /private\.submit_my_platform_courier_weekly_schedule/, 'repository must retain the original weekly schedule validation implementation');
+assert.match(originalWeeklyCourierScheduleMigration, /overlapping_shifts_not_allowed/, 'weekly schedule source migration must reject overlapping shifts');
+assert.match(weeklyCourierSchedulePostgresTest, /overlapping weekly shifts were unexpectedly accepted/, 'PostgreSQL test must exercise the real overlap validator');
+assert.match(weeklyCourierSchedulePostgresTest, /resubmission did not reset prior review metadata/, 'PostgreSQL test must cover resetting review metadata on resubmission');
 
