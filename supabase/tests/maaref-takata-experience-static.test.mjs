@@ -156,7 +156,9 @@ assert.match(workflow, /maaref-food-order-postgres\.test\.sql/, 'CI must apply t
 assert.ok(foodOrderMigration.includes("or coalesce(v_item->>'menu_item_id', '') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'"), 'atomic order RPC must validate a complete UUID before casting the menu item id');
 assert.ok(foodOrderMigration.includes("or coalesce(v_item->>'quantity', '') !~ '^(?:[1-9]|[1-4][0-9]|50)$'"), 'atomic order RPC must reject invalid quantities before casting');
 assert.ok(foodOrderMigration.includes("raise exception 'Invalid food order item payload';"), 'malformed item payloads must fail closed before order writes');
-assert.doesNotMatch(foodOrderMigration, /!~\* '\^\[0-9a-f-\]\{36\}\s*\n\s*\n\s*v_menu_item_id/, 'truncated UUID validation must never return');
+assert.doesNotMatch(foodOrderMigration, /!~\* '\^\[0-9a-f-\]\{36\}\s*
+\s*
+\s*v_menu_item_id/, 'truncated UUID validation must never return');
 assert.match(foodOrderMigration, /for update/, 'idempotency and inventory rows must be locked during order creation');
 assert.match(foodOrderMigration, /v_existing_fingerprint is distinct from v_fingerprint/, 'reusing an idempotency key with changed order data must fail');
 assert.match(foodOrderMigration, /restaurant_menu_item_inventory/, 'food order transaction must enforce restaurant inventory');
@@ -301,4 +303,10 @@ assert.match(courier, /request_details/, 'courier task cards must show the deal 
 
 assert.match(platformDealsPostgresTest, /deal checkout did not create its order relationship/, 'PostgreSQL tests must prove the meal deal is linked to the atomic food order');
 assert.match(platformDealsPostgresTest, /deal identity was not carried into the courier delivery request/, 'PostgreSQL tests must prove the deal label reaches the courier request');
-\nassert.match(customer, /صفقات تنشئها معارف/, 'customer deal storefront must identify Maaref as the sole deal creator');\nassert.match(customer, /معارف هي مقدمة الصفقة وصاحبة شروطها/, 'customer copy must distinguish deal ownership from restaurant execution');\nassert.match(restaurant, /طلب الانضمام لتنفيذ الصفقة/, 'restaurant action must request participation rather than create a restaurant-owned deal');\nassert.match(restaurant, /tickRestaurantDealCountdowns/, 'restaurant app must show a live deal countdown');\nassert.match(restaurant, /platform_deal_server_now/, 'restaurant countdown must use server time calibration');\nassert.match(admin, /إدارة صفقات معارف واعتماد المطاعم المنفذة/, 'admin area must distinguish platform-owned deals from participating restaurants');\n
+
+assert.match(customer, /صفقات تنشئها معارف/, 'customer deal storefront must identify Maaref as the sole deal creator');
+assert.match(customer, /معارف هي مقدمة الصفقة وصاحبة شروطها/, 'customer copy must distinguish deal ownership from restaurant execution');
+assert.match(restaurant, /طلب الانضمام لتنفيذ الصفقة/, 'restaurant action must request participation rather than create a restaurant-owned deal');
+assert.match(restaurant, /tickRestaurantDealCountdowns/, 'restaurant app must show a live deal countdown');
+assert.match(restaurant, /platform_deal_server_now/, 'restaurant countdown must use server time calibration');
+assert.match(admin, /إدارة صفقات معارف واعتماد المطاعم المنفذة/, 'admin area must distinguish platform-owned deals from participating restaurants');
