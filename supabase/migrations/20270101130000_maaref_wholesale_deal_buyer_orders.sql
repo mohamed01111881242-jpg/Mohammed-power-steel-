@@ -6,6 +6,9 @@ drop function if exists public.create_food_order_from_platform_deal_atomic_v1(uu
 drop function if exists public.submit_platform_deal_participation(uuid,uuid,numeric,text);
 drop function if exists public.admin_review_platform_deal_participation(uuid,text);
 
+-- Remove the legacy RLS dependency before dropping its referenced column.
+drop policy if exists platform_deal_orders_parties_read on public.platform_deal_orders;
+
 alter table public.platform_deal_orders
   drop column if exists participation_id,
   drop column if exists restaurant_organization_id,
