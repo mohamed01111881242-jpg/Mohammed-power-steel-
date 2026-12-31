@@ -22,7 +22,7 @@ alter table public.platform_deals
 alter table public.platform_deals
   drop constraint if exists platform_deals_wholesale_price_check,
   add constraint platform_deals_wholesale_price_check
-    check (wholesale_price_egp is null or wholesale_price_egp > 0),
+    check (wholesale_price_egp is null or (wholesale_price_egp > 0 and wholesale_price_egp <= customer_price_egp)),
   drop constraint if exists platform_deals_stock_check,
   add constraint platform_deals_stock_check
     check (stock_quantity >= 0 and reserved_quantity >= 0 and sold_quantity >= 0
@@ -279,6 +279,13 @@ begin
   raise exception 'Invalid courier source'; end if;
  select status into v_old from public.platform_deal_orders where id=p_order_id for update;
  if not found then raise exception 'Maaref order not found'; end if;
+ if not (
+   (v_old='confirmed' and p_status in ('preparing','cancelled'))
+   or (v_old='preparing' and p_status in ('ready','cancelled'))
+   or (v_old='ready' and p_status in ('out_for_delivery','cancelled'))
+   or (v_old='out_for_delivery' and p_status in ('delivered','cancelled'))
+   or (v_old=p_status)
+ ) then raise exception 'Invalid Maaref order status transition'; end if;
  update public.platform_deal_orders set status=p_status,updated_at=now() where id=p_order_id;
  update public.platform_deal_fulfillment set status=p_status,
   delivery_task_id=coalesce(p_delivery_task_id,delivery_task_id),
