@@ -895,6 +895,7 @@ begin
   if v_user_id is null then
     raise exception 'Authentication required' using errcode = '42501';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended(v_user_id::text, 0));
   select a.is_default into v_was_default
   from public.customer_delivery_addresses a
   where a.id = p_address_id and a.user_id = v_user_id
