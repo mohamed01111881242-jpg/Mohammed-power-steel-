@@ -1468,8 +1468,34 @@ let customerExplicitSignOut=false;
 async function signOutCustomer(){if(!db)return;const btn=$('#customerSignOut');btn.disabled=true;customerExplicitSignOut=true;try{const {error}=await db.auth.signOut({scope:'local'});if(error)throw error;renderCustomerAuthState(null);$('#customerReport').innerHTML='<div class="empty">سجّل الدخول لعرض طلباتك وعروض مقدمي الخدمة.</div>';$('#customerOffersList').innerHTML='<div class="empty">سجّل الدخول لمتابعة عروض الأسعار.</div>';$('#customerRequestList').innerHTML='<div class="empty">سجّل الدخول لعرض طلباتك.</div>';showStatus('تم تسجيل الخروج. يمكنك الدخول مرة أخرى في أي وقت.');}catch(error){customerExplicitSignOut=false;alert('تعذر تسجيل الخروج: '+error.message);}finally{btn.disabled=false;customerExplicitSignOut=false;}}
 $('#customerSignOut').addEventListener('click',signOutCustomer);
 $('#signUpEmailPassword').addEventListener('click',signUpCustomer);$('#signInEmailPassword').addEventListener('click',signInCustomer);
-$('#customerMenuToggle').addEventListener('click',()=>{const sidebar=$('#customerSidebar'),open=sidebar.classList.toggle('open');$('#customerMenuToggle').setAttribute('aria-expanded',String(open));$('#customerMenuToggle').setAttribute('aria-label',open?'إغلاق قائمة العميل':'فتح قائمة العميل');});
-$('#customerSidebar').addEventListener('click',e=>{if(e.target.closest('a')){$('#customerSidebar').classList.remove('open');$('#customerMenuToggle').setAttribute('aria-expanded','false');$('#customerMenuToggle').setAttribute('aria-label','فتح قائمة العميل');}});
+const customerMenuToggle=$('#customerMenuToggle'),customerSidebar=$('#customerSidebar');
+function setCustomerSidebarOpen(open){
+ if(!customerSidebar||!customerMenuToggle)return;
+ const mobile=window.matchMedia('(max-width:760px)').matches;
+ customerSidebar.classList.toggle('open',!!open&&mobile);
+ customerMenuToggle.setAttribute('aria-expanded',String(!!open&&mobile));
+ customerMenuToggle.setAttribute('aria-label',open?'إغلاق قائمة العميل':'فتح قائمة العميل');
+ document.body.classList.toggle('customer-menu-open',!!open&&mobile);
+ if(open&&mobile){const first=customerSidebar.querySelector('a,summary,button');first?.focus({preventScroll:true});}
+}
+customerMenuToggle.addEventListener('click',()=>setCustomerSidebarOpen(!customerSidebar.classList.contains('open')));
+customerSidebar.addEventListener('click',e=>{
+ const link=e.target.closest('a');
+ if(link)setCustomerSidebarOpen(false);
+});
+document.addEventListener('pointerdown',e=>{
+ if(!customerSidebar.classList.contains('open'))return;
+ if(customerSidebar.contains(e.target)||customerMenuToggle.contains(e.target))return;
+ setCustomerSidebarOpen(false);
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&customerSidebar.classList.contains('open')){
+  setCustomerSidebarOpen(false);customerMenuToggle.focus({preventScroll:true});
+ }
+});
+window.addEventListener('hashchange',()=>setCustomerSidebarOpen(false));
+window.addEventListener('popstate',()=>setCustomerSidebarOpen(false));
+window.addEventListener('resize',()=>{if(!window.matchMedia('(max-width:760px)').matches)setCustomerSidebarOpen(false);});
 $('#searchBtn').addEventListener('click',drawProviders);$('#searchInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();drawProviders();$('#providers').scrollIntoView({behavior:'smooth'});}});
 $('#sectorButtons').addEventListener('click',e=>{const b=e.target.closest('[data-sector]');if(!b)return;sector=b.dataset.sector;document.querySelectorAll('.sector').forEach(x=>x.classList.toggle('active',x===b));drawProviders();});drawPlatformAds();
 loadMarketplacePromotions();
@@ -2180,6 +2206,14 @@ window.addEventListener('hashchange',setActive);setActive();
  .maaref-hero h1{font-size:23px!important}
  .maaref-hero .hero-actions a{flex-basis:100%!important}
  .market-bottom-nav a{font-size:9px!important}
+}
+
+/* Sidebar interaction states: dismissible, keyboard accessible, and never stuck open */
+@media(max-width:760px){
+ body.customer-menu-open{overflow:hidden!important;touch-action:none}
+ body.customer-menu-open:after{content:"";position:fixed;inset:0;background:rgba(10,28,21,.38);z-index:590}
+ .customer-sidebar.open{display:flex!important;position:fixed!important;z-index:600!important;top:12px!important;right:12px!important;left:12px!important;bottom:auto!important;width:auto!important;max-height:min(78dvh,620px)!important;overflow-y:auto!important;border-radius:18px!important;background:#fff!important;box-shadow:0 18px 50px rgba(8,35,24,.24)!important;overscroll-behavior:contain!important}
+ #customerMenuToggle{position:relative;z-index:610}
 }
 </style>
 <!-- maaref-preview-refresh-20261216: deploy latest integration preview -->
