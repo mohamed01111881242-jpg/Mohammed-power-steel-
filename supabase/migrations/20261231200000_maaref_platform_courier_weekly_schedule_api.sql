@@ -28,9 +28,24 @@ declare
   v_user_id uuid := (select auth.uid());
   v_result jsonb;
   v_schedule_id uuid;
+  v_local_date date;
 begin
   if v_user_id is null then
     raise exception 'Authentication required' using errcode='42501';
+  end if;
+  if p_week_start is null or p_week_end is distinct from p_week_start + 6 then
+    raise exception 'Week must contain exactly seven days' using errcode='22023';
+  end if;
+  if p_timezone is null or length(p_timezone)>80
+     or not exists(select 1 from pg_catalog.pg_timezone_names z where z.name=p_timezone) then
+    raise exception 'A valid timezone is required' using errcode='22023';
+  end if;
+  v_local_date := (now() at time zone p_timezone)::date;
+  if extract(dow from p_week_start)::integer<>0 then
+    raise exception 'Weekly schedules must start on Sunday' using errcode='22023';
+  end if;
+  if p_week_start < v_local_date - extract(dow from v_local_date)::integer then
+    raise exception 'Past weekly schedules cannot be submitted' using errcode='22023';
   end if;
   v_result := private.submit_my_platform_courier_weekly_schedule(p_week_start,p_week_end,p_timezone,p_shifts);
   v_schedule_id := nullif(v_result->>'schedule_id','')::uuid;
