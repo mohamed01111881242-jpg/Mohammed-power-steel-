@@ -127,6 +127,8 @@ assert.ok(admin.includes('Promise.allSettled(pendingProfiles.map') && admin.incl
 
 
 
+const migrationReplayWorkflow = fs.readFileSync('.github/workflows/main-delivery-promotion-replay.yml','utf8');
+assert.ok(migrationReplayWorkflow.includes('Verify all 240 main-plus-promotion migrations and forty-seven disposable bootstraps') && migrationReplayWorkflow.includes('test "$result" = "240|287"'), 'Disposable replay count guard must match the current 240 migrations plus 47 isolated bootstraps');
 const exceptionLifecycleMigration = fs.readFileSync('supabase/migrations/20261231220000_marsoul_admin_exception_lifecycle.sql','utf8');
 assert.ok(exceptionLifecycleMigration.includes('create table public.marsoul_admin_exceptions') && exceptionLifecycleMigration.includes('exception_key text not null unique'), 'Exception tracking must persist stable idempotent identities');
 assert.ok(exceptionLifecycleMigration.includes("status in ('open','acknowledged','resolved','reopened')") && exceptionLifecycleMigration.includes('source_last_seen_at'), 'Exception lifecycle must preserve explicit states and source last-seen metadata');
