@@ -1856,8 +1856,8 @@ $('#restaurantMenuList').addEventListener('click',async e=>{
   finally{restaurantShareBusy=false;}
   return;
  }
- const back=e.target.closest('#restaurantBackToList');if(back){selectedRestaurantId='';syncRestaurantMenuUrl('');drawRestaurantMenus();return;}
- const open=e.target.closest('[data-open-restaurant]');if(open){selectedRestaurantId=open.dataset.openRestaurant;syncRestaurantMenuUrl(selectedRestaurantId);const fold=document.querySelector('#restaurantCatalog')?.closest('details.customer-fold');if(fold)fold.open=true;drawRestaurantMenus();return;}
+ const back=e.target.closest('#restaurantBackToList');if(back){selectedRestaurantId='';restaurantDishSearchQuery='';restaurantDishCategory='all';syncRestaurantMenuUrl('');drawRestaurantMenus();return;}
+ const open=e.target.closest('[data-open-restaurant]');if(open){selectedRestaurantId=open.dataset.openRestaurant;restaurantDishSearchQuery='';restaurantDishCategory='all';syncRestaurantMenuUrl(selectedRestaurantId);const fold=document.querySelector('#restaurantCatalog')?.closest('details.customer-fold');if(fold)fold.open=true;drawRestaurantMenus();return;}
  const b=e.target.closest('[data-order-item]');if(!b)return;
  const item=restaurantMenuCache.find(x=>x.id===b.dataset.orderItem),restaurant=providers.find(x=>x.id===b.dataset.restaurant);if(!item||!restaurant)return;
  if(restaurantCartRestaurantId&&restaurantCartRestaurantId!==restaurant.id){
