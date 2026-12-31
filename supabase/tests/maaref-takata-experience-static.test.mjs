@@ -276,3 +276,7 @@ assert.match(workflow, /maaref-platform-deals-postgres\.test\.sql/, 'CI must run
 
 assert.match(platformDealsMigration, /platform_deal_server_now/, 'countdown must be calibrated against database time');
 assert.match(customer, /platform_deal_server_now/, 'customer countdown must use the database clock');
+
+assert.match(platformDealsMigration, /admin_review_platform_deal_participation/, 'platform admin must explicitly review restaurant participation');
+assert.match(admin, /id="platformDealParticipationList"/, 'owner dashboard must review deal partner applications');
+assert.match(admin, /admin_review_platform_deal_participation/, 'owner moderation must use the permission-checked review RPC');
