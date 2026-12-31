@@ -47,10 +47,11 @@ assert.match(customer, /قيمة الأصناف والإضافات:/, 'cart must
 assert.match(checkout, /ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false/, 'restaurant checkout must remain fail-closed until atomic order creation is approved');
 assert.match(checkout, /id="savedAddressBook"/, 'checkout must expose saved delivery addresses');
 assert.match(checkout, /ADDRESS_BOOK_LIMIT=8/, 'saved address book must have a bounded size');
-assert.match(checkout, /maaref_saved_delivery_addresses_v1_/, 'saved addresses must be namespaced per signed-in user');
-assert.match(checkout, /localStorage\.setItem\(addressBookKey\(\)/, 'address saving must remain device-local and explicit');
-assert.match(checkout, /setDeliveryPin\(row\.lat,row\.lng\)/, 'choosing a saved address must restore its map pin');
-assert.match(checkout, /العناوين تُحفظ محليًا في هذا المتصفح وعلى هذا الجهاز فقط/, 'checkout must disclose local-only address storage');
+assert.match(checkout, /customer_delivery_addresses/, 'saved addresses must load from the account-backed database table');
+assert.match(checkout, /save_customer_delivery_address/, 'address writes must use the validated server RPC');
+assert.match(checkout, /delete_customer_delivery_address/, 'address deletion must use the owner-scoped server RPC');
+assert.match(checkout, /setDeliveryPin\(Number\(row\.latitude\),Number\(row\.longitude\)\)/, 'choosing a saved address must restore its map pin');
+assert.match(checkout, /العناوين محفوظة في حسابك وتظهر بعد تسجيل الدخول من أجهزتك الأخرى/, 'checkout must disclose account-backed address storage');
 assert.match(checkout, /deleteDeliveryAddress/, 'customers must be able to delete saved addresses');
 
 
@@ -79,6 +80,10 @@ assert.match(foodOrderMigration, /A reason is required for rejection or cancella
 assert.match(foodOrderMigration, /restaurant_order_stage_events/, 'every restaurant stage transition must have an audit event');
 assert.match(foodOrderMigration, /list_restaurant_orders_v2/, 'restaurant app must receive authoritative stage timestamps');
 assert.match(foodOrderMigration, /list_customer_food_order_delivery_progress_impl/, 'customer delivery progress must use the atomic order lifecycle');
+assert.match(foodOrderMigration, /create table if not exists public\.customer_delivery_addresses/, 'saved addresses must have a cloud-backed schema');
+assert.match(foodOrderMigration, /customer_delivery_addresses_one_default_uidx/, 'each customer must have at most one default address');
+assert.match(foodOrderMigration, /A maximum of eight saved addresses is allowed/, 'server must enforce the address count limit');
+assert.match(foodOrderMigration, /user_id = \(select auth\.uid\(\)\)/, 'saved addresses must be isolated to the signed-in account');
 assert.doesNotMatch(foodOrderMigration, /insert into public\.offers/, 'atomic food checkout must not fabricate a customer-accepted restaurant offer');
 assert.match(restaurant, /list_restaurant_orders_v2/, 'restaurant app must read the v2 authoritative order contract');
 assert.match(restaurant, /update_restaurant_order_stage_v2/, 'restaurant app must write stage changes through the guarded RPC');
