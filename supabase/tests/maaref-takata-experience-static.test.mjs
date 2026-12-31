@@ -173,6 +173,8 @@ assert.match(courier, /submit_my_platform_courier_weekly_schedule/, 'weekly sche
 assert.match(courier, /list_my_platform_courier_weekly_schedules/, 'courier must be able to review submitted weekly schedule states');
 assert.match(courier, /لن تتغير صلاحية استقبال المهام قبل الاعتماد/, 'a submitted schedule must not silently activate courier availability');
 assert.match(weeklyCourierScheduleMigration, /admin_review_platform_courier_weekly_schedule/, 'weekly schedules must have an explicit management review contract');
+assert.match(weeklyCourierScheduleMigration, /A rejection reason is required/, 'server must require a reason when management rejects a weekly schedule');
+assert.match(weeklyCourierSchedulePostgresTest, /schedule rejection without a reason was unexpectedly accepted/, 'PostgreSQL integration test must cover rejection reason enforcement');
 assert.match(weeklyCourierScheduleMigration, /status='approved'/, 'only approved weekly schedules may affect courier availability');
 assert.match(weeklyCourierScheduleMigration, /Weekly schedules must start on Sunday/, 'server must enforce Sunday week boundaries');
 assert.match(weeklyCourierScheduleMigration, /Past weekly schedules cannot be submitted/, 'server must reject past weekly schedule submissions');
