@@ -95,6 +95,19 @@ begin
 end $price_secrecy$;
 reset role;
 
+-- Intermediate purchase RPC and legacy participant RLS policy must not survive the final migration.
+do $retired_intermediate$
+begin
+ if to_regprocedure('public.create_platform_deal_purchase_atomic_v1(uuid,uuid,uuid,integer,text,text)') is not null then
+  raise exception 'intermediate deal purchase RPC remains callable';
+ end if;
+ if exists(select 1 from pg_policies
+   where schemaname='public' and tablename='platform_deal_orders'
+     and policyname='platform_deal_orders_parties_read') then
+  raise exception 'legacy restaurant-participation RLS policy remains';
+ end if;
+end $retired_intermediate$;
+
 -- A customer buys at the retail price. The RPC derives buyer type from the caller's selected path
 -- but validates the organization path server-side; the caller cannot claim restaurant pricing.
 set role authenticated;
