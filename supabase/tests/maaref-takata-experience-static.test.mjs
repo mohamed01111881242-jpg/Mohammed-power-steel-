@@ -108,8 +108,8 @@ assert.match(foodOrderMigration, /restaurant_order_stage_events/, 'every restaur
 assert.match(foodOrderMigration, /list_restaurant_orders_v2/, 'restaurant app must receive authoritative stage timestamps');
 assert.match(foodOrderMigration, /list_customer_food_order_delivery_progress_impl/, 'customer delivery progress must use the atomic order lifecycle');
 const deliveryProgressImpl = foodOrderMigration.slice(foodOrderMigration.indexOf('create or replace function private.list_customer_food_order_delivery_progress_impl'), foodOrderMigration.indexOf('-- Cloud-backed customer addresses'));
-assert.doesNotMatch(deliveryProgressImpl, /join public\\.offers/, 'new atomic food orders must not require a legacy accepted-offer row for delivery progress');
-assert.match(deliveryProgressImpl, /r\\.created_by = \\(select auth\\.uid\\(\\)\\)/, 'delivery progress must be scoped to the authenticated order owner');
+assert.doesNotMatch(deliveryProgressImpl, /join public\.offers/, 'new atomic food orders must not require a legacy accepted-offer row for delivery progress');
+assert.match(deliveryProgressImpl, /r\.created_by = \(select auth\.uid\(\)\)/, 'delivery progress must be scoped to the authenticated order owner');
 assert.match(foodOrderMigration, /create table if not exists public\.customer_delivery_addresses/, 'saved addresses must have a cloud-backed schema');
 assert.match(foodOrderMigration, /customer_delivery_addresses_one_default_uidx/, 'each customer must have at most one default address');
 assert.match(foodOrderMigration, /A maximum of eight saved addresses is allowed/, 'server must enforce the address count limit');
