@@ -574,6 +574,7 @@ begin
 
   update public.restaurant_menu_item_inventory i
   set quantity_on_hand = i.quantity_on_hand + reservations.quantity,
+      updated_by = null,
       updated_at = v_now
   from (
     select menu_item_id, variant_name, sum(quantity)::integer as quantity
