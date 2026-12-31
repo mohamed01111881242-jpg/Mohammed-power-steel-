@@ -143,6 +143,14 @@ assert.match(liveTrackingMigration, /r\.created_by = \(select auth\.uid\(\)\)/, 
 const foodOrderFoundationMigration = readFileSync('supabase/migrations/20261231180000_maaref_food_order_domain_foundation.sql', 'utf8');
 assert.match(foodOrderFoundationMigration, /add column if not exists stage_started_at timestamptz/, 'food-order foundation must create the authoritative stage timestamp before tracking is installed');
 assert.match(liveTrackingMigration, /op\.stage_started_at/, 'tracking must read the stage timestamp introduced by the preceding food-order migration');
+const liveTrackingPostgresTest = readFileSync('supabase/tests/maaref-live-tracking-postgres.test.sql', 'utf8');
+const experienceWorkflow = readFileSync('.github/workflows/maaref-takata-experience-checks.yml', 'utf8');
+assert.match(liveTrackingPostgresTest, /location leaked before courier acceptance/, 'PostgreSQL integration test must cover pre-acceptance location secrecy');
+assert.match(liveTrackingPostgresTest, /customer can read another customer order/, 'PostgreSQL integration test must cover order ownership isolation');
+assert.match(liveTrackingPostgresTest, /stale courier location was exposed/, 'PostgreSQL integration test must cover stale location expiry');
+assert.match(liveTrackingPostgresTest, /company courier source isolation failed/, 'PostgreSQL integration test must cover courier source separation');
+assert.match(experienceWorkflow, /image: postgres:16/, 'CI must run tracking integration tests against disposable PostgreSQL');
+assert.match(experienceWorkflow, /maaref-live-tracking-postgres\.test\.sql/, 'CI must execute the live tracking PostgreSQL contract test');
 assert.match(liveTrackingMigration, /interval '2 minutes'/, 'live courier location must expire when stale');
 assert.match(liveTrackingMigration, /d\.status not in \('completed','cancelled'\)/, 'live courier location must stop after terminal delivery states');
 assert.match(liveTrackingMigration, /a\.assignment_status in \('accepted','heading_to_pickup','picked_up','heading_to_customer'\)/, 'courier location must not be exposed before the courier accepts the assignment');
