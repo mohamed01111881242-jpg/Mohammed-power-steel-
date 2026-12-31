@@ -2156,3 +2156,60 @@ links.forEach(a=>a.addEventListener('click',()=>{
 window.addEventListener('hashchange',()=>{const x=pairs.find(x=>x.a.getAttribute('href')===location.hash);if(x)mark(x.target);});
 })();
 </script>
+
+<script id="maaref-customer-smart-search-v1">
+(()=>{'use strict';
+const input=document.getElementById('searchInput'),wrap=input?.closest('.search');
+if(!input||!wrap||wrap.dataset.smartSearchV1)return;wrap.dataset.smartSearchV1='1';
+const list=document.createElement('div');list.id='maarefSearchSuggestions';list.className='maaref-search-suggestions';
+list.setAttribute('role','listbox');list.setAttribute('aria-label','اقتراحات البحث');list.hidden=true;
+wrap.appendChild(list);input.setAttribute('autocomplete','off');input.setAttribute('aria-controls',list.id);input.setAttribute('aria-expanded','false');
+let active=-1,renderToken=0;
+const normalize=v=>String(v||'').toLocaleLowerCase('ar').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').trim();
+const safe=v=>typeof esc==='function'?esc(v):String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function close(){list.hidden=true;input.setAttribute('aria-expanded','false');active=-1;}
+function candidates(q){
+ const nq=normalize(q),out=[];
+ const push=(kind,title,subtitle,value,score)=>{if(!title||!normalize(title).includes(nq)&&!normalize(subtitle).includes(nq))return;out.push({kind,title,subtitle,value,score});};
+ (Array.isArray(providers)?providers:[]).forEach(p=>push('provider',p.name,p.city||'نشاط على معارف',p.name,normalize(p.name).startsWith(nq)?100:65));
+ (Array.isArray(restaurantMenuCache)?restaurantMenuCache:[]).forEach(item=>{
+  const restaurant=(providers||[]).find(p=>p.id===item.organization_id);
+  push('item',item.name,(restaurant?.name||'مطعم')+' · '+(item.category||'وجبات'),item.name,normalize(item.name).startsWith(nq)?95:60);
+ });
+ const sectors=[['restaurant','مطاعم ووجبات'],['delivery','مندوب وتوصيل'],['bus','باص ورحلات'],['sports','رياضة وملاعب']];
+ sectors.forEach(([key,title])=>push('sector',title,'تصفح القسم',key,normalize(title).startsWith(nq)?90:50));
+ return out.sort((a,b)=>b.score-a.score).filter((x,i,a)=>a.findIndex(y=>y.kind===x.kind&&normalize(y.title)===normalize(x.title))===i).slice(0,7);
+}
+function render(){
+ const q=input.value.trim(),token=++renderToken;
+ if(q.length<2){close();return;}
+ const rows=candidates(q);
+ if(token!==renderToken)return;
+ if(!rows.length){list.innerHTML='<div class="maaref-search-empty">لا توجد اقتراحات مطابقة. اضغط «ابحث الآن» لعرض النتائج.</div>';list.hidden=false;input.setAttribute('aria-expanded','true');return;}
+ list.innerHTML=rows.map((x,i)=>'<button type="button" role="option" aria-selected="'+(i===active)+'" data-index="'+i+'" data-kind="'+safe(x.kind)+'" data-value="'+safe(x.value)+'"><span class="maaref-search-icon">'+(x.kind==='item'?'🍽️':x.kind==='provider'?'🏪':'⌕')+'</span><span><strong>'+safe(x.title)+'</strong><small>'+safe(x.subtitle)+'</small></span><span class="maaref-search-enter">↵</span></button>').join('');
+ list.hidden=false;input.setAttribute('aria-expanded','true');
+}
+function choose(button){
+ if(!button)return;
+ const kind=button.dataset.kind,value=button.dataset.value;
+ if(kind==='sector'){if(value==='bus'){location.href='./bus.html';return;}sector=value==='sports'?'sports':value;document.querySelectorAll('.sector').forEach(x=>x.classList.toggle('active',x.dataset.sector===sector));}
+ else if(kind==='item'){
+  sector='restaurant';const rs=document.getElementById('restaurantSearch');if(rs){rs.value=value;rs.dispatchEvent(new Event('input',{bubbles:true}));}
+ }else{const match=(providers||[]).find(p=>p.name===value);if(match)sector=match.account_type||'all';}
+ input.value=value;drawProviders();close();
+ const target=document.getElementById(kind==='item'?'restaurantCatalog':'providers');
+ target?.scrollIntoView({behavior:'smooth',block:'start'});
+}
+input.addEventListener('input',render);
+input.addEventListener('focus',render);
+input.addEventListener('keydown',e=>{
+ const options=[...list.querySelectorAll('[role="option"]')];
+ if(e.key==='ArrowDown'&&options.length){e.preventDefault();active=(active+1)%options.length;options.forEach((b,i)=>b.setAttribute('aria-selected',String(i===active)));options[active].scrollIntoView({block:'nearest'});}
+ else if(e.key==='ArrowUp'&&options.length){e.preventDefault();active=(active-1+options.length)%options.length;options.forEach((b,i)=>b.setAttribute('aria-selected',String(i===active)));options[active].scrollIntoView({block:'nearest'});}
+ else if(e.key==='Enter'&&!list.hidden&&options.length){e.preventDefault();choose(options[active>=0?active:0]);}
+ else if(e.key==='Escape')close();
+});
+list.addEventListener('click',e=>choose(e.target.closest('[role="option"]')));
+document.addEventListener('click',e=>{if(!wrap.contains(e.target))close();});
+})();
+</script>
