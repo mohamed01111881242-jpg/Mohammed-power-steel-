@@ -1025,7 +1025,7 @@ async function loadPlatformDeals(){
  const [dealsResult,clockResult]=await Promise.all([db.from('platform_deals').select('id,title,description,deal_type,components,original_price_egp,customer_price_egp,quantity_limit,minimum_order_quantity,quantity_unit,starts_at,ends_at,image_url,platform_deal_participations(id,organization_id,status,organizations(name,city))').eq('status','active').order('ends_at',{ascending:true}).limit(30),db.rpc('platform_deal_server_now')]);
  if(dealsResult.error){host.innerHTML='<div class="empty">تعذر تحميل صفقات معارف حاليًا. حاول التحديث لاحقًا.</div>';return;}
  if(!clockResult.error&&clockResult.data)maarefDealClockOffsetMs=Date.parse(clockResult.data)-Date.now();
- maarefPlatformDeals=dealsResult.data||[];renderPlatformDeals();tickPlatformDealCountdowns();
+ maarefPlatformDeals=dealsResult.data||[];renderPlatformDeals();if(selectedRestaurantId)drawRestaurantMenus();tickPlatformDealCountdowns();
  if(maarefDealCountdownTimer===null)maarefDealCountdownTimer=window.setInterval(tickPlatformDealCountdowns,1000);
 }
 $('#platformDealList')?.addEventListener('click',e=>{
