@@ -195,7 +195,7 @@ create table public.platform_deal_fulfillment (
   order_id uuid primary key references public.platform_deal_orders(id) on delete cascade,
   status text not null default 'awaiting_dispatch'
     check (status in ('awaiting_dispatch','preparing','ready','out_for_delivery','delivered','cancelled')),
-  delivery_task_id uuid,
+  delivery_task_id uuid references public.service_requests(id) on delete restrict,
   assigned_courier_source text check (assigned_courier_source is null or assigned_courier_source in ('maaref_direct','marsoul_free','delivery_company')),
   tracking_reference text,
   updated_by uuid references auth.users(id),
