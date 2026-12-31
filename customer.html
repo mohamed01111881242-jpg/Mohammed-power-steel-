@@ -1026,7 +1026,7 @@ $('#marketplaceProductControls')?.addEventListener('click',e=>{const b=e.target.
 $('#marketplaceProductList')?.addEventListener('click',e=>{const fav=e.target.closest('[data-favorite-product]');if(fav){const id=fav.dataset.favoriteProduct,on=!getMarketplaceFavorites().includes(id);setMarketplaceFavorite(id,on);drawMarketplaceProducts();return;}const b=e.target.closest('[data-market-product]');if(!b)return;const p=marketplaceProductsCache.find(x=>x.id===b.dataset.marketProduct);if(!p)return;$('#requestKind').value='product';$('#requestDetails').value='أرغب في طلب المنتج التالي: '+p.title+'\nالنشاط: '+(p.organizations?.name||'')+'\nالسعر المعروض: '+Number(p.price_egp||0).toLocaleString('ar-EG')+' جنيه\nيرجى تأكيد التوفر والتفاصيل وموعد التسليم.';if(p.organizations?.city)$('#requestCity').value=p.organizations.city;$('#request').scrollIntoView({behavior:'smooth'});});
 
 const labels={company:'شركة',contractor:'مقاول',workshop:'ورشة',factory:'مصنع',professional:'مهني / صنايعي',supplier:'مورد',restaurant:'مطعم',delivery_company:'شركة توصيل'};
-const customerSectionParam=new URLSearchParams(location.search).get('section');let user=null,providers=[],sector=customerSectionParam||'all',customerOrgId=null,customerOrgUserId=null,customerOrgPromise=null,customerRequestSubmitting=false;
+const customerSectionParam=new URLSearchParams(location.search).get('section');let user=null,providers=[],sector=customerSectionParam||'all',customerOrgId=null,customerOrgUserId=null,customerOrgPromise=null,customerRequestSubmitting=false;\nconst foodDeliveryQuotes=new Map();
 
 // Dedicated sector routes: move the existing live sections into the category shell.
 // This keeps one source of truth for the data and avoids duplicate IDs or duplicate queries.
@@ -1230,7 +1230,7 @@ async function loadCustomerRequests(){
     }else{
      foodProgressHtml='<div class="notice">🍽️ طلبك وصل إلى المطعم، وفي انتظار قبول المطعم للطلب.</div>';
     }
-    const deliveryLabels={not_created:'لم تُنشأ مهمة التوصيل بعد',waiting_for_courier:'جارٍ البحث عن مندوب متاح',waiting_company_partner:'بانتظار رد شركة التوصيل',company_partner_accepted:'شركة التوصيل قبلت المهمة',offered:'تم إرسال المهمة لمندوب — بانتظار رده',accepted:'المندوب قبل المهمة',heading_to_pickup:'المندوب في طريقه إلى المطعم',picked_up:'المندوب استلم الطلب',heading_to_customer:'المندوب في طريقه إليك',delivered:'تم تسليم الطلب بنجاح',cancelled:'تم إلغاء مهمة التوصيل',declined:'تم رفض العرض — جارٍ البحث عن بديل',failed:'تعذر تنفيذ التوصيل'};
+    const deliveryLabels={not_created:'لم تُنشأ مهمة التوصيل بعد',awaiting_customer_quote:'بانتظار موافقتك على أجرة الطريق',waiting_for_courier:'جارٍ البحث عن مندوب متاح',waiting_company_partner:'بانتظار رد شركة التوصيل',company_partner_accepted:'شركة التوصيل قبلت المهمة',offered:'تم إرسال المهمة لمندوب — بانتظار رده',accepted:'المندوب قبل المهمة',heading_to_pickup:'المندوب في طريقه إلى المطعم',picked_up:'المندوب استلم الطلب',heading_to_customer:'المندوب في طريقه إليك',delivered:'تم تسليم الطلب بنجاح',cancelled:'تم إلغاء مهمة التوصيل',declined:'تم رفض العرض — جارٍ البحث عن بديل',failed:'تعذر تنفيذ التوصيل'};
     if(delivery&&delivery.delivery_state!=='not_created'){
      const deliverySteps=['accepted','heading_to_pickup','picked_up','heading_to_customer','delivered'],deliveryIndex=deliverySteps.indexOf(delivery.delivery_state);
      const stepLabels=['قبول المندوب','في الطريق للمطعم','استلام الوجبة','في الطريق إليك','تم التسليم'];
@@ -1238,7 +1238,13 @@ async function loadCustomerRequests(){
      const liveLat=delivery.courier_latitude==null?NaN:Number(delivery.courier_latitude),liveLng=delivery.courier_longitude==null?NaN:Number(delivery.courier_longitude);
      const hasLiveCourierLocation=Number.isFinite(liveLat)&&liveLat>=-90&&liveLat<=90&&Number.isFinite(liveLng)&&liveLng>=-180&&liveLng<=180&&!!delivery.courier_location_updated_at;
      const liveCourierLocationHtml=hasLiveCourierLocation?'<div style="margin:10px 0;padding:10px;border-radius:10px;background:#eaf7ef;border:1px solid #c5e7d0"><strong style="font-size:13px;color:#176b3a">📍 موقع المندوب المباشر</strong><p class="muted" style="margin:4px 0">آخر تحديث للموقع: '+esc(new Date(delivery.courier_location_updated_at).toLocaleTimeString('ar-EG'))+' · يتجدد تلقائيًا أثناء فتح الصفحة.</p><a href="https://www.google.com/maps?q='+encodeURIComponent(liveLat+','+liveLng)+'" target="_blank" rel="noopener noreferrer" style="font-weight:800">عرض موقع المندوب على الخريطة</a></div>':(delivery.courier_source&&['accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(delivery.delivery_state)?'<p class="muted" style="margin:8px 0">المندوب مخصص للطلب، لكن تحديث الموقع غير متاح حاليًا أو أن آخر إشارة أقدم من دقيقتين.</p>':'');
-     deliveryProgressHtml='<div style="margin:12px 0;padding:12px;border-radius:12px;background:#f1f7ff;border:1px solid #cbdcf2"><strong>🛵 متابعة المندوب</strong><p style="margin:8px 0;font-weight:800">'+esc(deliveryLabels[delivery.delivery_state]||'حالة التوصيل: '+delivery.delivery_state)+'</p>'+stepHtml+liveCourierLocationHtml+(delivery.courier_name?'<p class="muted" style="margin:4px 0">اسم المندوب: '+esc(delivery.courier_name)+'</p>':'')+(delivery.delivery_updated_at?'<p class="muted" style="margin:4px 0">آخر تحديث: '+esc(new Date(delivery.delivery_updated_at).toLocaleString('ar-EG'))+'</p>':'')+'</div>';
+     const savedQuote=foodDeliveryQuotes.get(r.id);
+     const quoteActionHtml=delivery.delivery_state==='awaiting_customer_quote'
+      ? (savedQuote
+        ? '<div style="margin-top:10px;padding:10px;border-radius:10px;background:#fff8e7;border:1px solid #efdfb1"><strong>عرض أجرة التوصيل</strong><p class="muted">المسافة على الطريق: '+Number(savedQuote.road_distance_km).toLocaleString('ar-EG')+' كم · الوقت التقريبي: '+Number(savedQuote.estimated_minutes).toLocaleString('ar-EG')+' دقيقة</p><p style="font-size:18px;font-weight:900;color:#ff5a00">رسوم التوصيل: '+Number(savedQuote.delivery_fee_egp).toLocaleString('ar-EG')+' جنيه</p><p class="muted">العرض صالح حتى '+esc(new Date(savedQuote.quote_expires_at).toLocaleTimeString('ar-EG'))+'. لن يبدأ الإسناد إلا بعد موافقتك.</p><button type="button" data-food-delivery-approve="'+esc(r.id)+'" data-quote-id="'+esc(savedQuote.quote_id)+'">أوافق على الرسوم وابدأ التوصيل</button></div>'
+        : '<button type="button" data-food-delivery-quote="'+esc(r.id)+'">احسب أجرة التوصيل على الطريق</button>')
+      : '';
+     deliveryProgressHtml='<div style="margin:12px 0;padding:12px;border-radius:12px;background:#f1f7ff;border:1px solid #cbdcf2"><strong>🛵 متابعة المندوب</strong><p style="margin:8px 0;font-weight:800">'+esc(deliveryLabels[delivery.delivery_state]||'حالة التوصيل: '+delivery.delivery_state)+'</p>'+stepHtml+liveCourierLocationHtml+(delivery.courier_name?'<p class="muted" style="margin:4px 0">اسم المندوب: '+esc(delivery.courier_name)+'</p>':'')+(delivery.delivery_updated_at?'<p class="muted" style="margin:4px 0">آخر تحديث: '+esc(new Date(delivery.delivery_updated_at).toLocaleString('ar-EG'))+'</p>':'')+quoteActionHtml+'</div>';
     }else if(progress?.restaurant_status==='ready'){
      deliveryProgressHtml='<div class="notice">الوجبة جاهزة، وجارٍ إنشاء مهمة التوصيل أو إسنادها إلى مندوب.</div>';
     }
@@ -1274,6 +1280,35 @@ $('#customerRequestList').addEventListener('submit',async function(event){
  await loadCustomerRequests();
 });
 $('#customerRequestList').addEventListener('click',async function(event){
+ const quoteButton=event.target.closest('[data-food-delivery-quote]');
+ if(quoteButton){
+  const orderId=quoteButton.dataset.foodDeliveryQuote;
+  if(!user){alert('سجّل الدخول لحساب أجرة التوصيل.');return;}
+  quoteButton.disabled=true;quoteButton.textContent='جارٍ حساب الطريق والتعريفة...';
+  try{
+   const {data,error}=await db.functions.invoke('delivery-route-quote',{body:{food_order_request_id:orderId}});
+   if(error)throw error;
+   if(!data?.success||!data.quote_id)throw new Error(data?.error||'تعذر إنشاء عرض أجرة التوصيل.');
+   foodDeliveryQuotes.set(orderId,data);
+   await loadCustomerRequests();
+  }catch(error){alert('تعذر حساب أجرة التوصيل: '+(error.message||String(error)));quoteButton.disabled=false;quoteButton.textContent='إعادة حساب أجرة التوصيل';}
+  return;
+ }
+ const approveButton=event.target.closest('[data-food-delivery-approve]');
+ if(approveButton){
+  const orderId=approveButton.dataset.foodDeliveryApprove,quoteId=approveButton.dataset.quoteId;
+  if(!user){alert('سجّل الدخول للموافقة على رسوم التوصيل.');return;}
+  if(!confirm('هل توافق على رسوم التوصيل المعروضة؟ لن يتم إرسال المندوب قبل موافقتك.'))return;
+  approveButton.disabled=true;approveButton.textContent='جارٍ اعتماد الرسوم وإرسال المهمة...';
+  try{
+   const {data,error}=await db.rpc('approve_restaurant_food_order_delivery_quote_v2',{p_food_order_request_id:orderId,p_quote_id:quoteId});
+   if(error)throw error;
+   foodDeliveryQuotes.delete(orderId);
+   alert('تم اعتماد أجرة التوصيل وإطلاق الإسناد. يمكنك متابعة المندوب من نفس الطلب.');
+   await loadCustomerRequests();
+  }catch(error){alert('لم يتم اعتماد الرسوم أو إرسال المندوب: '+(error.message||String(error)));approveButton.disabled=false;approveButton.textContent='إعادة المحاولة';}
+  return;
+ }
  const reorder=event.target.closest('[data-reorder-food]');
  if(reorder){
   const requestId=reorder.dataset.reorderFood;
