@@ -10,6 +10,7 @@ const admin = readFileSync('admin.html', 'utf8');
 const workflow = readFileSync('.github/workflows/maaref-takata-experience-checks.yml', 'utf8');
 const theme = readFileSync('maaref-takata-experience.css', 'utf8');
 const foodOrderMigration = readFileSync('supabase/migrations/20261231180000_maaref_food_order_domain_foundation.sql', 'utf8');
+const foodOrderReadyDispatchMigration = readFileSync('supabase/migrations/20261231210000_maaref_food_order_ready_dispatch_atomic.sql', 'utf8');
 const weeklyCourierScheduleMigration = readFileSync('supabase/migrations/20261231200000_maaref_platform_courier_weekly_schedule_api.sql', 'utf8');
 const originalWeeklyCourierScheduleMigration = readFileSync('supabase/migrations/20261229232140_add_platform_courier_weekly_schedules.sql', 'utf8');
 const weeklyCourierSchedulePostgresTest = readFileSync('supabase/tests/maaref-courier-weekly-schedule-postgres.test.sql', 'utf8');
@@ -168,7 +169,6 @@ assert.match(customer, /عرض موقع المندوب على الخريطة/, '
 assert.match(customer, /يتجدد تلقائيًا أثناء فتح الصفحة/, 'customer must disclose automatic refresh of courier position');
 assert.match(liveTrackingMigration, /r\.created_by = \(select auth\.uid\(\)\)/, 'live courier location must be restricted to the food-order owner');
 const foodOrderFoundationMigration = readFileSync('supabase/migrations/20261231180000_maaref_food_order_domain_foundation.sql', 'utf8');
-const foodOrderReadyDispatchMigration = readFileSync('supabase/migrations/20261231210000_maaref_food_order_ready_dispatch_atomic.sql', 'utf8');
 assert.match(foodOrderFoundationMigration, /add column if not exists stage_started_at timestamptz/, 'food-order foundation must create the authoritative stage timestamp before tracking is installed');
 assert.match(liveTrackingMigration, /op\.stage_started_at/, 'tracking must read the stage timestamp introduced by the preceding food-order migration');
 const liveTrackingPostgresTest = readFileSync('supabase/tests/maaref-live-tracking-postgres.test.sql', 'utf8');
