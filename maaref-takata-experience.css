@@ -117,3 +117,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .maaref-deal-partners span{font-size:13px}
 .maaref-platform-deal .promo-countdown{font-weight:800;color:#a24b00;font-variant-numeric:tabular-nums}
 #platformDealAdminForm .full{grid-column:1/-1}
+
+.maaref-deal-partner-link{display:block;padding:7px 9px;border-radius:9px;background:#fff;color:#165c3d;font-weight:700}
+.maaref-deal-partner-link:hover{background:#e5f5eb}
