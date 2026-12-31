@@ -111,3 +111,40 @@ test('courier login screen remains usable on a mobile viewport', async ({ page }
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 2);
   expect(writes).toEqual([]);
 });
+
+test('owner dashboard remains locked behind the owner sign-in gate', async ({ page }) => {
+  const writes = await openReadOnly(page, '/admin.html');
+  await expect(page).toHaveTitle(/لوحة المالك والإدارة/);
+  await expect(page.locator('#cloudAuthCard')).toBeVisible();
+  await expect(page.locator('#adminEmail')).toBeVisible();
+  await expect(page.locator('#adminPassword')).toBeVisible();
+  await expect(page.locator('#adminSignInBtn')).toBeVisible();
+  await expect(page.locator('#cloudOrgBox')).toBeHidden();
+  await expect(page.locator('.side')).toBeHidden();
+  await expect(page.locator('.page').first()).toBeHidden();
+  expect(writes).toEqual([]);
+});
+
+test('service provider workspace stays behind its own account gate', async ({ page }) => {
+  const writes = await openReadOnly(page, '/provider.html');
+  await expect(page).toHaveTitle(/بوابة مقدم الخدمة/);
+  await expect(page.locator('#authCard')).toBeVisible();
+  await expect(page.locator('#authEmail')).toBeVisible();
+  await expect(page.locator('#authPassword')).toBeVisible();
+  await expect(page.locator('#workspace')).toBeHidden();
+  await expect(page.locator('#providerSetup')).toBeHidden();
+  expect(writes).toEqual([]);
+});
+
+test('owner and provider entry screens fit mobile width', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ['/admin.html', '/provider.html']) {
+    await openReadOnly(page, path);
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      content: document.documentElement.scrollWidth
+    }));
+    expect(dimensions.content, path + ' should not overflow horizontally')
+      .toBeLessThanOrEqual(dimensions.viewport + 2);
+  }
+});
