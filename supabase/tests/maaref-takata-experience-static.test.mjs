@@ -107,13 +107,13 @@ assert.match(foodOrderPostgresTest, /Invalid order payload left partial order ro
 assert.match(foodOrderPostgresTest, /Insufficient stock left a partial order/, 'food-order integration must prove stock exhaustion rollback');
 assert.match(foodOrderPostgresTest, /Failed delivery creation left the food order in ready state/, 'food-order integration must prove ready-state rollback when dispatch fails');
 assert.match(foodOrderPostgresTest, /Courier dispatch was not idempotent/, 'food-order integration must prove delivery task idempotency');
-assert.match(foodOrderReadyDispatchMigration, /update_restaurant_order_stage_v2[\\s\\S]*create_restaurant_food_order_delivery_request/, 'ready transition and delivery creation must share one server transaction');
+assert.ok(foodOrderReadyDispatchMigration.indexOf('update_restaurant_order_stage_v2') >= 0 && foodOrderReadyDispatchMigration.indexOf('create_restaurant_food_order_delivery_request') > foodOrderReadyDispatchMigration.indexOf('update_restaurant_order_stage_v2'), 'ready transition and delivery creation must share one server transaction');
 assert.match(restaurant, /mark_restaurant_food_order_ready_and_dispatch_v2/, 'restaurant ready action must call the atomic dispatch RPC');
 assert.match(foodOrderPostgresTest, /Customer cancellation did not restore stock/, 'food-order integration must prove atomic stock restoration on customer cancellation');
 assert.match(foodOrderPostgresTest, /Restaurant rejection did not restore stock/, 'food-order integration must prove atomic stock restoration on restaurant rejection');
 assert.match(foodOrderPostgresTest, /Cross-customer cancellation unexpectedly succeeded/, 'food-order integration must prove customer ownership isolation');
 assert.match(foodOrderPostgresTest, /RLS exposed another customer address/, 'address-book integration must prove row-level ownership isolation');
-assert.match(foodOrderPostgresTest, /Restaurant ready transition failed/, 'food-order integration must cover restaurant preparation and ready transitions');
+assert.match(foodOrderPostgresTest, /mark_restaurant_food_order_ready_and_dispatch_v2/, 'food-order integration must cover the atomic restaurant ready and dispatch transition');
 assert.match(workflow, /maaref-food-order-postgres\.test\.sql/, 'CI must apply the full food-order migration to a disposable PostgreSQL fixture');
 
 assert.ok(foodOrderMigration.includes("or coalesce(v_item->>'menu_item_id', '') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'"), 'atomic order RPC must validate a complete UUID before casting the menu item id');
