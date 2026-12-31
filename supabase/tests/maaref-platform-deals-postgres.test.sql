@@ -49,11 +49,11 @@ insert into public.memberships(organization_id,user_id,member_role) values
  ('20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000003','owner');
 insert into public.platform_deals(
  id,title,description,deal_type,components,customer_price_egp,original_price_egp,
- restaurant_target_price_egp,duration_hours,status
+ restaurant_target_price_egp,duration_hours,status,created_by
 ) values (
  '30000000-0000-4000-8000-000000000001','وجبة العائلة','وجبة مجمعة','meal_bundle',
  '[{"name":"شاورما"},{"name":"أرز"},{"name":"خضار"}]'::jsonb,
- 150,190,110,48,'active'
+ 150,190,110,48,'active','10000000-0000-4000-8000-000000000001'
 );
 do $$
 declare v_start timestamptz; v_end timestamptz;
