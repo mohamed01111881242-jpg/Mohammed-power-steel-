@@ -163,7 +163,8 @@ async function setAvailability(on){if(on){if('Notification'in window&&Notificati
 const {error}=await db.rpc('marsoul_set_presence',{p_is_available:on,p_latitude:lat,p_longitude:lng,p_city:(profile?.service_cities||[])[0]||'',p_location_permission:on?'granted':'unknown'});
 if(error){alert(error.message);return;}if(on){const nativeReady=await startNativeTracking();if(!nativeReady){await db.rpc('marsoul_set_presence',{p_is_available:false,p_latitude:lat,p_longitude:lng,p_city:(profile?.service_cities||[])[0]||'',p_location_permission:'disabled'});await refreshProfile();alert('لم يتم تشغيل خدمة الموقع بالخلفية؛ لم نترك حسابك متاحًا لاستقبال المهام.');return;}}else stopNativeTracking();await refreshProfile();}
 async function loadWallet(){const {data,error}=await db.rpc('marsoul_get_my_wallet_summary');if(error){$('wallet').innerHTML='<div class="notice error">'+esc(error.message)+'</div>';return;}const w=data||{};$('wallet').innerHTML=[['الأرباح المتاحة',w.earnings_balance],['العهدة',w.custody_balance],['مديونية التحصيل',w.collection_due_balance],['طلبات صرف محجوزة',w.reserved_payouts]].map(x=>'<div class="metric"><span class="muted">'+x[0]+'</span><strong>'+Number(x[1]||0).toFixed(2)+' ج</strong></div>').join('');}
-function normalizeAuthEmail(value){return String(value||'').normalize('NFKC').replace(/\p{Cf}/gu,'').trim().toLowerCase();}
+function normalizeAuthEmail(value){return String(value||'').normalize('NFKC').replace(/[\\p{Cf}\\u200B-\\u200D\\uFEFF]/gu,'').trim().toLowerCase();}
+function isValidAuthEmail(value){const email=normalizeAuthEmail(value);return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/u.test(email);}
 async function login(){const email=normalizeAuthEmail($('email').value);try{const {data,error}=await db.auth.signInWithPassword({email,password:$('password').value});if(error)throw error;signupMode=false;user=data.user;$('connectionState').textContent='متصل بحسابك';await loadSession();}catch(error){$('connectionState').textContent=navigator.onLine?'الخدمة غير متاحة':'لا يوجد اتصال بالإنترنت';msg('authMessage',error?.message||'تعذر تسجيل الدخول. تحقق من الاتصال وحاول مرة أخرى.',true);}}
 async function loadSession(){try{await refreshProfile();if(profile?.approval_status==='approved'){initMap();await loadWallet();if(profile.is_available){const ready=await startNativeTracking();if(!ready){await db.rpc('marsoul_set_presence',{p_is_available:false,p_latitude:lat,p_longitude:lng,p_city:(profile.service_cities||[])[0]||'',p_location_permission:'disabled'});await refreshProfile();}}if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(()=>{loadOffers();if(profile?.is_available&&!window.MaarefMarsoulNative)updateLocation();},12000);}}catch(e){msg('authMessage',e.message,true);}}
 async function logout(){if(profile?.is_available){try{await db.rpc('marsoul_set_presence',{p_is_available:false,p_latitude:lat,p_longitude:lng,p_city:(profile.service_cities||[])[0]||'',p_location_permission:'disabled'});}catch(_){}}stopNativeTracking();if(watchId!==null)navigator.geolocation.clearWatch(watchId);if(refreshTimer)clearInterval(refreshTimer);await db.auth.signOut();user=null;profile=null;$('connectionState').textContent='غير متصل';showApp(false);}
@@ -210,21 +211,40 @@ document.querySelector('#register').addEventListener('click',e=>{
  if(prev)setRegistrationStep(Number(prev.dataset.regPrev));
 });
 $('createAccount').onclick=async()=>{
+ const button=$('createAccount');
  const emailInput=$('registerEmail'),email=normalizeAuthEmail(emailInput.value),password=$('registerPassword').value;
- // Normalize hidden bidirectional/format characters before native email validation.
  emailInput.value=email;
- if(!email||!emailInput.checkValidity()||/\s/u.test(email)){msg('registerMessage','راجع صيغة البريد الإلكتروني واكتبه بدون مسافات.',true);return;}
- if(password.length<8){msg('registerMessage','كلمة المرور يجب ألا تقل عن 8 أحرف.',true);return;}
- let data,error;
- try{({data,error}=await db.auth.signUp({email,password,options:{data:{account_type:'marsoul_courier'}}}));}
- catch(networkError){$('connectionState').textContent=navigator.onLine?'تعذر الوصول لخدمة التسجيل':'لا يوجد اتصال بالإنترنت';msg('registerMessage','تعذر الاتصال بخدمة إنشاء الحساب. افحص الإنترنت ثم أعد المحاولة. لم يتم تأكيد إنشاء الحساب.',true);return;}
- if(error){
-  const duplicate=error.code==='user_already_exists'||/already registered|already exists/i.test(error.message||'');
-  if(duplicate){const existing=await db.auth.signInWithPassword({email,password});if(existing.error){msg('registerMessage','هذا البريد مرتبط بحساب موجود. سجّل الدخول من الشاشة الرئيسية بكلمة مرور الحساب الحالية.',true);return;}user=existing.data.user;signupMode=false;$('connectionState').textContent='متصل';$('accountEmailWrap').classList.add('hidden');$('accountPasswordWrap').classList.add('hidden');await loadSession();setRegistrationStep(1);msg('registerMessage','تم الدخول بالحساب الموجود؛ أكمل بياناتك دون إنشاء حساب جديد.');return;}
-  msg('registerMessage',error.message,true);return;
+ if(!isValidAuthEmail(email)){msg('registerMessage','صيغة البريد الإلكتروني غير صحيحة. اكتب بريدًا مثل name@example.com بدون مسافات.',true);emailInput.focus();return;}
+ if(Array.from(password).length<8){msg('registerMessage','كلمة المرور يجب ألا تقل عن 8 أحرف.',true);$('registerPassword').focus();return;}
+ button.disabled=true;button.textContent='جارٍ إنشاء الحساب…';
+ try{
+  const {data,error}=await db.auth.signUp({email,password,options:{data:{account_type:'marsoul_courier'}}});
+  if(error){
+   const duplicate=error.code==='user_already_exists'||/already registered|already exists/i.test(error.message||'');
+   if(duplicate){
+    const existing=await db.auth.signInWithPassword({email,password});
+    if(existing.error){msg('registerMessage','هذا البريد مرتبط بحساب موجود. سجّل الدخول من الشاشة الرئيسية بكلمة مرور الحساب الحالية.',true);return;}
+    user=existing.data.user;signupMode=false;$('connectionState').textContent='متصل بحسابك';
+    $('accountEmailWrap').classList.add('hidden');$('accountPasswordWrap').classList.add('hidden');
+    await loadSession();setRegistrationStep(1);
+    msg('registerMessage','تم الدخول بالحساب الموجود؛ أكمل بياناتك دون إنشاء حساب جديد.');return;
+   }
+   msg('registerMessage',error.message||'تعذر إنشاء الحساب. حاول مرة أخرى.',true);return;
+  }
+  if(data?.session&&data?.user){
+   user=data.user;signupMode=false;$('connectionState').textContent='متصل بحسابك';
+   $('accountEmailWrap').classList.add('hidden');$('accountPasswordWrap').classList.add('hidden');
+   await loadSession();verifiedEmail=user?.email_confirmed_at?normalizeAuthEmail(user.email):'';
+   msg('registerMessage',verifiedEmail?'تم إنشاء الحساب والبريد مؤكد. يمكنك استكمال بياناتك.':'تم إنشاء الحساب. افتح رسالة تأكيد البريد الإلكتروني ثم سجّل الدخول لإكمال طلب المندوب.',!verifiedEmail);
+  }else{
+   msg('registerMessage','أُرسل طلب إنشاء الحساب. افتح رسالة تأكيد البريد الإلكتروني، ثم سجّل الدخول بنفس الحساب لإكمال طلب المندوب.');
+  }
+ }catch(error){
+  $('connectionState').textContent=navigator.onLine?'تعذر إتمام طلب التسجيل':'لا يوجد اتصال بالإنترنت';
+  msg('registerMessage','لم نتمكن من إكمال التسجيل بسبب مشكلة اتصال أو استجابة من الخدمة. لم نؤكد إنشاء الحساب؛ افحص الاتصال ثم حاول مرة واحدة.',true);
+ }finally{
+  button.disabled=false;button.textContent='إنشاء حساب الدخول';
  }
- if(data.session&&data.user){user=data.user;signupMode=false;$('connectionState').textContent='متصل';$('accountEmailWrap').classList.add('hidden');$('accountPasswordWrap').classList.add('hidden');await loadSession();verifiedEmail=user?.email_confirmed_at?normalizeAuthEmail(user.email):'';msg('registerMessage',verifiedEmail?'تم إنشاء الحساب والبريد مؤكد. يمكنك استكمال بياناتك.':'تم إنشاء الحساب. افتح رسالة تأكيد البريد الإلكتروني ثم سجّل الدخول لإكمال الطلب.',!verifiedEmail);}
- else{msg('registerMessage','تم إنشاء الحساب. أكد بريدك الإلكتروني أولًا، ثم سجّل الدخول بنفس الحساب لإكمال طلب المندوب.');}
 };
 /* Paid phone SMS OTP flow removed; confirmed email is the account-verification factor. */
 $('vehicle').addEventListener('change',()=>{if(registrationStep===3)setRegistrationStep(3);if(registrationStep===4)setRegistrationStep(4);});
