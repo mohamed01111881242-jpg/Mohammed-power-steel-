@@ -13,6 +13,7 @@ const foodOrderMigration = readFileSync('supabase/migrations/20261231180000_maar
 const weeklyCourierScheduleMigration = readFileSync('supabase/migrations/20261231200000_maaref_platform_courier_weekly_schedule_api.sql', 'utf8');
 const originalWeeklyCourierScheduleMigration = readFileSync('supabase/migrations/20261229232140_add_platform_courier_weekly_schedules.sql', 'utf8');
 const weeklyCourierSchedulePostgresTest = readFileSync('supabase/tests/maaref-courier-weekly-schedule-postgres.test.sql', 'utf8');
+const foodOrderPostgresTest = readFileSync('supabase/tests/maaref-food-order-postgres.test.sql', 'utf8');
 function assertInlineScriptsParse(filename, html) {
   const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
   let parsed = 0;
@@ -98,6 +99,17 @@ assert.equal((foodOrderMigration.match(/^begin;$/gmi)||[]).length, 1, 'food orde
 assert.equal((foodOrderMigration.match(/^commit;$/gmi)||[]).length, 1, 'food order migration must contain exactly one transaction commit');
 assert.match(foodOrderMigration, /commit;\s*$/, 'no SQL fragments may appear after the migration commit');
 assert.match(foodOrderMigration, /private\.food_order_idempotency/, 'food order creation must persist idempotency state');
+assert.match(foodOrderPostgresTest, /Full isolated PostgreSQL integration fixture/, 'food-order lifecycle must have a disposable PostgreSQL integration fixture');
+assert.match(foodOrderPostgresTest, /Idempotent retry created a duplicate food order/, 'food-order integration must prove retry idempotency');
+assert.match(foodOrderPostgresTest, /Changed payload unexpectedly reused an idempotency key/, 'food-order integration must reject changed idempotency payloads');
+assert.match(foodOrderPostgresTest, /Invalid order payload left partial order rows/, 'food-order integration must prove malformed payload rollback');
+assert.match(foodOrderPostgresTest, /Customer cancellation did not restore stock/, 'food-order integration must prove atomic stock restoration on customer cancellation');
+assert.match(foodOrderPostgresTest, /Restaurant rejection did not restore stock/, 'food-order integration must prove atomic stock restoration on restaurant rejection');
+assert.match(foodOrderPostgresTest, /Cross-customer cancellation unexpectedly succeeded/, 'food-order integration must prove customer ownership isolation');
+assert.match(foodOrderPostgresTest, /RLS exposed another customer address/, 'address-book integration must prove row-level ownership isolation');
+assert.match(foodOrderPostgresTest, /Restaurant ready transition failed/, 'food-order integration must cover restaurant preparation and ready transitions');
+assert.match(experienceWorkflow, /maaref-food-order-postgres\.test\.sql/, 'CI must apply the full food-order migration to a disposable PostgreSQL fixture');
+
 assert.ok(foodOrderMigration.includes("or coalesce(v_item->>'menu_item_id', '') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'"), 'atomic order RPC must validate a complete UUID before casting the menu item id');
 assert.ok(foodOrderMigration.includes("or coalesce(v_item->>'quantity', '') !~ '^(?:[1-9]|[1-4][0-9]|50)$'"), 'atomic order RPC must reject invalid quantities before casting');
 assert.ok(foodOrderMigration.includes("raise exception 'Invalid food order item payload';"), 'malformed item payloads must fail closed before order writes');
