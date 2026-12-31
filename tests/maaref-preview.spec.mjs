@@ -44,8 +44,8 @@ test('checkout page renders but remains fail-closed without submitting an order'
   const writes = await openReadOnly(page, '/restaurant-checkout.html');
   await expect(page.locator('h1')).toContainText('إتمام طلب الوجبة');
   await expect(page.locator('#confirmOrder')).toBeHidden();
-  const body = await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor);
-  expect(body).toBe('rgb(255, 250, 240)');
+  const rootBackground = await page.locator('html').evaluate(el => getComputedStyle(el).backgroundColor);
+  expect(rootBackground).toBe('rgb(255, 250, 240)');
   expect(writes).toEqual([]);
 });
 
@@ -57,15 +57,21 @@ test('unified app shell loads the customer iframe', async ({ page }) => {
   expect(writes).toEqual([]);
 });
 
-test('customer and restaurant layouts fit a mobile viewport', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ['/customer.html', '/restaurant.html', '/restaurant-checkout.html']) {
-    await openReadOnly(page, path);
-    const dimensions = await page.evaluate(() => ({
-      viewport: document.documentElement.clientWidth,
-      content: document.documentElement.scrollWidth
-    }));
-    expect(dimensions.content, path + ' should not create page-level horizontal overflow')
-      .toBeLessThanOrEqual(dimensions.viewport + 2);
+test('customer and restaurant layouts fit a mobile viewport', async ({ page, browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    for (const path of ['/customer.html', '/restaurant.html', '/restaurant-checkout.html']) {
+      const mobilePage = await context.newPage();
+      await openReadOnly(mobilePage, path);
+      const dimensions = await mobilePage.evaluate(() => ({
+        viewport: document.documentElement.clientWidth,
+        content: document.documentElement.scrollWidth
+      }));
+      expect(dimensions.content, path + ' should not create page-level horizontal overflow')
+        .toBeLessThanOrEqual(dimensions.viewport + 2);
+      await mobilePage.close();
+    }
+  } finally {
+    await context.close();
   }
 });
