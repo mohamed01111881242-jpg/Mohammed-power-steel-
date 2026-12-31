@@ -162,6 +162,7 @@ create table public.delivery_route_quotes (
   delivery_fee_egp numeric not null,
   quote_created_at timestamptz not null default now(),
   quote_expires_at timestamptz not null,
+  approval_token uuid not null default gen_random_uuid(),
   updated_at timestamptz not null default now()
 );
 create unique index delivery_route_quotes_global_uidx on public.delivery_route_quotes(delivery_request_id) where organization_id is null;
@@ -283,6 +284,15 @@ create or replace function public.test_food_delivery_quote_id(p_order_id uuid)
 returns uuid language sql stable security definer set search_path=''
 as $inspect$
  select q.id from public.delivery_route_quotes q
+ join public.service_requests d on d.id=q.delivery_request_id
+ where d.parent_request_id=p_order_id and d.request_type='delivery'
+ order by q.updated_at desc limit 1
+$inspect$;
+
+create or replace function public.test_food_delivery_quote_token(p_order_id uuid)
+returns uuid language sql stable security definer set search_path=''
+as $inspect$
+ select q.approval_token from public.delivery_route_quotes q
  join public.service_requests d on d.id=q.delivery_request_id
  where d.parent_request_id=p_order_id and d.request_type='delivery'
  order by q.updated_at desc limit 1
@@ -635,8 +645,8 @@ begin
  select d.id into v_delivery from public.service_requests d where d.parent_request_id=v_order and d.request_type='delivery' limit 1;
  insert into public.delivery_pricing_rules(id,organization_id,trip_type,base_fee_egp,price_per_km_egp,minimum_fee_egp,is_active)
  values('30000000-0000-4000-8000-000000000001',null,'in_city',0,8,0,true);
- v_first:=public.save_delivery_route_quote(v_delivery,null,'30000000-0000-4000-8000-000000000001',3.5,28,v_expiry);
- v_current:=public.save_delivery_route_quote(v_delivery,null,'30000000-0000-4000-8000-000000000001',3.5,28,v_expiry);
+ v_first:=public.save_customer_food_delivery_route_quote(v_delivery,null,'30000000-0000-4000-8000-000000000001',3.5,28,v_expiry);
+ v_current:=public.save_customer_food_delivery_route_quote(v_delivery,null,'30000000-0000-4000-8000-000000000001',3.5,28,v_expiry);
  if v_first=v_current then raise exception 'Recalculated delivery quote reused a stale quote id'; end if;
  update public.delivery_route_details
  set road_distance_meters=3500,road_duration_seconds=600,route_provider='osrm',
@@ -651,12 +661,12 @@ $quote$;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
 do $block$
-declare v_order uuid; v_quote uuid;
+declare v_order uuid; v_quote_token uuid; v_old_token uuid;
 begin
  v_order:=public.test_food_order_request_id('10000000-0000-4000-8000-000000000005');
- v_quote:=public.test_food_delivery_quote_id(v_order);
+ v_quote_token:=public.test_food_delivery_quote_token(v_order);
  begin
-  perform public.approve_restaurant_food_order_delivery_quote_v2(v_order,v_quote);
+  perform public.approve_restaurant_food_order_delivery_quote_v2(v_order,v_quote_token);
   raise exception 'Another customer approved a food delivery quote';
  exception when others then
   if sqlerrm='Another customer approved a food delivery quote' then raise; end if;
@@ -668,21 +678,22 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 do $block$
-declare v_order uuid; v_quote uuid; v_result jsonb; v_metrics record;
+declare v_order uuid; v_quote_token uuid; v_quote_id uuid; v_result jsonb; v_metrics record;
 begin
  v_order:=public.test_food_order_request_id('10000000-0000-4000-8000-000000000005');
- v_quote:=public.test_food_delivery_quote_id(v_order);
- v_result:=public.approve_restaurant_food_order_delivery_quote_v2(v_order,v_quote);
+ v_quote_token:=public.test_food_delivery_quote_token(v_order);
+ v_quote_id:=public.test_food_delivery_quote_id(v_order);
+ v_result:=public.approve_restaurant_food_order_delivery_quote_v2(v_order,v_quote_token);
  if coalesce((v_result->>'success')::boolean,false) is not true then
   raise exception 'Customer quote approval did not succeed';
  end if;
  select * into v_metrics from public.test_food_delivery_quote_metrics(v_order);
  if v_metrics.delivery_fee<>28 then raise exception 'Approved road fee was not saved: %',v_metrics.delivery_fee; end if;
- if v_metrics.approved_quote_id is distinct from v_quote then
+ if v_metrics.approved_quote_id is distinct from v_quote_id then
   raise exception 'Approved quote identity was not persisted';
  end if;
  if v_metrics.dispatch_count<>1 then raise exception 'Courier dispatch did not start exactly once'; end if;
- perform public.approve_restaurant_food_order_delivery_quote_v2(v_order,v_quote);
+ perform public.approve_restaurant_food_order_delivery_quote_v2(v_order,v_quote_token);
  select * into v_metrics from public.test_food_delivery_quote_metrics(v_order);
  if v_metrics.dispatch_count<>1 then raise exception 'Quote approval retry duplicated courier dispatch'; end if;
 end $block$;
