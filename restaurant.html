@@ -228,7 +228,7 @@ function renderOrders(){
   }else if(x.order_status==='preparing'){
    actions='<button data-next="'+esc(x.request_id)+'" data-status="ready">تأكيد أن الطلب جاهز</button><button class="danger" data-next="'+esc(x.request_id)+'" data-status="cancelled">إلغاء مع السبب</button>';
   }else if(x.order_status==='ready'){
-   actions='<span class="pill green">اكتمل تجهيز المطعم</span><button class="light" data-send-courier="'+esc(x.request_id)+'">'+(ds.state&&ds.state!=='not_created'?'تحديث / إعادة محاولة الإسناد':'طلب مندوب الآن')+'</button>';
+   actions='<span class="pill green">اكتمل تجهيز المطعم</span><span class="muted">تُدار مهمة التوصيل وموافقة العميل من مسار الطلب الموحد.</span>';
   }else{
    actions='<span class="pill red">'+esc(statusName(x.order_status))+'</span>';
   }
@@ -272,11 +272,8 @@ async function markRestaurantReadyAndDispatch(requestId,button,prep,note){
   return data;
  }finally{if(button){button.disabled=false;button.textContent='تحديث حالة الطلب';}}
 }
-async function createRestaurantCourierTask(requestId,button){if(MAAREF_PREVIEW_READ_ONLY)throw new Error('نسخة المعاينة للقراءة فقط؛ لم يتم إنشاء مهمة توصيل.');if(!current||!['owner','admin','manager'].includes(current.member_role))throw new Error('تحتاج صلاحية مدير المطعم.');if(button){button.disabled=true;button.textContent='جارٍ تجهيز مهمة التوصيل...';}try{if(!pickupLocation||Number(pickupLocation.pickup_latitude)===0&&Number(pickupLocation.pickup_longitude)===0){await savePickupLocation();}const org=current.organizations;const {data,error}=await db.rpc('create_restaurant_food_order_delivery_request',{p_restaurant_organization_id:current.organization_id,p_food_order_request_id:requestId,p_title:'توصيل طلب مطعم جاهز',p_pickup_address:pickupLocation.pickup_address,p_pickup_latitude:Number(pickupLocation.pickup_latitude),p_pickup_longitude:Number(pickupLocation.pickup_longitude),p_pickup_accuracy_m:Number(pickupLocation.gps_accuracy_m),p_ready_at:new Date().toISOString(),p_dropoff_city:orders.find(x=>x.request_id===requestId)?.dropoff_city||org.city||'',p_notes:'تم طلب المندوب بعد تجهيز طلب الطعام.'});if(error)throw error;const {data:status,error:statusError}=await db.rpc('get_restaurant_food_order_delivery_status',{p_food_order_request_id:requestId});if(statusError)console.warn(statusError.message);deliveryStatuses[requestId]=status||{};await loadOrders();const state=status?.state||deliveryStatuses[requestId]?.state||'waiting_for_courier';const message=state==='offered'?'تم إرسال المهمة لمندوب، وفي انتظار قبوله.':state==='accepted'?'المندوب قبل المهمة بالفعل.':state==='waiting_for_courier'?'تم تسجيل مهمة التوصيل، لكن لا يوجد مندوب متاح الآن. سيُعاد فحص الإسناد عند اتصال مندوب متاح.':'تم تسجيل مهمة التوصيل. الحالة الحالية: '+deliveryStateLabel(state);alert(message+' رقم مهمة التوصيل: '+data);return data;}finally{if(button){button.disabled=false;button.textContent='طلب مندوب الآن';}}}
 $('#ordersList').addEventListener('click',async e=>{
- if(MAAREF_PREVIEW_READ_ONLY&&e.target.closest('[data-send-courier],[data-next]')){alert('نسخة المعاينة للقراءة فقط؛ لم يتم تحديث الطلب أو إنشاء مهمة.');return;}
- const courierButton=e.target.closest('[data-send-courier]');
- if(courierButton){try{await createRestaurantCourierTask(courierButton.dataset.sendCourier,courierButton);}catch(err){alert('لم يتم إرسال طلب المندوب: '+(err?.message||String(err)));}return;}
+ if(MAAREF_PREVIEW_READ_ONLY&&e.target.closest('[data-next]')){alert('نسخة المعاينة للقراءة فقط؛ لم يتم تحديث الطلب أو إنشاء مهمة.');return;}
  const b=e.target.closest('[data-next]');if(!b||!current)return;
  const id=b.dataset.next,stage=b.dataset.status,prep=Number($('#prep-'+id).value||20),note=$('#note-'+id).value.trim();
  if(!['owner','admin','manager'].includes(current.member_role)){alert('لا تملك صلاحية تعديل الطلبات.');return;}
