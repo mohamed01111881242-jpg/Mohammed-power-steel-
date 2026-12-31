@@ -1,0 +1,138 @@
+-- Maaref platform-owned deals with multi-restaurant execution offers.
+-- Feature branch only. Never apply to production before full staging migration/RLS tests.
+begin;
+
+create table if not exists public.platform_deals (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(btrim(title)) between 3 and 140),
+  description text not null default '' check (char_length(description) <= 2000),
+  deal_type text not null default 'meal_bundle'
+    check (deal_type in ('meal_bundle','bulk_goods','service_bundle')),
+  components jsonb not null default '[]'::jsonb
+    check (jsonb_typeof(components) = 'array' and jsonb_array_length(components) between 1 and 30),
+  original_price_egp numeric(12,2) check (original_price_egp is null or original_price_egp >= 0),
+  customer_price_egp numeric(12,2) not null check (customer_price_egp > 0),
+  restaurant_target_price_egp numeric(12,2) check (restaurant_target_price_egp is null or restaurant_target_price_egp > 0),
+  quantity_limit integer check (quantity_limit is null or quantity_limit > 0),
+  starts_at timestamptz not null default now(),
+  duration_hours integer not null default 48 check (duration_hours between 1 and 720),
+  ends_at timestamptz generated always as (starts_at + make_interval(hours => duration_hours)) stored,
+  status text not null default 'draft'
+    check (status in ('draft','pending','active','paused','rejected')),
+  image_url text check (image_url is null or image_url ~ '^https://'),
+  created_by uuid not null default auth.uid() references auth.users(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists platform_deals_customer_live_idx
+  on public.platform_deals(status, starts_at, ends_at desc)
+  where status = 'active';
+
+create table if not exists public.platform_deal_participations (
+  id uuid primary key default gen_random_uuid(),
+  deal_id uuid not null references public.platform_deals(id) on delete cascade,
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  proposed_execution_price_egp numeric(12,2) not null check (proposed_execution_price_egp > 0),
+  note text not null default '' check (char_length(note) <= 1000),
+  status text not null default 'submitted'
+    check (status in ('submitted','approved','rejected','withdrawn')),
+  reviewed_by uuid references auth.users(id),
+  reviewed_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint platform_deal_participations_deal_org_unique unique (deal_id, organization_id)
+);
+
+create index if not exists platform_deal_participations_org_idx
+  on public.platform_deal_participations(organization_id, status, created_at desc);
+create index if not exists platform_deal_participations_deal_idx
+  on public.platform_deal_participations(deal_id, status);
+
+alter table public.platform_deals enable row level security;
+alter table public.platform_deal_participations enable row level security;
+
+drop policy if exists platform_deals_customer_live_read on public.platform_deals;
+create policy platform_deals_customer_live_read
+on public.platform_deals for select to anon, authenticated
+using (status = 'active' and starts_at <= now() and ends_at > now());
+
+drop policy if exists platform_deals_admin_all on public.platform_deals;
+create policy platform_deals_admin_all
+on public.platform_deals for all to authenticated
+using (private.is_platform_admin())
+with check (private.is_platform_admin());
+
+drop policy if exists platform_deal_participations_restaurant_read on public.platform_deal_participations;
+create policy platform_deal_participations_restaurant_read
+on public.platform_deal_participations for select to authenticated
+using (
+  private.is_platform_admin()
+  or private.has_org_role(organization_id, array['owner','admin','manager'])
+);
+
+drop policy if exists platform_deal_participations_customer_approved_read on public.platform_deal_participations;
+create policy platform_deal_participations_customer_approved_read
+on public.platform_deal_participations for select to anon, authenticated
+using (
+  status = 'approved'
+  and exists (
+    select 1 from public.platform_deals d
+    where d.id = deal_id and d.status = 'active'
+      and d.starts_at <= now() and d.ends_at > now()
+  )
+);
+
+revoke all on public.platform_deals from anon, authenticated;
+grant select on public.platform_deals to anon, authenticated;
+grant insert, update, delete on public.platform_deals to authenticated;
+revoke all on public.platform_deal_participations from anon, authenticated;
+grant select on public.platform_deal_participations to anon, authenticated;
+
+create or replace function public.submit_platform_deal_participation(
+  p_deal_id uuid,
+  p_organization_id uuid,
+  p_proposed_execution_price_egp numeric,
+  p_note text default ''
+) returns uuid
+language plpgsql security invoker set search_path = ''
+as $$
+declare
+  v_id uuid;
+begin
+  if (select auth.uid()) is null then raise exception 'Sign in is required'; end if;
+  if not private.has_org_role(p_organization_id, array['owner','admin','manager']) then
+    raise exception 'Restaurant management permission required';
+  end if;
+  if not exists (
+    select 1 from public.organizations o
+    where o.id = p_organization_id and o.account_type = 'restaurant'
+  ) then raise exception 'Only restaurants can participate in meal deals'; end if;
+  if p_proposed_execution_price_egp is null or p_proposed_execution_price_egp <= 0 then
+    raise exception 'A positive execution price is required';
+  end if;
+  if not exists (
+    select 1 from public.platform_deals d
+    where d.id = p_deal_id and d.status = 'active'
+      and d.starts_at <= now() and d.ends_at > now()
+  ) then raise exception 'This Maaref deal is not accepting partners'; end if;
+
+  insert into public.platform_deal_participations(
+    deal_id, organization_id, proposed_execution_price_egp, note, status, reviewed_by, reviewed_at
+  ) values (
+    p_deal_id, p_organization_id, p_proposed_execution_price_egp, left(coalesce(p_note,''),1000),
+    'submitted', null, null
+  )
+  on conflict (deal_id, organization_id) do update
+    set proposed_execution_price_egp = excluded.proposed_execution_price_egp,
+        note = excluded.note, status = 'submitted', reviewed_by = null,
+        reviewed_at = null, updated_at = now()
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+revoke all on function public.submit_platform_deal_participation(uuid,uuid,numeric,text) from public, anon;
+grant execute on function public.submit_platform_deal_participation(uuid,uuid,numeric,text) to authenticated;
+
+commit;
