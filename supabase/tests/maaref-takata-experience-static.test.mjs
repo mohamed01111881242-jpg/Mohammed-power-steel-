@@ -18,4 +18,14 @@ assert.match(courier, /maaref-courier-mobile-bottom-navigation-v1/, 'courier mob
 assert.match(courier, /id="courierOperations"/, 'courier operational workspace must remain present');
 assert.match(courier, /courier-sos-button/, 'courier SOS action styling and control must remain present');
 assert.doesNotMatch(customer, /maaref-temp-courier\.js/, 'temporary courier must not load in customer app');
+
+assert.match(customer, /maaref-customer-scroll-navigation-v3/, 'customer navigation must follow the visible section');
+assert.match(customer, /IntersectionObserver/, 'customer scroll navigation must use visibility rather than hash-only state');
+assert.match(customer, /customerMenuToggle.*setAttribute\('aria-expanded','false'\)/s, 'customer menu must close accessibly after navigation');
+assert.match(courier, /maaref-courier-live-navigation-v2/, 'courier navigation must follow the active work area');
+assert.match(courier, /courierConnectionBanner/, 'courier must clearly disclose offline and pending-sync state');
+for (const id of ['courierMapPanel', 'courier-tasks', 'courier-wallet', 'courier-support']) {
+  assert.match(courier, new RegExp('id=["\\\\"]' + id + '["\\\\"]'), 'courier navigation target must exist: ' + id);
+}
+
 console.log('Maaref customer/courier experience checks passed.');
