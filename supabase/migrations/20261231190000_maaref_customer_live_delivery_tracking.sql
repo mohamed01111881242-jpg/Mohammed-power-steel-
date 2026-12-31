@@ -48,7 +48,7 @@ begin
     o.name,
     coalesce(op.status, 'pending'),
     coalesce(op.prep_minutes, 20),
-    op.updated_at,
+    op.stage_started_at,
     case
       when d.id is null then 'not_created'
       when d.status = 'completed' then 'delivered'
@@ -72,7 +72,7 @@ begin
     greatest(
       coalesce(d.updated_at, '-infinity'::timestamptz),
       coalesce(a.assignment_updated_at, '-infinity'::timestamptz),
-      coalesce(op.updated_at, '-infinity'::timestamptz)
+      coalesce(op.stage_started_at, '-infinity'::timestamptz)
     ),
     case
       when a.assignment_status in ('accepted','heading_to_pickup','picked_up','heading_to_customer')
