@@ -1579,6 +1579,11 @@ async function handleCustomerRequestSubmit(e){
   if(!user||user.id!==activeUser.id)renderCustomerAuthState(activeUser);
   const kind=$('#requestKind').value;let deliverySuccessMessage='';
   if(kind==='food_order'){
+   status.textContent='تأكيد طلبات المطاعم متوقف مؤقتًا لحماية طلبك. لا تستخدم نشر الطلب القديم؛ حفظ الطلب سيُعاد فتحه بعد اعتماد واختبار المسار الذري. لم يتم إنشاء أي طلب أو حفظ بيانات.';
+   $('#restaurantCheckoutButton')?.scrollIntoView({behavior:'smooth',block:'center'});
+   return;
+  }
+  if(kind==='food_order'){
    if(!restaurantCartRestaurantId||!Array.isArray(restaurantCart)||!restaurantCart.length){
     status.textContent='لا يمكن نشر طلب المطعم قبل اختيار مطعم وإضافة صنف واحد على الأقل إلى السلة. لم يتم إنشاء أي طلب.';
     return;
