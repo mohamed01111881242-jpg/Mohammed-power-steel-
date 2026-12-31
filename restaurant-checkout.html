@@ -93,6 +93,7 @@ async function renderAddressBook(){
  select.replaceChildren();
  const empty=document.createElement('option');empty.value='';empty.textContent=savedAddressRows.length?'اختر عنوانًا محفوظًا':'لا توجد عناوين محفوظة';select.append(empty);
  savedAddressRows.forEach(row=>{const option=document.createElement('option');option.value=row.id;option.textContent=row.label+' — '+row.city+(row.is_default?' · افتراضي':'');select.append(option);});
+ const defaultAddress=savedAddressRows.find(row=>row.is_default);if(defaultAddress)select.value=defaultAddress.id;
  $('savedAddressStatus').textContent='العناوين محفوظة في حسابك وتظهر بعد تسجيل الدخول من أجهزتك الأخرى.';
 }
 function captureDeliveryAddress(){
