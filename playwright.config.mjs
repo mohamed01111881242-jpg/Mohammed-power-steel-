@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-const baseURL = process.env.MAAREF_PREVIEW_URL || 'https://6fad0862-mohammed-power-steel.mohamed01111881242.workers.dev';
+const baseURL = process.env.MAAREF_PREVIEW_URL || 'https://d514850f-mohammed-power-steel.mohamed01111881242.workers.dev';
 
 export default defineConfig({
   testDir: './tests',
