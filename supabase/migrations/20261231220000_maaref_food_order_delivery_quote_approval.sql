@@ -479,4 +479,14 @@ create trigger guard_food_order_quote_before_partner_acceptance
 before update of status on public.restaurant_external_delivery_dispatch
 for each row execute function private.guard_food_order_dispatch_requires_customer_quote();
 
+
+-- Platform/free-courier tariffs: 8 EGP/km in-city and 12 EGP/km intercity,
+-- with no base or minimum fee. Company-specific rules remain untouched.
+insert into public.delivery_pricing_rules(
+ organization_id,trip_type,base_fee_egp,price_per_km_egp,minimum_fee_egp,is_active,effective_from
+)
+values
+ (null,'in_city',0,8,0,true,now()),
+ (null,'intercity',0,12,0,true,now());
+
 commit;
