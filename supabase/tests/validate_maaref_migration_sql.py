@@ -6,7 +6,8 @@ migration_paths = [
     Path("supabase/migrations/20261231180000_maaref_food_order_domain_foundation.sql"),
     Path("supabase/migrations/20261231190000_maaref_customer_live_delivery_tracking.sql"),
     Path("supabase/migrations/20261229232140_add_platform_courier_weekly_schedules.sql"),
-    Path("supabase/migrations/20261231200000_maaref_platform_courier_weekly_schedule_api.sql"),\n    Path("supabase/migrations/20261231210000_maaref_food_order_ready_dispatch_atomic.sql"),
+    Path("supabase/migrations/20261231200000_maaref_platform_courier_weekly_schedule_api.sql"),
+    Path("supabase/migrations/20261231210000_maaref_food_order_ready_dispatch_atomic.sql"),
 ]
 
 for migration_path in migration_paths:
