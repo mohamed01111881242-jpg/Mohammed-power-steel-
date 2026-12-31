@@ -1,0 +1,38 @@
+name: Restaurant menu preview checks
+
+on:
+  push:
+    branches:
+      - feature/maaref-restaurant-menu-preview-20261231
+    paths:
+      - "customer.html"
+      - "restaurant.html"
+      - "restaurant-checkout.html"
+      - "restaurant-menu-preview/**"
+      - "supabase/tests/restaurant-menu-preview-static.test.mjs"
+      - ".github/workflows/restaurant-menu-preview-checks.yml"
+  pull_request:
+    branches:
+      - release/maaref-clean-predeploy-20261230
+    paths:
+      - "customer.html"
+      - "restaurant.html"
+      - "restaurant-checkout.html"
+      - "supabase/tests/restaurant-menu-preview-static.test.mjs"
+      - ".github/workflows/restaurant-menu-preview-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  restaurant-menu-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out isolated menu preview branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verify restaurant deep-link, sharing, QR, checkout handoff, and JavaScript syntax
+        run: node supabase/tests/restaurant-menu-preview-static.test.mjs
