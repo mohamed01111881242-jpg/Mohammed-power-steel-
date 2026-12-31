@@ -136,6 +136,9 @@ begin
   if length(coalesce(p_note,''))>1000 then
     raise exception 'Review note is too long' using errcode='22023';
   end if;
+  if p_decision='rejected' and nullif(btrim(coalesce(p_note,'')),'') is null then
+    raise exception 'A rejection reason is required' using errcode='22023';
+  end if;
   select * into v_schedule
   from public.platform_courier_weekly_schedules
   where id=p_schedule_id
