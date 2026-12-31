@@ -84,3 +84,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .customer-content section[id],#courierOperations section[id]{scroll-margin-top:74px}
  #courierConnectionBanner{margin:7px 0 10px!important}
 }
+
+/* Accessible marketplace search suggestions. */
+.maaref-hero .search{position:relative;z-index:35}
+.maaref-search-suggestions{position:absolute;top:calc(100% + 9px);right:0;left:0;z-index:120;max-height:min(62vh,390px);overflow:auto;padding:7px;border:1px solid #eee;border-radius:16px;background:#fff;box-shadow:0 16px 38px rgba(31,31,31,.18);text-align:right}
+.maaref-search-suggestions[hidden]{display:none}
+.maaref-search-suggestions [role=option]{display:flex;width:100%;align-items:center;gap:11px;padding:11px 10px;border:0;border-radius:11px;background:#fff;color:#313131;text-align:right}
+.maaref-search-suggestions [role=option]:hover,.maaref-search-suggestions [role=option][aria-selected=true]{background:#fff0e8;color:#a83c00}
+.maaref-search-suggestions [role=option]>span:nth-child(2){display:grid;gap:2px;flex:1;min-width:0}
+.maaref-search-suggestions [role=option] strong{font-size:13px}
+.maaref-search-suggestions [role=option] small{font-size:11px;color:#777}
+.maaref-search-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:#fff0e8}
+.maaref-search-enter{color:#999;font-size:17px}
+.maaref-search-empty{padding:14px;color:#777;font-size:12px;line-height:1.7}
+@media(max-width:760px){.maaref-search-suggestions{max-height:52vh}.maaref-search-suggestions [role=option]{min-height:48px}}
