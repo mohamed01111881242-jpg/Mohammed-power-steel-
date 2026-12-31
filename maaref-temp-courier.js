@@ -4,7 +4,7 @@
 'use strict';
 var db=window.MAAREF_TEMP_DB||(window.supabase&&window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY'));
 if(!db||document.getElementById('maarefTempCourierLauncher'))return;
-var path=location.pathname.toLowerCase(),page=path.indexOf('admin')>=0?'admin':path.indexOf('courier')>=0?'courier':(path.indexOf('provider')>=0||path.indexOf('restaurant')>=0)?'provider':'customer';
+var path=location.pathname.toLowerCase(),page=path.indexOf('admin')>=0?'admin':path.indexOf('courier')>=0?'courier':(path.indexOf('provider')>=0||path.indexOf('restaurant')>=0||path.indexOf('business-tools')>=0)?'provider':'customer';
 var user=null,orgs=[],bookings=[],opportunities=[],adminRows=[],incidents=[],workLogs=[],settlements=[],attendanceRows=[],liveWatchId=null,livePollId=null,lastLiveSent=0;
 var $=function(s,r){return (r||document).querySelector(s);};
 var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
