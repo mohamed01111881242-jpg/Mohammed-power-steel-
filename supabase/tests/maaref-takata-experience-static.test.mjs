@@ -273,3 +273,6 @@ assert.match(platformDealsPostgresTest, /two restaurants must be able to partici
 assert.match(platformDealsPostgresTest, /pending participation leaked to customer/, 'customers must not see unapproved restaurant participation');
 assert.match(platformDealsPostgresTest, /non-restaurant organization joined a meal deal/, 'only restaurants may participate');
 assert.match(workflow, /maaref-platform-deals-postgres\.test\.sql/, 'CI must run isolated platform deal PostgreSQL tests');
+
+assert.match(platformDealsMigration, /platform_deal_server_now/, 'countdown must be calibrated against database time');
+assert.match(customer, /platform_deal_server_now/, 'customer countdown must use the database clock');
