@@ -282,9 +282,9 @@ where menu_item_id='00000000-0000-4000-8000-000000000301' and variant_name='كب
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 do $block$
-declare v_before integer; v_after integer;
+declare v_before record; v_after record;
 begin
- select count(*) into v_before from public.service_requests where request_type='food_order';
+ select * into v_before from public.test_food_order_metrics(null,'00000000-0000-4000-8000-000000000301','كبير');
  begin
   perform public.create_food_order_atomic_v2(
    '10000000-0000-4000-8000-000000000005',
@@ -296,8 +296,8 @@ begin
   if sqlerrm='Insufficient stock unexpectedly accepted' then raise; end if;
   if position('Insufficient stock' in sqlerrm)=0 then raise; end if;
  end;
- select count(*) into v_after from public.service_requests where request_type='food_order';
- if v_after<>v_before then raise exception 'Insufficient stock left a partial order'; end if;
+ select * into v_after from public.test_food_order_metrics(null,'00000000-0000-4000-8000-000000000301','كبير');
+ if v_after.order_count<>v_before.order_count then raise exception 'Insufficient stock left a partial order'; end if;
 end $block$;
 reset role;
 update public.restaurant_menu_item_inventory
