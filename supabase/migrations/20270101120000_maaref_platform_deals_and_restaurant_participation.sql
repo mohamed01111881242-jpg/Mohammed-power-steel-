@@ -285,10 +285,9 @@ begin
  loop
   if jsonb_typeof(v_item) is distinct from 'object'
      or char_length(coalesce(v_item->>'menu_item_id',''))<>36
-     or not (coalesce(v_item->>'menu_item_id','') ~* '^[0-9a-f-]+')
      or case
        when char_length(coalesce(v_item->>'quantity','')) between 1 and 2
-        and coalesce(v_item->>'quantity','') ~ '^[0-9]+'
+        and translate(coalesce(v_item->>'quantity',''),'0123456789','')=''
        then (v_item->>'quantity')::integer<>v_deal.minimum_order_quantity
        else true
      end
