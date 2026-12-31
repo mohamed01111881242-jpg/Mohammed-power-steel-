@@ -40,6 +40,15 @@ assert.match(customer, /\.maaref-hero\{display:none!important\}/);
 assert.match(customer, /restaurant-featured-dish/);
 assert.match(customer, /افتح المنيو/);
 
+// Restaurant detail view supports searchable menu, category tabs, food imagery, and a clear store header.
+assert.match(customer, /restaurant-menu-search/);
+assert.match(customer, /restaurant-menu-tabs/);
+assert.match(customer, /data-menu-category/);
+assert.match(customer, /restaurant-store-banner/);
+assert.match(customer, /restaurant-featured-dish/);
+assert.match(customer, /restaurantDishSearch/);
+assert.match(customer, /data-order-item/);
+
 // Restaurant discovery is the primary customer landing experience, not a collapsed secondary accordion.
 assert.match(customer, /جعان\؟/);
 assert.match(customer, /مطاعم قريبة منك/);
