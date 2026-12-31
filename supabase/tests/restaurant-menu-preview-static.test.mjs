@@ -4,6 +4,7 @@ import vm from 'node:vm';
 
 const customer = readFileSync('customer.html', 'utf8');
 const restaurant = readFileSync('restaurant.html', 'utf8');
+const checkout = readFileSync('restaurant-checkout.html', 'utf8');
 
 // Parse every inline script to catch syntax regressions in both storefronts.
 for (const [name, html] of [['customer.html', customer], ['restaurant.html', restaurant]]) {
@@ -27,13 +28,18 @@ assert.match(customer, /url\.searchParams\.delete\('restaurant'\)/);
 // Sharing must use the current restaurant URL, with native share and copy/prompt fallbacks.
 assert.match(customer, /id="restaurantShareMenu"/);
 assert.match(customer, /navigator\.share\(/);
-assert.match(customer, /navigator\.clipboard\?\.writeText\(shareUrl\)/);
+assert.match(customer, /navigator\.clipboard\.writeText\(shareUrl\)/);
 assert.match(customer, /window\.prompt\('انسخ رابط المنيو وشاركه مع عملائك:'/);
 
 // The customer menu is a hand-off to checkout, not a fake order confirmation.
 assert.match(customer, /data-order-item/);
 assert.match(customer, /sessionStorage\.setItem\('maaref_restaurant_checkout_cart'/);
 assert.match(customer, /location\.href='\.\/restaurant-checkout\.html'/);
+
+// Checkout must fail closed until the atomic order RPC is approved and verified.
+assert.match(checkout, /const ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false/);
+assert.match(checkout, /if\(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED\)[\s\S]*?لم يتم تنفيذ أي عملية حفظ/);
+assert.match(checkout, /create_food_order_atomic_v2/);
 
 // Restaurant workspace must scope the shared URL and QR to the selected organization.
 assert.match(restaurant, /function refreshMenuShare\(\)/);
