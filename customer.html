@@ -1631,6 +1631,32 @@ async function handleCustomerRequestSubmit(e){
   status.textContent='تم تأكيد الدخول. جارٍ تجهيز ملف العميل...';
   console.info('[Maaref customer request] authenticated user confirmed');
   const orgId=await ensureCustomerOrg(activeUser);
+  if(kind==='food_order'){
+   // Never use the legacy multi-write path for food orders. The only supported
+   // path is the server-authoritative, idempotent transaction.
+   const ATOMIC_FOOD_ORDER_ENABLED=false; // Enable only after the migration is applied and DB integration tests pass in staging.
+   if(!ATOMIC_FOOD_ORDER_ENABLED){
+    status.textContent='طلب الطعام متوقف مؤقتًا لحماية بياناتك. لن ننشئ طلبًا جزئيًا أو نخصم أي مبلغ. أعد المحاولة بعد تفعيل مسار الطلب الذري المعتمد.';
+    return;
+   }
+   if(!restaurantCartRestaurantId||!restaurantCart.length)throw new Error('سلة المطعم فارغة أو غير مكتملة.');
+   let key=sessionStorage.getItem('maaref_food_order_idempotency_key');
+   if(!key){if(!globalThis.crypto?.randomUUID)throw new Error('المتصفح لا يدعم حماية تكرار الطلب.');key=crypto.randomUUID();sessionStorage.setItem('maaref_food_order_idempotency_key',key);}
+   const items=restaurantCart.map(x=>({menu_item_id:x.itemId,quantity:Number(x.quantity),variant_name:x.variantName||'السعر الأساسي',addons:(x.addons||[]).map(a=>String(a.name||''))}));
+   const {data:requestId,error:atomicError}=await db.rpc('create_food_order_atomic_v2',{
+    p_idempotency_key:key,p_customer_organization_id:orgId,p_restaurant_organization_id:restaurantCartRestaurantId,
+    p_contact_name:contactName,p_contact_phone:contactPhone,p_dropoff_address:dropoffAddress,
+    p_dropoff_latitude:dropLat,p_dropoff_longitude:dropLng,p_dropoff_city:dropoffCity,
+    p_items:items,p_order_note:$('#requestDetails').value.trim()||null
+   });
+   if(atomicError)throw atomicError;
+   if(!requestId)throw new Error('لم يرجع الخادم رقم الطلب. احتفظ بمفتاح المحاولة وأعد المحاولة دون تغيير السلة.');
+   sessionStorage.removeItem('maaref_food_order_idempotency_key');
+   status.textContent='تم تسجيل طلب الطعام بأمان. رقم الطلب: '+requestId+'.';
+   e.target.reset();restaurantCart=[];restaurantCartRestaurantId='';refreshRestaurantCart();refreshDeliveryFields();
+   await Promise.all([loadCustomerReport(),loadCustomerOffers(),loadCustomerRequests()]);
+   return;
+  }
   if(!orgId)throw new Error('لم يتم إنشاء ملف العميل أو العثور عليه. لم يُرسل الطلب.');
   console.info('[Maaref customer request] customer organization ready');
   status.textContent='تم تجهيز الحساب. جارٍ حفظ طلبك...';
