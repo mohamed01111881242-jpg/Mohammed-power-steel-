@@ -126,4 +126,17 @@ assert.ok(admin.includes("rpc('marsoul_admin_list_event_log')") && admin.include
 assert.ok(admin.includes('Promise.allSettled(pendingProfiles.map') && admin.includes('opsDocumentCache'), 'Document follow-up retrieval must tolerate individual courier document RPC failures without aborting the whole refresh');
 
 
+
+const exceptionLifecycleMigration = fs.readFileSync('supabase/migrations/20261231220000_marsoul_admin_exception_lifecycle.sql','utf8');
+assert.ok(exceptionLifecycleMigration.includes('create table public.marsoul_admin_exceptions') && exceptionLifecycleMigration.includes('exception_key text not null unique'), 'Exception tracking must persist stable idempotent identities');
+assert.ok(exceptionLifecycleMigration.includes("status in ('open','acknowledged','resolved','reopened')") && exceptionLifecycleMigration.includes('source_last_seen_at'), 'Exception lifecycle must preserve explicit states and source last-seen metadata');
+assert.ok(exceptionLifecycleMigration.includes('private.is_platform_admin()') && exceptionLifecycleMigration.includes('revoke all on public.marsoul_admin_exceptions from public,anon,authenticated'), 'Exception records must be admin-only');
+assert.ok(exceptionLifecycleMigration.includes('marsoul_admin_sync_exceptions') && exceptionLifecycleMigration.includes('on conflict(exception_key) do update'), 'Refreshing source queues must not create duplicate exception rows');
+assert.ok(exceptionLifecycleMigration.includes('marsoul_admin_transition_exception') && exceptionLifecycleMigration.includes("p_action in ('resolve','reopen')") && exceptionLifecycleMigration.includes('length(trim(coalesce(p_note'), 'Resolution and reopening must require a meaningful human note');
+assert.ok(exceptionLifecycleMigration.includes("'متابعة استثناء: '||p_action") && exceptionLifecycleMigration.includes("values('exception',v_new.id"), 'Every exception state transition must append an admin audit record transactionally');
+assert.ok(admin.includes('marsoul_admin_sync_exceptions') && admin.includes('marsoul_admin_list_exceptions'), 'Operations queue must synchronize and reload durable exception records');
+assert.ok(admin.includes('data-exception-action="acknowledge"') && admin.includes('data-exception-action="resolve"') && admin.includes('data-exception-action="reopen"'), 'Exception UI must support ownership, resolution, and reopening');
+assert.ok(admin.includes('اختفاء الحالة من المصدر لا يغلقها تلقائيًا') && admin.includes('المصدر لم يعد يعرض الحالة'), 'Source disappearance must remain visible and never auto-resolve an exception');
+assert.ok(admin.includes('سبب المعالجة وما تم فعليًا') && admin.includes('pendingAdminActions.has'), 'Exception mutations must require a resolution reason and guard duplicate actions');
+
 console.log('Marsoul UI static contract passed.');
