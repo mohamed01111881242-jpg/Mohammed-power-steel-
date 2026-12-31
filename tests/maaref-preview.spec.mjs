@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 
+// Mobile overflow diagnostics are retained until all phone layouts pass.
 const blockedBackend = '**/llkxjglbxxsrhagjfhqx.supabase.co/**';
 
 async function openReadOnly(page, path) {
