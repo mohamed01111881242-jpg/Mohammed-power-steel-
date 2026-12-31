@@ -397,7 +397,8 @@ begin
  v_dispatch:=private.dispatch_ready_restaurant_food_order(v_delivery.id);
 
  return jsonb_build_object('success',true,'already_approved',false,
-  'delivery_request_id',v_delivery.id,'quote_id',v_quote.id,\n  'quote_token',v_quote.approval_token,
+  'delivery_request_id',v_delivery.id,'quote_id',v_quote.id,
+  'quote_token',v_quote.approval_token,
   'road_distance_km',v_quote.road_distance_km,
   'delivery_fee_egp',v_quote.delivery_fee_egp,
   'dispatch',coalesce(v_dispatch,'{}'::jsonb));
