@@ -130,8 +130,8 @@ revoke all on table private.food_order_idempotency from public, anon, authentica
 
 create table if not exists private.restaurant_order_inventory_reservations (
   id uuid primary key default gen_random_uuid(),
-  request_id uuid not null references public.service_requests(id) on delete cascade,
-  menu_item_id uuid not null,
+  request_id uuid not null references public.service_requests(id) on delete restrict,
+  menu_item_id uuid not null references public.restaurant_menu_items(id) on delete restrict,
   restaurant_organization_id uuid not null references public.organizations(id) on delete cascade,
   variant_name text not null,
   quantity integer not null check (quantity > 0),
@@ -503,12 +503,10 @@ begin
       and i.restaurant_organization_id = p_restaurant_organization_id
       and i.variant_name = reservations.variant_name;
 
-    update private.restaurant_order_inventory_reservations
-    set restored_at = v_now
+    delete from private.restaurant_order_inventory_reservations
     where request_id = p_request_id and restored_at is null and consumed_at is null;
   elsif v_next = 'ready' then
-    update private.restaurant_order_inventory_reservations
-    set consumed_at = v_now
+    delete from private.restaurant_order_inventory_reservations
     where request_id = p_request_id and restored_at is null and consumed_at is null;
   end if;
 
