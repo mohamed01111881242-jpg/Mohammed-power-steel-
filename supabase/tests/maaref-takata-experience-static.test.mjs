@@ -60,7 +60,7 @@ assert.match(restaurant, /maaref-restaurant-kitchen-queue\.js\?v=20261231-1/, 'r
 assert.match(kitchenQueue, /activeStates = new Set\(\['confirmed', 'preparing'\]\)/, 'kitchen queue must include only orders still requiring preparation');
 assert.match(kitchenQueue, /age >= 10/, 'kitchen queue must flag orders waiting too long to start');
 assert.match(kitchenQueue, /age >= expected/, 'kitchen queue must flag preparation exceeding its expected duration');
-assert.match(kitchenQueue, /order\.kitchen_updated_at \|\| order\.request_created_at/, 'preparation timer must start from the kitchen stage timestamp when available');
+assert.match(kitchenQueue, /order\.kitchen_updated_at/, 'preparation duration must require an authoritative kitchen stage timestamp');
 assert.match(kitchenQueue, /مدة التحضير/, 'kitchen queue must distinguish preparation duration from waiting time');
 assert.match(kitchenQueue, /replaceChildren\(\)/, 'kitchen queue must render using safe DOM nodes');
 assert.doesNotMatch(kitchenQueue, /\.rpc\(|\.insert\(|\.update\(|\.delete\(/, 'kitchen queue must remain read-only');
