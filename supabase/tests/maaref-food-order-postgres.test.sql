@@ -1,8 +1,8 @@
 -- Full isolated PostgreSQL integration fixture for the Maaref food-order domain.
 -- CI-only disposable database. Never run against a connected Supabase project.
 
-do $ begin create role anon nologin; exception when duplicate_object then null; end $;
-do $ begin create role authenticated nologin; exception when duplicate_object then null; end $;
+do $roles$ begin create role anon nologin; exception when duplicate_object then null; end $roles$;
+do $roles$ begin create role authenticated nologin; exception when duplicate_object then null; end $roles$;
 create schema auth;
 create schema private;
 
