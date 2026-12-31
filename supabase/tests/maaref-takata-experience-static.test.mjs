@@ -44,14 +44,14 @@ assert.match(theme, /\.courier-command\{[\s\S]*?linear-gradient\(125deg,#313131/
 assert.match(theme, /#courierMobileNav/, 'courier mobile navigation must receive the shared visual treatment');
 assert.match(theme, /prefers-reduced-motion:reduce/, 'motion must respect reduced-motion accessibility');
 assert.match(customer, /id="marketPromotions"/, 'customer marketplace promotions section must remain present');
-assert.match(customer, /صفقات معارف وشركائنا/, 'customer storefront must present a curated Maaref partner deals destination');
+assert.match(customer, /بيع مباشر من معارف/, 'customer storefront must identify Maaref as the direct seller');
 assert.match(customer, /data-promo-filter="restaurant">🍽️ صفقات المطاعم/, 'customers must be able to discover restaurant-specific deals');
 assert.match(customer, /promo-saving/, 'deal cards must disclose a calculated cash saving when both prices exist');
 assert.match(customer, /org\.is_verified===true/, 'verified partner status must be sourced from the organization verification flag');
 assert.match(customer, /p\.placement==='featured'/, 'featured partner deals must be visually distinguished');
-assert.match(customer, /closest\('details'\)\?\.setAttribute\('open',''\)/, 'selecting a restaurant deal must open the restaurant catalog before navigation');
+assert.match(customer, /data-maaref-deal-checkout-form/, 'customer must have a direct Maaref deal checkout form');
 assert.match(theme, /\.maaref-deal-note/, 'partner deals must have a clear terms and price disclosure style');
-assert.match(admin, /إدارة صفقات معارف وعروض الشركاء/, 'owner moderation must identify the partner-deal workflow');
+assert.match(admin, /platformWholesaleBuyerAdmin/, 'owner dashboard must qualify restaurant wholesale buyers without making them deal partners');
 assert.match(customer, /id="restaurantCatalog"/, 'customer restaurant catalog section must remain present');
 assert.match(courier, /maaref-courier-mobile-bottom-navigation-v1/, 'courier mobile navigation styling and dock script must remain present');
 assert.match(courier, /id="courierOperations"/, 'courier operational workspace must remain present');
