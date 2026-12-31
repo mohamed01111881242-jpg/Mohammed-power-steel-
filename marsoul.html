@@ -210,8 +210,11 @@ document.querySelector('#register').addEventListener('click',e=>{
  if(prev)setRegistrationStep(Number(prev.dataset.regPrev));
 });
 $('createAccount').onclick=async()=>{
- const email=normalizeAuthEmail($('registerEmail').value),password=$('registerPassword').value;
- if(!$('registerEmail').checkValidity()||!email||/\s/u.test(email)||password.length<8){msg('registerMessage','راجع البريد الإلكتروني وتأكد أن كلمة المرور لا تقل عن 8 أحرف.',true);return;}
+ const emailInput=$('registerEmail'),email=normalizeAuthEmail(emailInput.value),password=$('registerPassword').value;
+ // Normalize hidden bidirectional/format characters before native email validation.
+ emailInput.value=email;
+ if(!email||!emailInput.checkValidity()||/\s/u.test(email)){msg('registerMessage','راجع صيغة البريد الإلكتروني واكتبه بدون مسافات.',true);return;}
+ if(password.length<8){msg('registerMessage','كلمة المرور يجب ألا تقل عن 8 أحرف.',true);return;}
  let data,error;
  try{({data,error}=await db.auth.signUp({email,password,options:{data:{account_type:'marsoul_courier'}}}));}
  catch(networkError){$('connectionState').textContent=navigator.onLine?'تعذر الوصول لخدمة التسجيل':'لا يوجد اتصال بالإنترنت';msg('registerMessage','تعذر الاتصال بخدمة إنشاء الحساب. افحص الإنترنت ثم أعد المحاولة. لم يتم تأكيد إنشاء الحساب.',true);return;}
