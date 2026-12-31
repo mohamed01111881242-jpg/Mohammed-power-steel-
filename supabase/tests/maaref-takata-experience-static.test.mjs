@@ -270,7 +270,7 @@ assert.match(wholesaleDealsMigration, /Insufficient Maaref stock/, 'stock availa
 assert.match(wholesaleDealsMigration, /Idempotency key was already used with different deal order data/, 'idempotency keys must be bound to the immutable order payload');
 assert.match(wholesaleDealsMigration, /reserved_quantity=reserved_quantity\+p_quantity/, 'order creation must reserve Maaref stock atomically');
 assert.match(wholesaleDealsMigration, /admin_update_maaref_deal_fulfillment_v2/, 'Maaref administration must control fulfillment');
-assert.match(wholesaleDealsMigration, /revoke all on public\\.platform_deals from anon,authenticated/, 'wholesale prices must not be exposed by the public table grant');
+assert.match(wholesaleDealsMigration, /revoke all on public\.platform_deals from anon,authenticated/, 'wholesale prices must not be exposed by the public table grant');
 assert.match(wholesaleDealsMigration, /platform_deal_public_catalog/, 'customers must read a retail-only public deal view');
 assert.match(wholesaleDealsMigration, /list_my_maaref_wholesale_deals_v1/, 'approved restaurants must load wholesale prices through a permission-checked RPC');
 assert.match(wholesaleDealsMigration, /admin_list_maaref_deal_orders_v1/, 'owner order reports must use a guarded admin RPC');
