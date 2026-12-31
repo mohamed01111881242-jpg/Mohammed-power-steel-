@@ -268,5 +268,18 @@ $('#areaCancel').addEventListener('click',resetArea);
 $('#areaList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!current||!roleCanManage(current))return;const id=b.dataset.editArea||b.dataset.toggleArea||b.dataset.deleteArea,row=(window.areaRows||[]).find(x=>x.id===id);if(!row)return;if(b.dataset.editArea){$('#areaId').value=row.id;$('#areaCity').value=row.city;$('#areaDistrict').value=row.district||'';$('#areaType').value=row.service_type;$('#areaFee').value=row.base_fee_egp;$('#areaMinutes').value=row.estimated_minutes||'';return;}if(b.dataset.toggleArea){const {error}=await db.from('delivery_service_areas').update({is_active:b.dataset.active!=='true'}).eq('id',id).eq('organization_id',current.organization_id);if(error)alert(error.message);else await loadAreas();return;}if(b.dataset.deleteArea&&confirm('حذف منطقة التوصيل نهائيًا؟')){const {error}=await db.from('delivery_service_areas').delete().eq('id',id).eq('organization_id',current.organization_id);if(error)alert(error.message);else await loadAreas();}});
 $('#signIn').addEventListener('click',signIn);$('#orgSelect').addEventListener('change',chooseOrg);$('#signOut').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});db.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)boot();});db.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(user)boot();else{$('#app').classList.add('hidden');$('#authCard').classList.remove('hidden');}});
 </script><script src="./maaref-chat.js?v=20261201-1"></script>
-<script src="./maaref-ai-widget.js?v=20261202-1"></script>
+
+<style id="maaref-orders-inspired-theme-v1">
+:root{--green:#ff5a00!important;--dark:#313131!important;--bg:#f7f7f7!important;--ink:#252525!important;--muted:#707070!important;--line:#e7e7e7!important;--gold:#a8c900!important}
+body{background:#f7f7f7!important;color:#252525!important}
+.header,.sidebar,.aside{background:#313131!important;color:#fff!important;border-bottom:3px solid #ff5a00!important}
+.header .brand:before{background:#ff5a00!important;color:#fff!important}
+button,.button,.btn,.promo-contact{background:#ff5a00!important;color:#fff!important}
+button.light,.light,.btn.light{background:#f0f0f0!important;color:#313131!important;border:1px solid #e2e2e2!important}
+.hero{background:linear-gradient(120deg,#313131 0%,#454545 58%,#ff5a00 100%)!important;color:#fff!important}
+.eyebrow,.hero-kicker{color:#ffd0b8!important}
+.nav button.active,.nav button[aria-current="page"]{background:#ff5a00!important;color:#fff!important}
+.card,.stat,.panel,.formbox{border-color:#e7e7e7!important}
+input:focus,select:focus,textarea:focus{border-color:#ff5a00!important;box-shadow:0 0 0 3px #ff5a0022!important}
+</style>
 </body></html>
