@@ -333,7 +333,7 @@ begin
   request_id,deal_id,participation_id,restaurant_organization_id,customer_price_egp,created_by
  ) values (
   v_request_id,p_platform_deal_id,v_participation_id,p_restaurant_organization_id,
-  v_deal.customer_price_egp,(select auth.uid())
+  v_total,(select auth.uid())
  ) on conflict (request_id) do nothing;
 
  select deal_id into v_existing_deal_id
