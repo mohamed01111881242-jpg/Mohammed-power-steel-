@@ -82,3 +82,32 @@ test('customer and restaurant layouts fit a mobile viewport', async ({ browser }
     await context.close();
   }
 });
+
+test('courier portal stays behind authentication and does not expose private onboarding controls', async ({ page }) => {
+  const writes = await openReadOnly(page, '/courier.html');
+  await expect(page).toHaveTitle(/بوابة المندوب/);
+  await expect(page.locator('#authCard')).toBeVisible();
+  await expect(page.locator('#courierInviteCode')).toBeVisible();
+  await expect(page.locator('#courierAccountPhone')).toBeVisible();
+  await expect(page.locator('#email')).toBeVisible();
+  await expect(page.locator('#password')).toBeVisible();
+  await expect(page.locator('#workspace')).toBeHidden();
+  await expect(page.locator('#courierOperations')).toBeHidden();
+  await expect(page.locator('#courierApplicationDocumentForm')).toBeHidden();
+  await expect(page.locator('#freeCourierRegisterForm')).toBeHidden();
+  const companyPanel = await page.locator('#joinCompaniesPanel').evaluate(el => getComputedStyle(el).display);
+  expect(companyPanel).toBe('none');
+  expect(writes).toEqual([]);
+});
+
+test('courier login screen remains usable on a mobile viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const writes = await openReadOnly(page, '/courier.html');
+  await expect(page.locator('#authCard')).toBeVisible();
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    content: document.documentElement.scrollWidth
+  }));
+  expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 2);
+  expect(writes).toEqual([]);
+});
