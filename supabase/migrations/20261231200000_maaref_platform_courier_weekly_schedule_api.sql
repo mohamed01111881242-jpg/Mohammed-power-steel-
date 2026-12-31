@@ -24,11 +24,22 @@ language plpgsql
 security definer
 set search_path = ''
 as $function$
+declare
+  v_user_id uuid := (select auth.uid());
+  v_result jsonb;
+  v_schedule_id uuid;
 begin
-  if (select auth.uid()) is null then
+  if v_user_id is null then
     raise exception 'Authentication required' using errcode='42501';
   end if;
-  return private.submit_my_platform_courier_weekly_schedule(p_week_start,p_week_end,p_timezone,p_shifts);
+  v_result := private.submit_my_platform_courier_weekly_schedule(p_week_start,p_week_end,p_timezone,p_shifts);
+  v_schedule_id := nullif(v_result->>'schedule_id','')::uuid;
+  if v_schedule_id is not null then
+    update public.platform_courier_weekly_schedules
+    set reviewed_by=null,reviewed_at=null,review_note=''
+    where id=v_schedule_id and user_id=v_user_id and status='submitted';
+  end if;
+  return v_result;
 end;
 $function$;
 revoke all on function public.submit_my_platform_courier_weekly_schedule(date,date,text,jsonb) from public,anon;
@@ -73,7 +84,7 @@ begin
   if not public.admin_check_platform_permission('delivery.manage') then
     raise exception 'Permission denied' using errcode='42501';
   end if;
-  if p_status not in ('submitted','approved','rejected','superseded') then
+  if p_status is null or p_status not in ('submitted','approved','rejected','superseded') then
     raise exception 'Invalid schedule status' using errcode='22023';
   end if;
   return query
@@ -103,7 +114,7 @@ begin
   if not public.admin_check_platform_permission('delivery.manage') then
     raise exception 'Permission denied' using errcode='42501';
   end if;
-  if p_decision not in ('approved','rejected') then
+  if p_decision is null or p_decision not in ('approved','rejected') then
     raise exception 'Decision must be approved or rejected' using errcode='22023';
   end if;
   if length(coalesce(p_note,''))>1000 then
