@@ -247,6 +247,17 @@ begin
  set delivery_fee_egp=v_quote.delivery_fee_egp,updated_at=now()
  where id=v_delivery.id and delivery_fee_egp is null;
 
+ -- Release the restaurant's configured delivery partners only after customer approval.
+ insert into public.restaurant_external_delivery_dispatch(
+  delivery_request_id,restaurant_organization_id,delivery_organization_id,partner_priority,status
+ )
+ select v_delivery.id,v_order.targeted_provider_organization_id,p.delivery_organization_id,p.priority,'pending'
+ from public.restaurant_delivery_partners p
+ join public.organizations d on d.id=p.delivery_organization_id
+ where p.restaurant_organization_id=v_order.targeted_provider_organization_id
+  and p.is_active=true and d.account_type='delivery_company' and d.is_listed=true
+ on conflict(delivery_request_id,delivery_organization_id) do nothing;
+
  update public.delivery_route_details
  set quoted_delivery_fee_egp=v_quote.delivery_fee_egp,
      pricing_rule_id=v_quote.pricing_rule_id,
@@ -339,6 +350,45 @@ begin
 end;
 $function$;
 
+-- The insert-time partner inbox trigger must not expose a food-order task before approval.
+create or replace function public.enqueue_restaurant_external_delivery_partners()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare v_restaurant uuid;
+begin
+ if new.request_type<>'delivery' then return new; end if;
+ if new.parent_request_id is not null and new.delivery_fee_egp is null
+   and exists(select 1 from public.service_requests p where p.id=new.parent_request_id and p.request_type='food_order') then
+  return new;
+ end if;
+ v_restaurant:=new.organization_id;
+ if not exists(select 1 from public.organizations o where o.id=v_restaurant and o.account_type='restaurant') then
+  if new.parent_request_id is not null then
+   select p.targeted_provider_organization_id into v_restaurant
+   from public.service_requests p where p.id=new.parent_request_id and p.request_type='food_order';
+  end if;
+ end if;
+ if v_restaurant is null or not exists(select 1 from public.organizations o where o.id=v_restaurant and o.account_type='restaurant') then
+  return new;
+ end if;
+ insert into public.restaurant_external_delivery_dispatch(
+  delivery_request_id,restaurant_organization_id,delivery_organization_id,partner_priority,status
+ )
+ select new.id,v_restaurant,p.delivery_organization_id,p.priority,'pending'
+ from public.restaurant_delivery_partners p
+ join public.organizations d on d.id=p.delivery_organization_id
+ where p.restaurant_organization_id=v_restaurant and p.is_active=true
+  and d.account_type='delivery_company' and d.is_listed=true
+ on conflict(delivery_request_id,delivery_organization_id) do update
+  set partner_priority=excluded.partner_priority,updated_at=now()
+  where public.restaurant_external_delivery_dispatch.status='pending';
+ return new;
+end;
+$function$;
+
 -- Block stale/legacy pending partner and courier offers that predate the quote gate.
 create or replace function private.guard_food_order_dispatch_requires_customer_quote()
 returns trigger
@@ -352,7 +402,7 @@ begin
   select d.delivery_fee_egp into v_fee
   from public.service_requests d
   where d.id=new.delivery_request_id and d.request_type='delivery'
-    and d.parent_request_id is not null;
+    and d.parent_request_id is not null\n    and exists(select 1 from public.service_requests p where p.id=d.parent_request_id and p.request_type='food_order');
   if v_fee is null then
    raise exception 'Customer delivery quote approval is required before dispatch';
   end if;
