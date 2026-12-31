@@ -45,8 +45,8 @@ create unique index if not exists commercial_addon_requests_one_open_product_idx
 
 alter table commercial.addon_requests enable row level security;
 revoke all on commercial.addon_requests from public, anon, authenticated;
-revoke all on schema commercial from anon, authenticated;
-revoke all on all tables in schema commercial from anon, authenticated;
+-- Do not alter grants on unrelated commercial objects. The new table remains
+-- inaccessible directly; access is exposed only through the scoped SECURITY DEFINER RPCs.
 
 create or replace function public.commercial_tenant_list_addon_catalog(p_tenant_id uuid)
 returns jsonb language plpgsql security definer set search_path = ''
