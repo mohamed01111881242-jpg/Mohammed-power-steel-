@@ -1,0 +1,58 @@
+name: Maaref preview browser checks
+
+on:
+  pull_request:
+    branches:
+      - release/maaref-clean-predeploy-20261230
+    paths:
+      - "customer.html"
+      - "restaurant.html"
+      - "restaurant-checkout.html"
+      - "app.html"
+      - "playwright.config.mjs"
+      - "tests/maaref-preview.spec.mjs"
+      - ".github/workflows/maaref-playwright-preview.yml"
+  push:
+    branches:
+      - preview/maaref-legacy-colors-final-20261231
+    paths:
+      - "customer.html"
+      - "restaurant.html"
+      - "restaurant-checkout.html"
+      - "app.html"
+      - "playwright.config.mjs"
+      - "tests/maaref-preview.spec.mjs"
+      - ".github/workflows/maaref-playwright-preview.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  chromium-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out preview branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright test runner
+        run: |
+          npm init -y
+          npm install --no-save @playwright/test@1.56.1
+      - name: Install free Chromium browser
+        run: npx playwright install --with-deps chromium
+      - name: Run read-only browser checks against the isolated preview
+        env:
+          MAAREF_PREVIEW_URL: https://6fad0862-mohammed-power-steel.mohamed01111881242.workers.dev
+        run: npx playwright test
+      - name: Upload browser evidence on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maaref-playwright-failure-evidence
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 3
