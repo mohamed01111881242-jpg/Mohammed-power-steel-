@@ -700,13 +700,13 @@ tbody tr:hover{background:rgba(112,158,189,.07)!important}
  <p class="muted">معارف هي المورد والبائع وصاحبة المخزون. حدّد سعر التجزئة للعميل وسعر الجملة للمطعم والمخزون والحدود والمدة؛ لا توجد مشاركة مطاعم في التنفيذ.</p>
  <form id="platformDealAdminForm" class="grid">
   <label class="field">اسم الصفقة<input name="title" required minlength="3" maxlength="140" placeholder="وجبة شاورما + أرز + خضار"></label>
-  <label class="field">نوع الصفقة<select name="deal_type"><option value="meal_bundle">باقة وجبات</option></select></label>
+  <label class="field">نوع الصفقة<select name="deal_type"><option value="bulk_goods">منتجات وتوريدات بالجملة</option><option value="meal_bundle">باقة / مجموعة منتجات</option></select></label>
   <label class="field full">وصف الصفقة<textarea name="description" maxlength="2000" required placeholder="وصف واضح للعميل والمطاعم"></textarea></label>
   <label class="field full">مكونات الصفقة (كل مكون في سطر)<textarea name="components" required placeholder="ساندوتش شاورما&#10;أرز&#10;خضار"></textarea></label>
   <label class="field">سعر العميل للوحدة / الباقة (جنيه)<input name="customer_price_egp" type="number" min="0.01" step="0.01" required></label>
   <label class="field">السعر الأصلي (اختياري)<input name="original_price_egp" type="number" min="0" step="0.01"></label>
   <label class="field">سعر الجملة للمطعم (جنيه / وحدة)<input name="wholesale_price_egp" type="number" min="0.01" step="0.01" required></label>
-   <label class="field">مخزون معارف المتاح<input name="stock_quantity" type="number" min="0" max="10000000" step="1" required value="0"></label>
+   <label class="field">مخزون معارف المتاح<input name="stock_quantity" type="number" min="1" max="10000000" step="1" required value="0"></label>
    <label class="field">أقصى كمية للطلب الواحد<input name="max_quantity_per_order" type="number" min="1" max="10000" step="1" required value="50"></label>
    <label class="field full">ملاحظات التجهيز والتوريد<textarea name="fulfillment_notes" maxlength="1000"></textarea></label>
   <label class="field">الحد الأدنى للكمية<input name="minimum_order_quantity" type="number" min="1" max="50" value="1" required></label>
@@ -1486,7 +1486,7 @@ $('#platformDealAdminForm')?.addEventListener('submit',async e=>{
  if(components.length<1||components.length>30){status.textContent='أدخل من مكون واحد إلى 30 مكونًا.';return;}
  const payload={title:String(fd.get('title')||'').trim(),description:String(fd.get('description')||'').trim(),deal_type:fd.get('deal_type'),components,customer_price_egp:Number(fd.get('customer_price_egp')),original_price_egp:fd.get('original_price_egp')?Number(fd.get('original_price_egp')):null,wholesale_price_egp:Number(fd.get('wholesale_price_egp')),stock_quantity:Number(fd.get('stock_quantity')),reserved_quantity:0,sold_quantity:0,max_quantity_per_order:Number(fd.get('max_quantity_per_order')),minimum_order_quantity:Number(fd.get('minimum_order_quantity')||1),quantity_unit:String(fd.get('quantity_unit')||'وحدة').trim(),duration_hours:Number(fd.get('duration_hours')),fulfillment_notes:String(fd.get('fulfillment_notes')||'').trim(),image_url:fd.get('image_url')?String(fd.get('image_url')).trim():null,status:'active'};
  if(!Number.isFinite(payload.customer_price_egp)||payload.customer_price_egp<=0||!Number.isFinite(payload.wholesale_price_egp)||payload.wholesale_price_egp<=0||payload.wholesale_price_egp>payload.customer_price_egp){status.textContent='تحقق من سعر التجزئة وسعر الجملة؛ يجب أن يكونا موجبين وسعر الجملة لا يتجاوز سعر التجزئة.';return;}
- if(!Number.isInteger(payload.stock_quantity)||payload.stock_quantity<0||!Number.isInteger(payload.max_quantity_per_order)||payload.max_quantity_per_order<1){status.textContent='المخزون والحد الأقصى يجب أن يكونا أعدادًا صحيحة.';return;}
+ if(!Number.isInteger(payload.stock_quantity)||payload.stock_quantity<1||!Number.isInteger(payload.max_quantity_per_order)||payload.max_quantity_per_order<1){status.textContent='المخزون والحد الأقصى يجب أن يكونا أعدادًا صحيحة.';return;}
  if(payload.original_price_egp!==null&&payload.original_price_egp<=payload.customer_price_egp){status.textContent='السعر الأصلي يجب أن يكون أعلى من سعر العميل لإظهار التوفير.';return;}
  if(payload.image_url&&!/^https:\/\//i.test(payload.image_url)){status.textContent='رابط الصورة يجب أن يبدأ بـ HTTPS.';return;}
  btn.disabled=true;status.textContent='جارٍ إنشاء صفقة معارف...';
