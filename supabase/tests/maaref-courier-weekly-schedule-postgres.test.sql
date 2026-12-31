@@ -121,6 +121,11 @@ declare v_row record;
 begin
   select * into v_row from public.admin_list_platform_courier_weekly_schedules('submitted');
   if v_row.schedule_id is null then raise exception 'admin cannot list submitted schedule'; end if;
+  begin
+    perform public.admin_review_platform_courier_weekly_schedule(v_row.schedule_id,'rejected','');
+    raise exception 'schedule rejection without a reason was unexpectedly accepted';
+  exception when sqlstate '22023' then null;
+  end;
   perform public.admin_review_platform_courier_weekly_schedule(v_row.schedule_id,'approved','تم اعتماد جدول الاختبار');
 end $$;
 
