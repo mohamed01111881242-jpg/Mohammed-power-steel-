@@ -288,6 +288,9 @@ begin
 end;
 $function$;
 
+revoke all on function public.save_customer_food_delivery_route_quote(uuid,uuid,uuid,numeric,numeric,timestamp with time zone) from public,anon,authenticated;
+grant execute on function public.save_customer_food_delivery_route_quote(uuid,uuid,uuid,numeric,numeric,timestamp with time zone) to service_role;
+
 -- The customer is the only party allowed to approve the route quote for their food order.
 create or replace function public.approve_restaurant_food_order_delivery_quote_v2(
  p_food_order_request_id uuid,
