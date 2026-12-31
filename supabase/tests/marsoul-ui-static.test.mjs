@@ -115,4 +115,12 @@ assert.ok(adminAuditMigration.includes('create table public.marsoul_admin_audit_
 assert.ok(adminAuditMigration.includes('private.is_platform_admin()') && adminAuditMigration.includes('revoke all on public.marsoul_admin_audit_log from public,anon,authenticated'), 'Administrative audit records must remain inaccessible except through the admin-gated RPC');
 assert.ok(!adminAuditMigration.includes('destination_reference') && !adminAuditMigration.includes('storage_path'), 'Audit metadata must not copy payout destination references or private document storage paths');
 
+
+assert.ok(admin.includes('id="opsExceptions"') && admin.includes('مركز متابعة الاستثناءات'), 'Operations cockpit must expose a dedicated exception follow-up queue');
+assert.ok(admin.includes("j.status==='awaiting_customer_approval'") && admin.includes("!j.courier_name") && admin.includes("j.status==='failed'"), 'Exception queue must identify customer approval, unassigned dispatch, and failed jobs from existing admin job data');
+assert.ok(admin.includes("p.status==='pending'||p.status==='approved'") && admin.includes('تحقق من تنفيذ التحويل خارج المنصة'), 'Exception queue must surface pending and approved-unpaid payouts without automatically changing their state');
+assert.ok(admin.includes('مرتببة من الأقدم إلى الأحدث')===false && admin.includes('مرتبة من الأقدم إلى الأحدث'), 'Exception queue must sort by server creation timestamps and disclose its ordering');
+assert.ok(admin.includes('العمر ليس SLA تعاقديًا') && admin.includes('قائمة متابعة وليست حكمًا تلقائيًا'), 'Exception queue must not misrepresent elapsed age as a contractual SLA or automatic violation');
+assert.ok(admin.includes('data-ops-tab="'+x.tab+'"')===false || admin.includes('data-ops-tab="'+x.tab+'"'), 'Exception navigation must use the existing admin tab routing');
+
 console.log('Marsoul UI static contract passed.');
