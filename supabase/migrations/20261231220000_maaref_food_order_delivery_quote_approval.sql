@@ -241,9 +241,14 @@ before update of pickup_address,pickup_latitude,pickup_longitude,dropoff_address
 on public.delivery_route_details
 for each row execute function private.reset_food_order_delivery_quote_on_route_change();
 
--- Rotate the quote identity on every recalculation. An old customer screen must never
--- be able to approve a newly recalculated amount using a stale quote id.
-create or replace function public.save_delivery_route_quote(
+-- Use a separate one-time approval token. Keep delivery_route_quotes.id stable because
+-- legacy offers reference it through a foreign key.
+alter table public.delivery_route_quotes
+ add column if not exists approval_token uuid not null default gen_random_uuid();
+create unique index if not exists delivery_route_quotes_approval_token_uidx
+ on public.delivery_route_quotes(approval_token);
+
+create or replace function public.save_customer_food_delivery_route_quote(
  p_delivery_request_id uuid,
  p_organization_id uuid,
  p_pricing_rule_id uuid,
@@ -255,46 +260,38 @@ language plpgsql
 security definer
 set search_path = ''
 as $function$
-declare v_id uuid;
+declare v_token uuid;
 begin
- if p_road_distance_km is null or p_road_distance_km<=0 or p_road_distance_km>2000
+ if p_organization_id is not null
+  or p_road_distance_km is null or p_road_distance_km<=0 or p_road_distance_km>2000
   or p_delivery_fee_egp is null or p_delivery_fee_egp<0 or p_quote_expires_at<=now() then
-  raise exception 'Invalid route quote values';
+  raise exception 'Invalid customer food delivery quote values';
  end if;
  if not exists(select 1 from public.service_requests r
-  where r.id=p_delivery_request_id and r.request_type='delivery') then
-  raise exception 'Delivery request not found';
+  where r.id=p_delivery_request_id and r.request_type='delivery'
+   and r.parent_request_id is not null
+   and exists(select 1 from public.service_requests f where f.id=r.parent_request_id and f.request_type='food_order')) then
+  raise exception 'Restaurant food delivery task not found';
  end if;
  if not exists(select 1 from public.delivery_pricing_rules r
-  where r.id=p_pricing_rule_id and r.is_active
-   and r.organization_id is not distinct from p_organization_id) then
-  raise exception 'Pricing rule is not active for this delivery scope';
+  where r.id=p_pricing_rule_id and r.is_active and r.organization_id is null) then
+  raise exception 'Global delivery pricing rule is not active';
  end if;
- if p_organization_id is null then
-  insert into public.delivery_route_quotes(delivery_request_id,organization_id,pricing_rule_id,road_distance_km,delivery_fee_egp,quote_expires_at)
-  values(p_delivery_request_id,null,p_pricing_rule_id,p_road_distance_km,p_delivery_fee_egp,p_quote_expires_at)
-  on conflict (delivery_request_id) where organization_id is null
-  do update set id=gen_random_uuid(),pricing_rule_id=excluded.pricing_rule_id,
-   road_distance_km=excluded.road_distance_km,delivery_fee_egp=excluded.delivery_fee_egp,
-   quote_created_at=now(),quote_expires_at=excluded.quote_expires_at,updated_at=now()
-  returning id into v_id;
- else
-  insert into public.delivery_route_quotes(delivery_request_id,organization_id,pricing_rule_id,road_distance_km,delivery_fee_egp,quote_expires_at)
-  values(p_delivery_request_id,p_organization_id,p_pricing_rule_id,p_road_distance_km,p_delivery_fee_egp,p_quote_expires_at)
-  on conflict (delivery_request_id,organization_id) where organization_id is not null
-  do update set id=gen_random_uuid(),pricing_rule_id=excluded.pricing_rule_id,
-   road_distance_km=excluded.road_distance_km,delivery_fee_egp=excluded.delivery_fee_egp,
-   quote_created_at=now(),quote_expires_at=excluded.quote_expires_at,updated_at=now()
-  returning id into v_id;
- end if;
- return v_id;
+ insert into public.delivery_route_quotes(delivery_request_id,organization_id,pricing_rule_id,road_distance_km,delivery_fee_egp,quote_expires_at,approval_token)
+ values(p_delivery_request_id,null,p_pricing_rule_id,p_road_distance_km,p_delivery_fee_egp,p_quote_expires_at,gen_random_uuid())
+ on conflict (delivery_request_id) where organization_id is null
+ do update set pricing_rule_id=excluded.pricing_rule_id,road_distance_km=excluded.road_distance_km,
+  delivery_fee_egp=excluded.delivery_fee_egp,quote_created_at=now(),
+  quote_expires_at=excluded.quote_expires_at,approval_token=gen_random_uuid(),updated_at=now()
+ returning approval_token into v_token;
+ return v_token;
 end;
 $function$;
 
 -- The customer is the only party allowed to approve the route quote for their food order.
 create or replace function public.approve_restaurant_food_order_delivery_quote_v2(
  p_food_order_request_id uuid,
- p_quote_id uuid
+ p_quote_token uuid
 )
 returns jsonb
 language plpgsql
@@ -346,7 +343,7 @@ begin
  end if;
 
  select * into v_quote from public.delivery_route_quotes q
- where q.id=p_quote_id and q.delivery_request_id=v_delivery.id
+ where q.approval_token=p_quote_token and q.delivery_request_id=v_delivery.id
   and q.organization_id is null and q.quote_expires_at>now()
   and q.delivery_fee_egp>=0
  for update;
@@ -386,14 +383,14 @@ begin
      pricing_rule_id=v_quote.pricing_rule_id,
      quote_created_at=v_quote.quote_created_at,
      quote_expires_at=v_quote.quote_expires_at,
-     customer_approved_quote_id=p_quote_id,
+     customer_approved_quote_id=v_quote.id,
      updated_at=now()
  where delivery_request_id=v_delivery.id;
 
  v_dispatch:=private.dispatch_ready_restaurant_food_order(v_delivery.id);
 
  return jsonb_build_object('success',true,'already_approved',false,
-  'delivery_request_id',v_delivery.id,'quote_id',v_quote.id,
+  'delivery_request_id',v_delivery.id,'quote_id',v_quote.id,\n  'quote_token',v_quote.approval_token,
   'road_distance_km',v_quote.road_distance_km,
   'delivery_fee_egp',v_quote.delivery_fee_egp,
   'dispatch',coalesce(v_dispatch,'{}'::jsonb));
