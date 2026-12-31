@@ -846,7 +846,15 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
  <div class="customer-section-title"><span class="eyebrow">سوق معارف</span><h1 id="customerSectionTitle">القسم</h1><p id="customerSectionDescription" class="muted">تصفح الأنشطة والخدمات المتاحة في هذا القسم.</p></div>
  <div id="customerSectionContent"></div>
 </section>
-<section class="hero maaref-hero"><div class="hero-copy"><span class="hero-kicker">معارف • خدمات التشغيل اليومية</span><h1>أكلك ومشاويرك،<br><em>في مكان واحد.</em></h1><p>اطلب من المطاعم، تابع مندوبك لحظة بلحظة، أو احجز مقعدك في الباص بسهولة.</p><div class="search"><span aria-hidden="true">⌕</span><input id="searchInput" aria-label="ابحث عن خدمة أو نشاط" placeholder="ابحث عن خدمة، منتج، مطعم أو منطقة"><button id="searchBtn">ابحث الآن</button></div><div class="hero-actions"><a href="#restaurantCatalog">اطلب من المطاعم <b>←</b></a><a href="./bus.html">احجز رحلة باص <b>＋</b></a></div></div><div class="hero-art" aria-hidden="true"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-showcase"><span>✦</span><strong>معارف</strong><small>سوقك… في مكان واحد</small><div class="showcase-icons"><i>🛍️</i><i>🛠️</i><i>🚚</i></div></div><div class="hero-float float-top">🎁 <span>عروض مميزة</span></div><div class="hero-float float-bottom">📍 <span>اختيارات حسب منطقتك</span></div></div></section>
+<section class="hero maaref-hero"><div class="hero-copy"><span class="hero-kicker">معارف • طلبات المطاعم والتوصيل</span><h1>جعان؟<br><em>اطلب اللي بتحبه بسهولة.</em></h1><p>اكتشف مطاعم منطقتك، تصفح المنيو، اختار وجبتك، وتابع طلبك من مكان واحد.</p><div class="search"><span aria-hidden="true">⌕</span><input id="searchInput" aria-label="ابحث عن خدمة أو نشاط" placeholder="ابحث عن خدمة، منتج، مطعم أو منطقة"><button id="searchBtn">ابحث الآن</button></div><div class="hero-actions"><a href="#restaurantCatalog">اطلب من المطاعم <b>←</b></a><a href="./bus.html">احجز رحلة باص <b>＋</b></a></div></div><div class="hero-art" aria-hidden="true"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-showcase"><span>✦</span><strong>معارف</strong><small>سوقك… في مكان واحد</small><div class="showcase-icons"><i>🛍️</i><i>🛠️</i><i>🚚</i></div></div><div class="hero-float float-top">🎁 <span>عروض مميزة</span></div><div class="hero-float float-bottom">📍 <span>اختيارات حسب منطقتك</span></div></div></section>
+<section class="section" id="restaurantCatalog">
+<div class="section-heading"><div><span class="eyebrow">اطلب من منطقتك</span><h2>مطاعم قريبة منك</h2><p class="muted">اختار مطعمك، شوف الأصناف المتاحة، وضيف وجبتك للسلة.</p></div><span class="discovery-mark" aria-hidden="true">🍽️</span></div>
+<div id="platformAdRestaurantList" class="cards" aria-label="إعلانات المطاعم"></div>
+<div class="restaurant-discovery-tools"><input id="restaurantSearch" type="search" maxlength="100" placeholder="ابحث عن مطعم أو وجبة أو نوع الأكل..." aria-label="ابحث عن مطعم أو وجبة"><button type="button" class="light" id="restaurantShowAll">كل المطاعم</button></div>
+<div id="cuisineFilters" class="market-filter-row" aria-label="تصنيفات المطاعم"></div>
+<div id="restaurantMenuList" class="cards"><div class="empty">جارٍ تحميل المطاعم...</div></div>
+<div id="restaurantCartBar" class="restaurant-cart-bar"><div><strong id="restaurantCartStatus">سلة الطعام فارغة.</strong><small id="restaurantCartHint">اختار أصنافك من المطعم ثم راجع السلة هنا.</small></div><button type="button" id="restaurantCheckoutButton" disabled>إتمام الطلب</button></div>
+</section>
 <section class="section top-discovery-section" id="sectors"><div class="section-heading"><div><span class="eyebrow">ابدأ من هنا</span><h2>تدور على إيه النهارده؟</h2><p class="muted">اختار القسم المناسب، وشوف الخدمات والعروض المتاحة بسهولة.</p></div><span class="discovery-mark" aria-hidden="true">⌕</span></div><div class="sectors discovery-grid" id="sectorButtons" aria-label="الخدمات المتاحة حاليًا">
 <a class="sector" href="./customer.html?section=restaurant" data-sector="restaurant"><span>🍽️</span><strong>المطاعم والوجبات</strong><small class="muted">اختار مطعمك واطلب وجبتك</small></a>
 <a class="sector" href="./customer.html?section=delivery" data-sector="delivery"><span>🚚</span><strong>مندوب معارف</strong><small class="muted">مندوب حر أو توصيل مؤقت حسب احتياجك</small></a>
@@ -857,15 +865,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
 
 </details><section class="section" id="customerOffers"><h2>🎁 عروض الأسعار التي وصلتك</h2><p class="muted">بعد نشر طلبك، ستظهر هنا عروض مقدمي الخدمة المرتبطة بطلباتك.</p><div id="customerOffersList" class="cards"><div class="empty">سجّل الدخول لمتابعة عروض الأسعار.</div></div></section>
 <section class="section" id="customerNegotiations"><h2>💬 التفاوض والاتفاقات</h2><p class="muted">ناقش تفاصيل العرض مع مقدم الخدمة والمفاوض الذكي. لا يصبح الاتفاق نهائيًا إلا بعد موافقة الطرفين على الشروط.</p><div id="customerNegotiationsList" class="cards"><div class="empty">سجّل الدخول لمتابعة محادثات التفاوض.</div></div></section>
-<details class="customer-fold"><summary>🍽️ المطاعم والوجبات<span aria-hidden="true">＋</span></summary><section class="section" id="restaurantCatalog">
-<h2>🛍️ المنتجات والوجبات المتاحة</h2>
-<p class="muted">تصفّح الأصناف المتاحة حاليًا من المطاعم، اختار الإضافات والكمية، ثم أضفها لطلبك. كتالوج المنتجات العامة للموردين سيظهر عند تفعيل نشر المنتجات لهم.</p>
-<div id="platformAdRestaurantList" class="cards" aria-label="إعلانات المطاعم"></div>
-<div class="restaurant-discovery-tools"><input id="restaurantSearch" type="search" maxlength="100" placeholder="ابحث عن مطعم أو وجبة أو نوع الأكل..." aria-label="ابحث عن مطعم أو وجبة"><button type="button" class="light" id="restaurantShowAll">كل المطاعم</button></div>
-<div id="cuisineFilters" class="market-filter-row" aria-label="تصنيفات المطاعم"></div>
-<div id="restaurantMenuList" class="cards"><div class="empty">جارٍ تحميل المطاعم...</div></div>
-<div id="restaurantCartBar" class="restaurant-cart-bar"><div><strong id="restaurantCartStatus">سلة الطعام فارغة.</strong><small id="restaurantCartHint">اختار أصنافك من المطعم ثم راجع السلة هنا.</small></div><button type="button" id="restaurantCheckoutButton" disabled>إتمام الطلب</button></div>
-</section></details>
+
 <details class="customer-fold" id="deferredProviderDirectory"><summary>🏢 دليل مقدمي الخدمات<span aria-hidden="true">＋</span></summary><section class="section" id="providers"><div id="platformAdSectorList" class="cards" aria-label="إعلانات الأقسام"></div><h2 id="providerHeading">مقدمو الخدمات المسجلون</h2><p id="providerRankingHint" class="muted" style="margin:-5px 0 14px">الترشيحات تعتمد على التقييمات المعتمدة، توثيق النشاط، وعدد التجارب الفعلية. الأنشطة الجديدة تظل لها فرصة للظهور.</p><div class="cards" id="providerList"><div class="empty">جارٍ تحميل مقدمي الخدمات...</div></div></section>
 
 </details><details class="customer-fold"><summary>📊 طلباتي ومتابعة العروض<span aria-hidden="true">＋</span></summary><section class="section" id="customerInsights"><h2>📊 ملخص طلباتك</h2><div class="cards" id="customerReport"><div class="empty">سجّل الدخول لعرض طلباتك وعروض مقدمي الخدمة.</div></div><h2 style="margin-top:22px">📋 طلباتي بالتفاصيل</h2><p class="muted">تابع حالة كل طلب، وعدّل أو ألغِ الطلب ما دام بانتظار العروض ولم تقبل عرضًا.</p><div id="customerRequestList"><div class="empty">سجّل الدخول لعرض طلباتك.</div></div><p id="customerRequestListStatus" class="muted" aria-live="polite"></p></section>
@@ -2215,6 +2215,23 @@ window.addEventListener('hashchange',setActive);setActive();
  .customer-sidebar.open{display:flex!important;position:fixed!important;z-index:600!important;top:12px!important;right:12px!important;left:12px!important;bottom:auto!important;width:auto!important;max-height:min(78dvh,620px)!important;overflow-y:auto!important;border-radius:18px!important;background:#fff!important;box-shadow:0 18px 50px rgba(8,35,24,.24)!important;overscroll-behavior:contain!important}
  #customerMenuToggle{position:relative;z-index:610}
 }
+
+/* Ordering-first marketplace layout */
+.restaurant-marketplace-section{background:#fff;border:1px solid #e8eee9;border-radius:22px;padding:20px;margin:18px 0 28px;box-shadow:0 8px 28px rgba(18,59,44,.045)}
+.restaurant-marketplace-section .section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.restaurant-marketplace-section .section-heading h2{font-size:24px;line-height:1.35;margin:3px 0}
+.restaurant-marketplace-section .restaurant-discovery-tools input{min-height:48px;background:#f8faf8;border-color:#e5ebe7}
+.restaurant-marketplace-section #cuisineFilters button{background:#f5f7f5;border-color:#e8ece9;color:#405148}
+.restaurant-marketplace-section #cuisineFilters button.active{background:#176b4a;color:#fff;border-color:#176b4a}
+.restaurant-marketplace-section .restaurant-directory-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.restaurant-marketplace-section .restaurant-directory-card{border:1px solid #e9eeea;border-radius:16px;box-shadow:0 4px 14px rgba(20,48,34,.04)}
+.restaurant-marketplace-section .restaurant-directory-cover{height:145px;background:linear-gradient(135deg,#edf5ef,#f7f8f5)}
+.restaurant-marketplace-section .restaurant-directory-info{padding:13px}
+.restaurant-marketplace-section .restaurant-directory-info h3{font-size:16px;color:#1c3026}
+.restaurant-marketplace-section .restaurant-directory-info button{background:#176b4a;border-radius:11px;min-height:42px}
+.restaurant-marketplace-section .restaurant-cart-bar{background:#123b2c;border:0;box-shadow:0 10px 24px rgba(18,59,44,.16)}
+.restaurant-marketplace-section .restaurant-cart-bar button{background:#f0c95a;color:#183b2b}
+@media(max-width:760px){.restaurant-marketplace-section{padding:14px 12px;border-radius:17px;margin:12px 0 22px}.restaurant-marketplace-section .section-heading h2{font-size:20px}.restaurant-marketplace-section .restaurant-directory-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.restaurant-marketplace-section .restaurant-directory-cover{height:105px}.restaurant-marketplace-section .restaurant-directory-info{padding:10px}.restaurant-marketplace-section .restaurant-directory-info h3{font-size:14px}.restaurant-marketplace-section .restaurant-directory-info p{font-size:11px}.restaurant-marketplace-section .restaurant-directory-info button{font-size:12px;padding:9px 8px}}
 </style>
 <!-- maaref-preview-refresh-20261216: deploy latest integration preview -->
 
