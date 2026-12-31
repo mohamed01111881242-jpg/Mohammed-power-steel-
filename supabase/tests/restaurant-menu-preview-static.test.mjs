@@ -93,6 +93,14 @@ assert.match(manifest, /"theme_color": "#313131"/);
 assert.match(icon, /fill="#ff5a00"/);
 assert.match(serviceWorker, /maaref-shell-v8/);
 
+// Restaurant menu images are uploaded to the existing org-scoped bucket, not pasted as external URLs.
+assert.match(restaurant, /id="menuImageFile" type="file" accept="image\/jpeg,image\/png,image\/webp"/);
+assert.match(restaurant, /storage\.from\('marketplace-product-images'\)\.upload/);
+assert.match(restaurant, /file\.size>5\*1024\*1024/);
+assert.match(restaurant, /MAAREF_PREVIEW_READ_ONLY/);
+assert.match(businessTools, /MAAREF_PREVIEW_READ_ONLY/);
+assert.match(businessTools, /نسخة معاينة للقراءة فقط/);
+
 // Customer experience must not expose assistant or temporary-courier booking.
 assert.doesNotMatch(customer, /maarefAiWidget|maarefAiHistory|platform-assistant|maaref-temp-courier\.js|#temp-bookings/);
 assert.match(restaurant, /window\.MAAREF_TEMP_DB=db/);
