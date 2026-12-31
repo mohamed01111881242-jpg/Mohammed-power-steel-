@@ -10,6 +10,7 @@ const admin = readFileSync('admin.html', 'utf8');
 const workflow = readFileSync('.github/workflows/maaref-takata-experience-checks.yml', 'utf8');
 const theme = readFileSync('maaref-takata-experience.css', 'utf8');
 const foodOrderMigration = readFileSync('supabase/migrations/20261231180000_maaref_food_order_domain_foundation.sql', 'utf8');
+const liveTrackingMigration = readFileSync('supabase/migrations/20261231190000_maaref_customer_live_delivery_tracking.sql', 'utf8');
 const foodOrderReadyDispatchMigration = readFileSync('supabase/migrations/20261231210000_maaref_food_order_ready_dispatch_atomic.sql', 'utf8');
 const foodOrderDeliveryQuoteMigration = readFileSync('supabase/migrations/20261231220000_maaref_food_order_delivery_quote_approval.sql', 'utf8');
 const deliveryRouteQuoteFunction = readFileSync('supabase/functions/delivery-route-quote/index.ts', 'utf8');
@@ -130,7 +131,7 @@ assert.match(foodOrderPostgresTest, /Customer cancellation did not restore stock
 assert.match(foodOrderPostgresTest, /Restaurant rejection did not restore stock/, 'food-order integration must prove atomic stock restoration on restaurant rejection');
 assert.match(foodOrderPostgresTest, /Cross-customer cancellation unexpectedly succeeded/, 'food-order integration must prove customer ownership isolation');
 assert.match(foodOrderPostgresTest, /RLS exposed another customer address/, 'address-book integration must prove row-level ownership isolation');
-assert.match(foodOrderPostgresTest, /mark_restaurant_food_order_ready_and_dispatch_v2/, 'food-order integration must cover the atomic restaurant ready and dispatch transition');
+assert.match(foodOrderPostgresTest, /mark_restaurant_food_order_ready_and_prepare_delivery_v2/, 'food-order integration must cover the atomic restaurant ready and dispatch transition');
 assert.match(workflow, /maaref-food-order-postgres\.test\.sql/, 'CI must apply the full food-order migration to a disposable PostgreSQL fixture');
 
 assert.ok(foodOrderMigration.includes("or coalesce(v_item->>'menu_item_id', '') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'"), 'atomic order RPC must validate a complete UUID before casting the menu item id');
@@ -179,7 +180,6 @@ assert.match(customer, /maaref_food_order_payload_fingerprint/, 'customer retrie
 assert.match(checkout, /maaref_food_order_payload_fingerprint/, 'checkout retries must bind idempotency to the order payload');
 assert.match(customer, /ATOMIC_FOOD_ORDER_ENABLED=false/, 'customer food checkout must remain closed until staging database tests pass');
 assert.match(customer, /restaurant_status==='pending'/, 'customer must see the restaurant acceptance-pending state');
-const liveTrackingMigration = readFileSync('supabase/migrations/20261231190000_maaref_customer_live_delivery_tracking.sql', 'utf8');
 assert.match(customer, /list_customer_food_order_delivery_progress_v2/, 'customer tracking must use the owner-scoped live tracking RPC');
 assert.match(customer, /courier_location_updated_at/, 'customer must display the timestamp of the latest courier location');
 assert.match(customer, /عرض موقع المندوب على الخريطة/, 'customer must have a real map link when a fresh courier position exists');
