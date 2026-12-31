@@ -6,6 +6,11 @@ on:
       - release/maaref-clean-predeploy-20261230
     paths:
       - "customer.html"
+      - "business-tools.html"
+      - "maaref.webmanifest"
+      - "maaref-icon.svg"
+      - "restaurant-menu-preview/**"
+      - "supabase/tests/restaurant-menu-preview-static.test.mjs"
       - "restaurant.html"
       - "restaurant-checkout.html"
       - "app.html"
