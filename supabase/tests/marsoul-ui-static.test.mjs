@@ -44,6 +44,7 @@ assert.ok(courier.includes("button.disabled=true") && courier.includes("finally{
 assert.ok(courier.includes('أُرسل طلب إنشاء الحساب') && courier.includes('لم نتمكن من إكمال التسجيل'), 'Courier signup must distinguish email-confirmation flow from network/service failures');
 assert.ok(courier.includes('user_already_exists') && courier.includes('signInWithPassword({email,password})'), 'Existing Maaref Auth accounts must be reused for Marsoul courier profile registration instead of creating duplicate Auth users');
 
+assert.ok(admin.includes('<section id="operations" class="card">') && admin.includes('<section id="couriers" class="card hidden">'), 'Operations cockpit must be the initial visible tab while other work queues stay hidden');
 assert.ok(admin.includes('id="operations"') && admin.includes('مركز تشغيل مرسول'), 'Marsoul admin must open with a dedicated operations cockpit');
 assert.ok(admin.includes('opsKpis') && admin.includes('opsQueues') && admin.includes('renderOpsBoard'), 'Operations cockpit must summarize live work queues from server-backed records');
 assert.ok(admin.includes("awaiting_customer_approval") && admin.includes("status==='ready'||j.status==='dispatching'"), 'Operations cockpit must expose customer approvals and unassigned dispatch work');
