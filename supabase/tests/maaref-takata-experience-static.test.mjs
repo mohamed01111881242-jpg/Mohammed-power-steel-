@@ -156,9 +156,7 @@ assert.match(workflow, /maaref-food-order-postgres\.test\.sql/, 'CI must apply t
 assert.ok(foodOrderMigration.includes("or coalesce(v_item->>'menu_item_id', '') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'"), 'atomic order RPC must validate a complete UUID before casting the menu item id');
 assert.ok(foodOrderMigration.includes("or coalesce(v_item->>'quantity', '') !~ '^(?:[1-9]|[1-4][0-9]|50)$'"), 'atomic order RPC must reject invalid quantities before casting');
 assert.ok(foodOrderMigration.includes("raise exception 'Invalid food order item payload';"), 'malformed item payloads must fail closed before order writes');
-assert.doesNotMatch(foodOrderMigration, /!~\* '\^\[0-9a-f-\]\{36\}\s*
-\s*
-\s*v_menu_item_id/, 'truncated UUID validation must never return');
+assert.doesNotMatch(foodOrderMigration, /!~\\* '\\^\\[0-9a-f-\\]\\{36\\}'\\s+v_menu_item_id/, 'truncated UUID validation must never return');
 assert.match(foodOrderMigration, /for update/, 'idempotency and inventory rows must be locked during order creation');
 assert.match(foodOrderMigration, /v_existing_fingerprint is distinct from v_fingerprint/, 'reusing an idempotency key with changed order data must fail');
 assert.match(foodOrderMigration, /restaurant_menu_item_inventory/, 'food order transaction must enforce restaurant inventory');
@@ -255,58 +253,40 @@ assert.match(weeklyCourierSchedulePostgresTest, /resubmission did not reset prio
 
 
 const platformDealsMigration = readFileSync('supabase/migrations/20270101120000_maaref_platform_deals_and_restaurant_participation.sql', 'utf8');
-assert.match(platformDealsMigration, /create table if not exists public\.platform_deals/, 'Maaref deals must be platform-owned records');
-assert.match(platformDealsMigration, /create trigger platform_deals_set_expiry/, 'deal expiry must be calculated by the database');
-assert.match(platformDealsMigration, /duration_hours between 1 and 720/, 'deal duration must be bounded');
-assert.match(platformDealsMigration, /create table if not exists public\.platform_deal_participations/, 'multiple restaurants must be able to participate in one deal');
-assert.match(platformDealsMigration, /private\.has_org_role\(p_organization_id/, 'only restaurant managers may submit participation');
-assert.match(platformDealsMigration, /o\.account_type = 'restaurant'/, 'non-restaurant organizations must not join meal deals');
-assert.match(customer, /id="platformDealList"/, 'customer app must expose a dedicated Maaref deals section');
-assert.match(customer, /loadPlatformDeals\(\)/, 'customer app must load live platform deals');
-assert.match(customer, /data-platform-deal-ends/, 'customer app must display database-expiring deal countdowns');
-assert.match(restaurant, /id="platformDeals"/, 'restaurant app must have a dedicated Maaref deals workspace');
-assert.match(restaurant, /submit_platform_deal_participation/, 'restaurant participation must use the guarded RPC');
-assert.match(admin, /id="platformDealAdminForm"/, 'owner dashboard must create platform-owned deals');
-assert.match(admin, /duration_hours:Number\(fd.get\('duration_hours'\)\)/, 'owner deal creation must set a bounded duration');
+const wholesaleDealsMigration = readFileSync('supabase/migrations/20270101133000_maaref_wholesale_deal_direct_sales.sql', 'utf8');
+assert.match(platformDealsMigration, /create table if not exists public\\.platform_deals/, 'Maaref owns the deal catalog');
+assert.match(wholesaleDealsMigration, /drop table if exists public\\.platform_deal_participations cascade/, 'restaurant participation and execution model must be retired');
+assert.match(wholesaleDealsMigration, /add column if not exists wholesale_price_egp/, 'Maaref must maintain a separate wholesale price');
+assert.match(wholesaleDealsMigration, /add column if not exists stock_quantity/, 'Maaref must own and control deal stock');
+assert.match(wholesaleDealsMigration, /create table if not exists public\\.platform_wholesale_buyers/, 'restaurant wholesale eligibility must be a buyer qualification');
+assert.match(wholesaleDealsMigration, /create table public\\.platform_deal_orders/, 'both buyer paths must create Maaref direct-sale orders');
+assert.match(wholesaleDealsMigration, /create table public\\.platform_deal_invoices/, 'each Maaref deal order must create an invoice record');
+assert.match(wholesaleDealsMigration, /create table public\\.platform_deal_fulfillment/, 'Maaref must own the fulfillment lifecycle');
+assert.match(wholesaleDealsMigration, /create_maaref_deal_order_atomic_v2/, 'deal checkout must be one atomic server operation');
+assert.match(wholesaleDealsMigration, /private\\.has_org_role\\(p_buyer_organization_id/, 'restaurant buyer identity must be validated server-side');
+assert.match(wholesaleDealsMigration, /Restaurant wholesale purchasing is not approved/, 'unqualified restaurants must not obtain wholesale pricing');
+assert.match(wholesaleDealsMigration, /v_price:=case when p_buyer_type='restaurant' then v_deal\\.wholesale_price_egp else v_deal\\.customer_price_egp end/, 'server must derive wholesale versus retail price');
+assert.match(wholesaleDealsMigration, /Insufficient Maaref stock/, 'stock availability must be enforced under a deal row lock');
+assert.match(wholesaleDealsMigration, /Idempotency key was already used with different deal order data/, 'idempotency keys must be bound to the immutable order payload');
+assert.match(wholesaleDealsMigration, /reserved_quantity=reserved_quantity\\+p_quantity/, 'order creation must reserve Maaref stock atomically');
+assert.match(wholesaleDealsMigration, /admin_update_maaref_deal_fulfillment_v2/, 'Maaref administration must control fulfillment');
+assert.doesNotMatch(wholesaleDealsMigration, /platform_courier/, 'wholesale fulfillment must not reuse the direct restaurant courier subsystem');
+assert.match(customer, /id="platformDealList"/, 'customer app must expose Maaref deals');
+assert.match(customer, /loadPlatformDeals\\(\\)/, 'customer app must load live Maaref deals');
+assert.match(restaurant, /id="platformDeals"/, 'restaurant app must expose wholesale buying');
+assert.match(restaurant, /شراء بالجملة من معارف/, 'restaurant deal page must be a wholesale buyer storefront');
+assert.doesNotMatch(restaurant, /submit_platform_deal_participation|طلب الانضمام لتنفيذ الصفقة/, 'restaurant must never participate in or execute deals');
+assert.match(admin, /id="platformDealAdminForm"/, 'owner dashboard must create Maaref-owned deals');
+assert.match(admin, /wholesale_price_egp/, 'owner dashboard must configure restaurant wholesale price');
+assert.match(admin, /stock_quantity/, 'owner dashboard must configure Maaref stock');
+assert.match(workflow, /20270101133000_maaref_wholesale_deal_direct_sales\\.sql/, 'CI must parse the new Maaref direct-sale migration');
+assert.match(workflow, /maaref-platform-deals-postgres\\.test\\.sql/, 'CI must run wholesale/retail deal PostgreSQL tests');
 
 const platformDealsPostgresTest = readFileSync('supabase/tests/maaref-platform-deals-postgres.test.sql', 'utf8');
-assert.match(platformDealsPostgresTest, /deal expiry must be exactly 48 hours/, 'deal duration must be calculated by the database clock');
-assert.match(platformDealsPostgresTest, /two restaurants must be able to participate/, 'deal participation must support multiple restaurants');
-assert.match(platformDealsPostgresTest, /pending participation leaked to customer/, 'customers must not see unapproved restaurant participation');
-assert.match(platformDealsPostgresTest, /non-restaurant organization joined a meal deal/, 'only restaurants may participate');
-assert.match(workflow, /maaref-platform-deals-postgres\.test\.sql/, 'CI must run isolated platform deal PostgreSQL tests');
-
-assert.match(platformDealsMigration, /platform_deal_server_now/, 'countdown must be calibrated against database time');
-assert.match(customer, /platform_deal_server_now/, 'customer countdown must use the database clock');
-
-assert.match(platformDealsMigration, /admin_review_platform_deal_participation/, 'platform admin must explicitly review restaurant participation');
-assert.match(admin, /id="platformDealParticipationList"/, 'owner dashboard must review deal partner applications');
-assert.match(admin, /admin_review_platform_deal_participation/, 'owner moderation must use the permission-checked review RPC');
-
-assert.match(platformDealsMigration, /minimum_order_quantity integer not null default 1/, 'wholesale deal must support a minimum order quantity');
-assert.match(admin, /name="minimum_order_quantity"/, 'owner deal form must configure minimum quantity');
-assert.match(restaurant, /المبلغ المستهدف للوحدة للمطعم/, 'restaurant app must show the wholesale price context');
-
-assert.match(customer, /platform_deal=/, 'deal partner cards must deep-link to the selected restaurant menu');
-assert.match(customer, /activeDeal\.platform_deal_participations/, 'selected restaurant menu must confirm its approved deal participation');
-
-assert.match(admin, /id="platformDealAdminList"/, 'owner dashboard must list and control active Maaref deals');
-assert.match(admin, /data-platform-deal-admin-status/, 'owner dashboard must pause or resume platform deals');
-
-assert.match(customer, /if\(selectedRestaurantId\)drawRestaurantMenus\(\)/, 'deal deep links must render the selected restaurant menu with deal context after deal data loads');
-
-assert.match(platformDealsMigration, /create_food_order_from_platform_deal_atomic_v1/, 'Maaref deal checkout must create a linked atomic food order');
-assert.match(platformDealsMigration, /platform_deal_orders/, 'food orders must retain their platform deal relationship');
-assert.match(platformDealsMigration, /parent_request_id=v_request_id and request_type='delivery'/, 'deal identity must be copied to the courier delivery request');
-assert.match(customer, /create_food_order_from_platform_deal_atomic_v1/, 'customer checkout must use the deal-aware order RPC when entering from a deal');
-assert.match(courier, /request_details/, 'courier task cards must show the deal context carried by the delivery request');
-
-assert.match(platformDealsPostgresTest, /deal checkout did not create its order relationship/, 'PostgreSQL tests must prove the meal deal is linked to the atomic food order');
-assert.match(platformDealsPostgresTest, /deal identity was not carried into the courier delivery request/, 'PostgreSQL tests must prove the deal label reaches the courier request');
-
-assert.match(customer, /صفقات تنشئها معارف/, 'customer deal storefront must identify Maaref as the sole deal creator');
-assert.match(customer, /معارف هي مقدمة الصفقة وصاحبة شروطها/, 'customer copy must distinguish deal ownership from restaurant execution');
-assert.match(restaurant, /طلب الانضمام لتنفيذ الصفقة/, 'restaurant action must request participation rather than create a restaurant-owned deal');
-assert.match(restaurant, /tickRestaurantDealCountdowns/, 'restaurant app must show a live deal countdown');
-assert.match(restaurant, /platform_deal_server_now/, 'restaurant countdown must use server time calibration');
-assert.match(admin, /إدارة صفقات معارف واعتماد المطاعم المنفذة/, 'admin area must distinguish platform-owned deals from participating restaurants');
+assert.match(platformDealsPostgresTest, /customer did not receive Maaref retail price/, 'PostgreSQL test must enforce retail price for customers');
+assert.match(platformDealsPostgresTest, /approved restaurant did not receive wholesale price/, 'PostgreSQL test must enforce wholesale price for approved restaurant buyers');
+assert.match(platformDealsPostgresTest, /unapproved restaurant obtained wholesale access/, 'PostgreSQL test must reject unapproved restaurant buyers');
+assert.match(platformDealsPostgresTest, /customer spoofed restaurant wholesale identity/, 'PostgreSQL test must reject buyer-type spoofing');
+assert.match(platformDealsPostgresTest, /idempotent retry created a duplicate order/, 'PostgreSQL test must prove idempotent order creation');
+assert.match(platformDealsPostgresTest, /Maaref deal unexpectedly created a restaurant food order/, 'Maaref deal orders must not create restaurant food orders');
+assert.match(platformDealsPostgresTest, /legacy restaurant participation table still exists/, 'legacy restaurant execution schema must be removed');
