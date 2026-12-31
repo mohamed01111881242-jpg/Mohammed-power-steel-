@@ -103,6 +103,7 @@ assert.match(foodOrderPostgresTest, /Full isolated PostgreSQL integration fixtur
 assert.match(foodOrderPostgresTest, /Idempotent retry created a duplicate food order/, 'food-order integration must prove retry idempotency');
 assert.match(foodOrderPostgresTest, /Changed payload unexpectedly reused an idempotency key/, 'food-order integration must reject changed idempotency payloads');
 assert.match(foodOrderPostgresTest, /Invalid order payload left partial order rows/, 'food-order integration must prove malformed payload rollback');
+assert.match(foodOrderPostgresTest, /Insufficient stock left a partial order/, 'food-order integration must prove stock exhaustion rollback');
 assert.match(foodOrderPostgresTest, /Customer cancellation did not restore stock/, 'food-order integration must prove atomic stock restoration on customer cancellation');
 assert.match(foodOrderPostgresTest, /Restaurant rejection did not restore stock/, 'food-order integration must prove atomic stock restoration on restaurant rejection');
 assert.match(foodOrderPostgresTest, /Cross-customer cancellation unexpectedly succeeded/, 'food-order integration must prove customer ownership isolation');
