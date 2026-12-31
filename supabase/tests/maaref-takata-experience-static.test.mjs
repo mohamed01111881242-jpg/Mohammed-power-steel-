@@ -293,3 +293,9 @@ assert.match(admin, /id="platformDealAdminList"/, 'owner dashboard must list and
 assert.match(admin, /data-platform-deal-admin-status/, 'owner dashboard must pause or resume platform deals');
 
 assert.match(customer, /if\(selectedRestaurantId\)drawRestaurantMenus\(\)/, 'deal deep links must render the selected restaurant menu with deal context after deal data loads');
+
+assert.match(platformDealsMigration, /create_food_order_from_platform_deal_atomic_v1/, 'Maaref deal checkout must create a linked atomic food order');
+assert.match(platformDealsMigration, /platform_deal_orders/, 'food orders must retain their platform deal relationship');
+assert.match(platformDealsMigration, /parent_request_id=v_request_id and request_type='delivery'/, 'deal identity must be copied to the courier delivery request');
+assert.match(customer, /create_food_order_from_platform_deal_atomic_v1/, 'customer checkout must use the deal-aware order RPC when entering from a deal');
+assert.match(courier, /request_details/, 'courier task cards must show the deal context carried by the delivery request');
