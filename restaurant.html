@@ -259,7 +259,7 @@ $('#ordersList').addEventListener('click',async e=>{
    const {data:status}=await db.rpc('get_restaurant_food_order_delivery_status',{p_food_order_request_id:id});
    deliveryStatuses[id]=status||deliveryStatuses[id]||{};
    const state=deliveryStatuses[id]?.state||'waiting_for_courier';
-   alert('تم تأكيد جاهزية الطلب وإنشاء مهمة التوصيل. بانتظار تسعير الطريق وموافقتك قبل إرسال المندوب. الحالة: '+deliveryStateLabel(state)+' · رقم المهمة: '+deliveryId);
+   alert('تم تأكيد جاهزية الطلب وإنشاء مهمة التوصيل. الخطوة التالية: حساب أجرة الطريق وانتظار موافقة العميل قبل إرسال المندوب. رقم المهمة: '+deliveryId);
   }catch(err){alert('لم يتم اعتماد جاهزية الطلب أو إنشاء مهمة التوصيل. تم التراجع عن العملية بالكامل: '+(err?.message||String(err)));}
   return;
  }
