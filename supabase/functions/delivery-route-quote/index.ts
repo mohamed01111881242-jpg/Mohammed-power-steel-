@@ -37,10 +37,18 @@ Deno.serve(async (req: Request) => {
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: request, error: requestError } = await admin.from("service_requests")
-    .select("id,created_by,request_type,is_public,status").eq("id", requestId).maybeSingle();
+    .select("id,created_by,request_type,is_public,status,parent_request_id").eq("id", requestId).maybeSingle();
   if (requestError || !request || request.request_type !== "delivery") return json({ error: "طلب التوصيل غير موجود." }, 404);
 
-  const isRequester = request.created_by === authData.user.id;
+  let isFoodOrderCustomer = false;
+  if (request.parent_request_id) {
+    const { data: parentOrder } = await admin.from("service_requests")
+      .select("id,created_by,request_type")
+      .eq("id", request.parent_request_id).maybeSingle();
+    isFoodOrderCustomer = parentOrder?.request_type === "food_order" &&
+      parentOrder.created_by === authData.user.id;
+  }
+  const isRequester = request.created_by === authData.user.id || isFoodOrderCustomer;
   let isCompanyManager = false;
   if (companyId) {
     const { data: org } = await admin.from("organizations").select("id,account_type").eq("id", companyId).maybeSingle();
@@ -91,6 +99,22 @@ Deno.serve(async (req: Request) => {
     }
     const price = priceRows[0];
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+    // Persist the trusted OSRM route snapshot before inserting its quote.
+    // The route-change trigger invalidates previous quotes on this update.
+    const routeSnapshot = {
+      road_distance_meters: Math.round(road.distance),
+      road_duration_seconds: Math.ceil(road.duration),
+      route_geometry: road.geometry,
+      route_provider: "osrm",
+      quoted_delivery_fee_egp: price.delivery_fee_egp,
+      pricing_rule_id: price.pricing_rule_id,
+      quote_created_at: new Date().toISOString(),
+      quote_expires_at: expiresAt,
+    };
+    const { error: routeSnapshotError } = await admin.from("delivery_route_details")
+      .update(routeSnapshot).eq("delivery_request_id", requestId);
+    if (routeSnapshotError) return json({ error: "تم حساب الطريق لكن تعذر حفظ تفاصيله بأمان." }, 500);
+
     const { data: quoteId, error: quoteSaveError } = await admin.rpc("save_delivery_route_quote", {
       p_delivery_request_id: requestId,
       p_organization_id: companyId,
