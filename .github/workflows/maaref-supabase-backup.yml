@@ -1,0 +1,132 @@
+name: Maaref encrypted Supabase backup
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "15 2 * * *"
+permissions:
+  contents: read
+concurrency:
+  group: maaref-supabase-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      B2_ENDPOINT: ${{ secrets.B2_ENDPOINT }}
+      B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+      B2_APPLICATION_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+      B2_BUCKET: ${{ secrets.B2_BUCKET }}
+      B2_REGION: ${{ secrets.B2_REGION }}
+      BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@v4
+        name: Checkout reviewed source
+      - name: Validate secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          for n in SUPABASE_DB_URL SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY B2_ENDPOINT B2_REGION B2_KEY_ID B2_APPLICATION_KEY B2_BUCKET BACKUP_ENCRYPTION_PASSPHRASE; do
+            if [[ -z "${!n:-}" ]]; then echo "::error::Missing Actions secret: $n"; exit 1; fi
+          done
+          [[ "$B2_ENDPOINT" == https://* ]] || { echo "::error::B2_ENDPOINT must be HTTPS"; exit 1; }
+          [[ "$SUPABASE_URL" == https://* ]] || { echo "::error::SUPABASE_URL must be HTTPS"; exit 1; }
+          [[ "$SUPABASE_DB_URL" == postgresql://* || "$SUPABASE_DB_URL" == postgres://* ]] || { echo "::error::Invalid database URI"; exit 1; }
+          [[ "${#BACKUP_ENCRYPTION_PASSPHRASE}" -ge 24 ]] || { echo "::error::Encryption passphrase must be at least 24 characters"; exit 1; }
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+      - name: Install encryption, PostgreSQL and S3-compatible backup utilities
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y awscli gnupg postgresql-client
+      - name: Create private workspace
+        id: work
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/maaref-backup/database" "$RUNNER_TEMP/maaref-backup/source"
+          echo "dir=$RUNNER_TEMP/maaref-backup" >> "$GITHUB_OUTPUT"
+      - name: Export roles, schema and application data (read-only)
+        env:
+          BACKUP_DIR: ${{ steps.work.outputs.dir }}
+        run: |
+          set -euo pipefail
+          supabase db dump --db-url="$SUPABASE_DB_URL" -f "$BACKUP_DIR/database/roles.sql" --role-only
+          supabase db dump --db-url="$SUPABASE_DB_URL" -f "$BACKUP_DIR/database/schema.sql"
+          supabase db dump --db-url="$SUPABASE_DB_URL" -f "$BACKUP_DIR/database/data.sql" --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+          test -s "$BACKUP_DIR/database/roles.sql"
+          test -s "$BACKUP_DIR/database/schema.sql"
+          test -s "$BACKUP_DIR/database/data.sql"
+          # Preserve the CLI migration ledger separately so a recovery target can be reconciled.
+          supabase db dump --db-url="$SUPABASE_DB_URL" -f "$BACKUP_DIR/database/history_schema.sql" --schema supabase_migrations
+          supabase db dump --db-url="$SUPABASE_DB_URL" -f "$BACKUP_DIR/database/history_data.sql" --use-copy --data-only --schema supabase_migrations
+          test -s "$BACKUP_DIR/database/history_schema.sql"
+          test -s "$BACKUP_DIR/database/history_data.sql"
+      - name: Export managed-schema RLS policy inventory (read-only)
+        env:
+          BACKUP_DIR: ${{ steps.work.outputs.dir }}
+        run: |
+          set -euo pipefail
+          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT COALESCE(json_agg(json_build_object('schemaname', schemaname, 'tablename', tablename, 'policyname', policyname, 'permissive', permissive, 'roles', roles, 'cmd', cmd, 'qual', qual, 'with_check', with_check) ORDER BY tablename, policyname), '[]'::json)::text FROM pg_policies WHERE schemaname IN ('auth', 'storage');" > "$BACKUP_DIR/database/managed-schema-policies.json"
+          test -s "$BACKUP_DIR/database/managed-schema-policies.json"
+      - name: Export Storage objects and Auth user inventory (read-only)
+        env:
+          BACKUP_OUTPUT_DIR: ${{ steps.work.outputs.dir }}/platform
+        run: node scripts/backup-supabase-assets.mjs
+      - name: Include versioned recovery sources and integrity manifest
+        env:
+          BACKUP_DIR: ${{ steps.work.outputs.dir }}
+        run: |
+          set -euo pipefail
+          cp -a supabase/migrations "$BACKUP_DIR/source/"
+          cp -a supabase/functions "$BACKUP_DIR/source/"
+          [[ ! -f supabase/config.toml ]] || cp supabase/config.toml "$BACKUP_DIR/source/"
+          git rev-parse HEAD > "$BACKUP_DIR/source/git-commit.txt"
+          find "$BACKUP_DIR" -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > "$BACKUP_DIR/SHA256SUMS"
+      - name: Encrypt archive before upload
+        id: encrypt
+        env:
+          BACKUP_DIR: ${{ steps.work.outputs.dir }}
+        run: |
+          set -euo pipefail
+          tar -czf "$RUNNER_TEMP/maaref-backup.tar.gz" -C "$BACKUP_DIR" .
+          printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --output "$RUNNER_TEMP/maaref-backup.tar.gz.gpg" "$RUNNER_TEMP/maaref-backup.tar.gz"
+          test -s "$RUNNER_TEMP/maaref-backup.tar.gz.gpg"
+          sha256sum "$RUNNER_TEMP/maaref-backup.tar.gz.gpg" > "$RUNNER_TEMP/maaref-backup.tar.gz.gpg.sha256"
+          echo "file=$RUNNER_TEMP/maaref-backup.tar.gz.gpg" >> "$GITHUB_OUTPUT"
+          echo "checksum=$RUNNER_TEMP/maaref-backup.tar.gz.gpg.sha256" >> "$GITHUB_OUTPUT"
+          rm -f "$RUNNER_TEMP/maaref-backup.tar.gz"
+      - name: Upload encrypted archive to private Backblaze B2 and verify object size
+        env:
+          BACKUP_FILE: ${{ steps.encrypt.outputs.file }}
+          CHECKSUM_FILE: ${{ steps.encrypt.outputs.checksum }}
+        run: |
+          set -euo pipefail
+          export AWS_ACCESS_KEY_ID="$B2_KEY_ID"
+          export AWS_SECRET_ACCESS_KEY="$B2_APPLICATION_KEY"
+          export AWS_DEFAULT_REGION="$B2_REGION"
+          endpoint="$B2_ENDPOINT"
+          key="maaref/$(date -u +%Y/%m/%d)/$(date -u +%Y%m%dT%H%M%SZ)-$GITHUB_SHA.tar.gz.gpg"
+          aws s3 cp "$BACKUP_FILE" "s3://$B2_BUCKET/$key" --endpoint-url "$endpoint" --only-show-errors
+          aws s3 cp "$CHECKSUM_FILE" "s3://$B2_BUCKET/$key.sha256" --endpoint-url "$endpoint" --only-show-errors
+          expected="$(stat -c '%s' "$BACKUP_FILE")"
+          actual="$(aws s3api head-object --bucket "$B2_BUCKET" --key "$key" --endpoint-url "$endpoint" --query ContentLength --output text)"
+          test "$expected" = "$actual"
+          # Read the uploaded bytes back and verify the remote checksum, not only ContentLength.
+          verify_dir="$RUNNER_TEMP/maaref-backup-verify"
+          mkdir -p "$verify_dir"
+          aws s3 cp "s3://$B2_BUCKET/$key" "$verify_dir/archive.gpg" --endpoint-url "$endpoint" --only-show-errors
+          aws s3 cp "s3://$B2_BUCKET/$key.sha256" "$verify_dir/archive.gpg.sha256" --endpoint-url "$endpoint" --only-show-errors
+          (cd "$verify_dir" && sha256sum -c archive.gpg.sha256)
+          # Confirm the encrypted archive is structurally decryptable with the configured passphrase.
+          printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --decrypt "$verify_dir/archive.gpg" > /dev/null
+          rm -rf "$verify_dir"
+          echo "Encrypted object size, remote SHA-256 and GPG integrity verified: $key"
+      - name: Remove local sensitive exports
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/maaref-backup" "$RUNNER_TEMP/maaref-backup.tar.gz" "$RUNNER_TEMP/maaref-backup.tar.gz.gpg" "$RUNNER_TEMP/maaref-backup.tar.gz.gpg.sha256"
