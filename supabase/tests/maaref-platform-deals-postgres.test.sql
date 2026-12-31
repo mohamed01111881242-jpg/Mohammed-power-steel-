@@ -75,6 +75,25 @@ begin
  if abs(extract(epoch from(e-s))-172800)>0.01 then raise exception 'deal expiry must be exactly 48 hours'; end if;
 end $expiry$;
 
+-- The base deal table must not reveal wholesale price to ordinary authenticated users.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+do $price_secrecy$
+begin
+ begin
+  perform wholesale_price_egp from public.platform_deals
+   where id='30000000-0000-4000-8000-000000000001';
+  raise exception 'customer read the wholesale price directly';
+ exception when insufficient_privilege then
+  null;
+ end;
+ if not exists(select 1 from public.platform_deal_public_catalog
+   where id='30000000-0000-4000-8000-000000000001' and customer_price_egp=120) then
+  raise exception 'public retail catalog did not expose the customer price';
+ end if;
+end $price_secrecy$;
+reset role;
+
 -- A customer buys at the retail price. The RPC derives buyer type from the caller's selected path
 -- but validates the organization path server-side; the caller cannot claim restaurant pricing.
 set role authenticated;
