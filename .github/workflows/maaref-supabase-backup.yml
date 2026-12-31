@@ -32,6 +32,7 @@ jobs:
             if [[ -z "${!n:-}" ]]; then echo "::error::Missing Actions secret: $n"; exit 1; fi
           done
           [[ "$SUPABASE_URL" == https://* ]] || { echo "::error::SUPABASE_URL must be HTTPS"; exit 1; }
+          [[ "$B2_S3_ENDPOINT" == https://* ]] || { echo "::error::B2_S3_ENDPOINT must be HTTPS"; exit 1; }
           [[ "$SUPABASE_DB_URL" == postgresql://* || "$SUPABASE_DB_URL" == postgres://* ]] || { echo "::error::Invalid database URI"; exit 1; }
           [[ "${#BACKUP_ENCRYPTION_PASSPHRASE}" -ge 24 ]] || { echo "::error::Encryption passphrase must be at least 24 characters"; exit 1; }
       - name: Install Supabase CLI
