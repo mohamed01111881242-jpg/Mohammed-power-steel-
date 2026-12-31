@@ -2134,3 +2134,25 @@ input:focus,select:focus,textarea:focus,.field input:focus,.field select:focus,.
 a{accent-color:#ff5a00}
 </style>
 <!-- Maaref customer UI: no AI assistant or temporary-courier launcher -->
+<script id="maaref-customer-scroll-navigation-v3">
+(()=>{'use strict';
+const nav=document.querySelector('.market-bottom-nav');if(!nav||nav.dataset.scrollV3)return;nav.dataset.scrollV3='1';
+const links=[...nav.querySelectorAll('a[href^="#"]')];
+const pairs=links.map(a=>({a,target:document.querySelector(a.getAttribute('href'))})).filter(x=>x.target);
+if(!pairs.length)return;
+const mark=target=>{for(const {a,t} of pairs){const active=t===target;if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}};
+const observer=new IntersectionObserver(entries=>{
+ const visible=entries.filter(e=>e.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio);
+ if(visible[0])mark(visible[0].target);
+},{rootMargin:'-18% 0px -62% 0px',threshold:[0,.12,.3,.55]});
+pairs.forEach(x=>observer.observe(x.target));
+links.forEach(a=>a.addEventListener('click',()=>{
+ const target=document.querySelector(a.getAttribute('href'));
+ const fold=target?.closest('details.customer-fold');if(fold)fold.open=true;
+ const sidebar=document.getElementById('customerSidebar');
+ if(sidebar?.classList.contains('open'))sidebar.classList.remove('open');
+ document.getElementById('customerMenuToggle')?.setAttribute('aria-expanded','false');
+}));
+window.addEventListener('hashchange',()=>{const x=pairs.find(x=>x.a.getAttribute('href')===location.hash);if(x)mark(x.target);});
+})();
+</script>
