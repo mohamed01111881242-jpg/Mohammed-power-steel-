@@ -15,6 +15,43 @@ const mime = {
   '.webp': 'image/webp'
 };
 
+const supabaseStub = String.raw\`
+window.supabase = {
+  createClient: () => {
+    const query = () => {
+      const builder = {
+        select() { return this; }, insert() { return this; }, update() { return this; },
+        delete() { return this; }, upsert() { return this; }, eq() { return this; },
+        neq() { return this; }, in() { return this; }, is() { return this; },
+        order() { return this; }, limit() { return this; }, range() { return this; },
+        match() { return this; }, filter() { return this; },
+        single() { return Promise.resolve({ data: null, error: null }); },
+        maybeSingle() { return Promise.resolve({ data: null, error: null }); },
+        then(resolve, reject) { return Promise.resolve({ data: [], error: null }).then(resolve, reject); }
+      };
+      return builder;
+    };
+    return {
+      auth: {
+        getSession: async () => ({ data: { session: null }, error: null }),
+        getUser: async () => ({ data: { user: null }, error: null }),
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+        signInWithPassword: async () => ({ data: { user: null, session: null }, error: null }),
+        signUp: async () => ({ data: { user: null, session: null }, error: null }),
+        signOut: async () => ({ error: null })
+      },
+      from: () => query(),
+      rpc: async () => ({ data: null, error: null }),
+      channel: () => ({ on() { return this; }, subscribe() { return this; } }),
+      removeChannel() {},
+      storage: { from: () => ({
+        upload: async () => ({ data: { path: 'mock' }, error: null }),
+        getPublicUrl: () => ({ data: { publicUrl: '' } })
+      }) }
+    };
+  }
+};
+\`;
 const server = createServer(async (req, res) => {
   try {
     const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
@@ -43,7 +80,12 @@ try {
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
     // Keep this smoke test offline and read-only. No Supabase or third-party request is made.
-    await page.route('https://**/*', route => route.abort());
+    await page.route('https://**/*', route => {
+      if (route.request().url().includes('@supabase/supabase-js')) {
+        return route.fulfill({ status: 200, contentType: 'application/javascript', body: supabaseStub });
+      }
+      return route.abort();
+    });
     await page.goto(base + '/' + file, { waitUntil: 'domcontentloaded' });
     await page.locator('body').waitFor({ state: 'visible' });
     const text = await page.locator('body').innerText();
