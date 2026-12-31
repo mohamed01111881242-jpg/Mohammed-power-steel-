@@ -7,6 +7,7 @@ const courier = readFileSync('courier.html', 'utf8');
 const checkout = readFileSync('restaurant-checkout.html', 'utf8');
 const restaurant = readFileSync('restaurant.html', 'utf8');
 const admin = readFileSync('admin.html', 'utf8');
+const workflow = readFileSync('.github/workflows/maaref-takata-experience-checks.yml', 'utf8');
 const theme = readFileSync('maaref-takata-experience.css', 'utf8');
 const foodOrderMigration = readFileSync('supabase/migrations/20261231180000_maaref_food_order_domain_foundation.sql', 'utf8');
 const weeklyCourierScheduleMigration = readFileSync('supabase/migrations/20261231200000_maaref_platform_courier_weekly_schedule_api.sql', 'utf8');
@@ -178,4 +179,5 @@ assert.match(admin, /id="adminPlatformWeeklySchedules"/, 'owner dashboard must e
 assert.match(admin, /admin_list_platform_courier_weekly_schedules/, 'owner dashboard must load schedule submissions through the admin RPC');
 assert.match(admin, /admin_review_platform_courier_weekly_schedule/, 'owner dashboard must review schedules through the permission-checked RPC');
 assert.match(courier, /id="freeCourierWeeklyScheduleHistory"/, 'free courier must see weekly schedule review outcomes');
+assert.match(workflow, /maaref-courier-weekly-schedule-postgres\.test\.sql/, 'CI must execute weekly schedule PostgreSQL integration coverage');
 
