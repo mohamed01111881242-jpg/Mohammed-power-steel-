@@ -14,7 +14,7 @@ assert.match(theme, /#courierMobileNav/, 'courier mobile navigation must receive
 assert.match(theme, /prefers-reduced-motion:reduce/, 'motion must respect reduced-motion accessibility');
 assert.match(customer, /id="marketPromotions"/, 'customer marketplace promotions section must remain present');
 assert.match(customer, /id="restaurantCatalog"/, 'customer restaurant catalog section must remain present');
-assert.match(courier, /id="courierMobileNav"/, 'courier mobile navigation structure must remain present');
+assert.match(courier, /maaref-courier-mobile-bottom-navigation-v1/, 'courier mobile navigation styling and dock script must remain present');
 assert.match(courier, /id="courierOperations"/, 'courier operational workspace must remain present');
 assert.match(courier, /courier-sos-button/, 'courier SOS action styling and control must remain present');
 assert.doesNotMatch(customer, /maaref-temp-courier\.js/, 'temporary courier must not load in customer app');
