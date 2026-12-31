@@ -193,7 +193,7 @@ async function loadRestaurantPlatformDeals(){
   const parts=(d.components||[]).map(x=>typeof x==='string'?x:(x.name||x.title||'')).filter(Boolean);
   const available=Number(d.stock_quantity)-Number(d.reserved_quantity||0)-Number(d.sold_quantity||0);
   const max=Math.min(available,Number(d.max_quantity_per_order||50));
-  return '<article class="order"><div class="order-top"><div><h3>'+esc(d.title)+'</h3><p class="muted">توريد مباشر من معارف · '+esc(d.deal_type)+'</p></div><span class="pill green">مورد: معارف</span></div><p>'+esc(d.description||'')+'</p><ul>'+parts.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p><strong>سعر الجملة: '+Number(d.wholesale_price_egp).toLocaleString('ar-EG')+' جنيه / '+esc(d.quantity_unit||'وحدة')+'</strong></p><p class="muted">المتاح: '+Math.max(0,available).toLocaleString('ar-EG')+' · الحد الأدنى: '+Number(d.minimum_order_quantity||1)+' · آخر موعد: '+new Date(d.ends_at).toLocaleString('ar-EG')+'</p><p class="notice" data-restaurant-deal-countdown="'+d.id+'" data-ends-at="'+esc(d.ends_at)+'">جارٍ حساب الوقت المتبقي...</p><label class="field">الكمية المطلوبة<input type="number" min="'+Number(d.minimum_order_quantity||1)+'" max="'+max+'" value="'+Number(d.minimum_order_quantity||1)+'" step="1" data-maaref-wholesale-qty="'+d.id+'" '+(max<Number(d.minimum_order_quantity||1)?'disabled':'')+'></label><div class="actions"><button type="button" data-maaref-wholesale-buy="'+d.id+'" '+(max<Number(d.minimum_order_quantity||1)?'disabled':'')+'>شراء من معارف بسعر الجملة</button></div></article>';
+  return '<article class="order"><div class="order-top"><div><h3>'+esc(d.title)+'</h3><p class="muted">توريد مباشر من معارف · '+esc(d.deal_type)+'</p></div><span class="pill green">مورد: معارف</span></div><p>'+esc(d.description||'')+'</p><ul>'+parts.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p><strong>سعر الجملة: '+Number(d.wholesale_price_egp).toLocaleString('ar-EG')+' جنيه / '+esc(d.quantity_unit||'وحدة')+'</strong></p><p class="muted">المتاح: '+Math.max(0,available).toLocaleString('ar-EG')+' · الحد الأدنى: '+Number(d.minimum_order_quantity||1)+' · آخر موعد: '+new Date(d.ends_at).toLocaleString('ar-EG')+'</p><p class="notice" data-restaurant-deal-countdown="'+d.id+'" data-ends-at="'+esc(d.ends_at)+'">جارٍ حساب الوقت المتبقي...</p><details class="maaref-deal-checkout"><summary>إتمام شراء الجملة من معارف</summary><form data-maaref-wholesale-form data-deal-id="'+d.id+'"><label class="field">الكمية المطلوبة<input name="quantity" type="number" min="'+Number(d.minimum_order_quantity||1)+'" max="'+max+'" value="'+Number(d.minimum_order_quantity||1)+'" step="1" required '+(max<Number(d.minimum_order_quantity||1)?'disabled':'')+'></label><label class="field">اسم مستلم التوريد<input name="contact_name" maxlength="120" required></label><label class="field">رقم هاتف المستلم<input name="contact_phone" type="tel" maxlength="30" required></label><label class="field">عنوان استلام التوريد<input name="delivery_address" maxlength="500" required></label><label class="field">المدينة / المنطقة<input name="delivery_city" maxlength="100" value="'+esc(current.organizations?.city||'العبور')+'" required></label><button type="submit" '+(max<Number(d.minimum_order_quantity||1)?'disabled':'')+'>تأكيد شراء الجملة من معارف</button><p class="notice" data-wholesale-checkout-status aria-live="polite"></p></form></details></article>';
  }).join('')||'<div class="empty">لا توجد صفقات جملة متاحة حاليًا.</div>';
  tickRestaurantDealCountdowns();
  if(restaurantDealCountdownTimer===null)restaurantDealCountdownTimer=window.setInterval(tickRestaurantDealCountdowns,1000);
@@ -208,30 +208,27 @@ function tickRestaurantDealCountdowns(){
  });
 }
 $('#refreshPlatformDeals')?.addEventListener('click',loadRestaurantPlatformDeals);
-$('#restaurantPlatformDeals')?.addEventListener('click',async e=>{
- const button=e.target.closest('[data-maaref-wholesale-buy]');if(!button||!current)return;
- if(!['owner','admin','manager'].includes(current.member_role)){alert('تحتاج صلاحية مالك أو مدير لإتمام شراء الجملة.');return;}
- const dealId=button.dataset.maarefWholesaleBuy;
- const dealQty=Number(document.querySelector('[data-maaref-wholesale-qty="'+dealId+'"]')?.value);
- if(!Number.isInteger(dealQty)||dealQty<1){alert('أدخل كمية صحيحة.');return;}
- const contactName=prompt('اسم مستلم التوريد:');if(!contactName)return;
- const contactPhone=prompt('رقم هاتف المستلم:');if(!contactPhone)return;
- const address=prompt('عنوان استلام التوريد بالتفصيل:');if(!address)return;
- const city=prompt('المدينة / المنطقة:',current.organizations?.city||'العبور');if(!city)return;
- if(!crypto?.randomUUID){alert('المتصفح لا يدعم حماية تكرار الطلب.');return;}
- button.disabled=true;
+$('#restaurantPlatformDeals')?.addEventListener('submit',async e=>{
+ const form=e.target.closest('[data-maaref-wholesale-form]');if(!form)return;
+ e.preventDefault();
+ const status=form.querySelector('[data-wholesale-checkout-status]'),button=form.querySelector('[type="submit"]');
+ if(!current||!['owner','admin','manager'].includes(current.member_role)){status.textContent='تحتاج صلاحية مالك أو مدير لإتمام شراء الجملة.';return;}
+ const dealId=form.dataset.dealId,fd=new FormData(form),quantity=Number(fd.get('quantity'));
+ if(!Number.isInteger(quantity)||quantity<1){status.textContent='أدخل كمية صحيحة.';return;}
+ if(!crypto?.randomUUID){status.textContent='المتصفح لا يدعم حماية تكرار الطلب.';return;}
+ button.disabled=true;status.textContent='جارٍ تسجيل طلب التوريد...';
  try{
   const {data,error}=await db.rpc('create_maaref_deal_order_atomic_v2',{
    p_deal_id:dealId,p_idempotency_key:crypto.randomUUID(),p_buyer_type:'restaurant',
-   p_buyer_organization_id:current.organization_id,p_quantity:dealQty,
-   p_contact_name:contactName.trim(),p_contact_phone:contactPhone.trim(),
-   p_delivery_address:address.trim(),p_delivery_city:city.trim(),
+   p_buyer_organization_id:current.organization_id,p_quantity:quantity,
+   p_contact_name:String(fd.get('contact_name')).trim(),p_contact_phone:String(fd.get('contact_phone')).trim(),
+   p_delivery_address:String(fd.get('delivery_address')).trim(),p_delivery_city:String(fd.get('delivery_city')).trim(),
    p_delivery_latitude:null,p_delivery_longitude:null,p_order_note:'شراء جملة لحساب المطعم'
   });
   if(error)throw error;
-  alert('تم تسجيل طلب التوريد من معارف. رقم الطلب: '+data+'. حالة الطلب: بانتظار تجهيز معارف.');
-  await loadRestaurantPlatformDeals();
- }catch(error){alert('تعذر تسجيل طلب الجملة: '+(error.message||String(error)));}
+  status.textContent='تم تسجيل طلب التوريد من معارف. رقم الطلب: '+data+' — بانتظار تجهيز معارف.';
+  form.reset();await loadRestaurantPlatformDeals();
+ }catch(error){status.textContent='تعذر تسجيل طلب الجملة: '+(error.message||String(error));}
  finally{button.disabled=false;}
 });
 
