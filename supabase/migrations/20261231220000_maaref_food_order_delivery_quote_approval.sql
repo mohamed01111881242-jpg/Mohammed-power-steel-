@@ -305,6 +305,7 @@ declare
  v_order public.service_requests%rowtype;
  v_delivery public.service_requests%rowtype;
  v_quote public.delivery_route_quotes%rowtype;
+ v_route public.delivery_route_details%rowtype;
  v_approved_quote_id uuid;
  v_dispatch jsonb;
 begin
@@ -330,8 +331,9 @@ begin
  order by d.created_at desc limit 1 for update;
  if v_delivery.id is null then raise exception 'Delivery task is not ready for customer quote approval'; end if;
 
- select customer_approved_quote_id into v_approved_quote_id
+ select * into v_route
  from public.delivery_route_details where delivery_request_id=v_delivery.id for update;
+ v_approved_quote_id:=v_route.customer_approved_quote_id;
 
  if v_delivery.delivery_fee_egp is not null then
   if v_approved_quote_id is distinct from p_quote_id then
@@ -349,6 +351,18 @@ begin
   and q.delivery_fee_egp>=0
  for update;
  if v_quote.id is null then raise exception 'Delivery quote is missing or expired'; end if;
+
+ -- Bind approval to the currently saved route snapshot, not merely to a quote row.
+ -- A quote from an earlier address/GPS route is invalid even if its expiry has not passed.
+ if v_route.delivery_request_id is null
+  or v_route.route_provider is distinct from 'osrm'
+  or v_route.road_distance_meters is null
+  or v_route.pricing_rule_id is distinct from v_quote.pricing_rule_id
+  or v_route.quoted_delivery_fee_egp is distinct from v_quote.delivery_fee_egp
+  or v_route.quote_expires_at is distinct from v_quote.quote_expires_at
+  or round(v_route.road_distance_meters::numeric/1000,2) is distinct from v_quote.road_distance_km then
+  raise exception 'Delivery quote no longer matches the current road route. Recalculate the route.';
+ end if;
 
  update public.service_requests
  set delivery_fee_egp=v_quote.delivery_fee_egp,updated_at=now()
