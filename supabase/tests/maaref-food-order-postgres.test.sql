@@ -488,7 +488,8 @@ begin
  if v_dispatch_metrics.delivery_count<>1 then
   raise exception 'Duplicate delivery task was created';
  end if;
- v_state:='ready';
+ select * into v_dispatch_metrics from public.test_food_order_dispatch_metrics(v_order);
+ if v_dispatch_metrics.stage_status<>'ready' then raise exception 'Atomic ready-and-dispatch did not persist the ready stage'; end if;
  select * into v_metrics from public.test_food_order_metrics(v_order,'00000000-0000-4000-8000-000000000301','كبير');
  if v_metrics.reservation_count<>0 then raise exception 'Ready order retained a stock reservation'; end if;
  if v_metrics.stock<>9 then raise exception 'Ready order did not commit inventory deduction: %',v_metrics.stock; end if;
@@ -540,6 +541,12 @@ do $block$
 begin
  if has_function_privilege('anon','public.create_food_order_atomic_v2(uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text)','EXECUTE') then
   raise exception 'Anonymous role can execute atomic food order RPC';
+ end if;
+ if has_function_privilege('anon','public.mark_restaurant_food_order_ready_and_dispatch_v2(uuid,uuid,integer,text,text,double precision,double precision,double precision,timestamp with time zone,text,text)','EXECUTE') then
+  raise exception 'Anonymous role can execute atomic ready-and-dispatch RPC';
+ end if;
+ if not has_function_privilege('authenticated','public.mark_restaurant_food_order_ready_and_dispatch_v2(uuid,uuid,integer,text,text,double precision,double precision,double precision,timestamp with time zone,text,text)','EXECUTE') then
+  raise exception 'Authenticated restaurant role cannot execute atomic ready-and-dispatch RPC';
  end if;
  if has_function_privilege('authenticated','public.list_restaurant_orders_v2(uuid,integer)','EXECUTE') is false then
   raise exception 'Authenticated role must reach manager-guarded restaurant list RPC';
