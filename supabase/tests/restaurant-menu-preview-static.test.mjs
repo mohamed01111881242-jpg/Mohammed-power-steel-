@@ -34,6 +34,13 @@ for (const [name, html] of [['customer.html', customer], ['restaurant.html', res
   }
 }
 
+// Mobile customer sidebar must be dismissible by toggle, outside tap, Escape, and navigation.
+assert.match(customer, /function setCustomerSidebarOpen\(open\)/);
+assert.match(customer, /document\.addEventListener\('pointerdown'/);
+assert.match(customer, /e\.key==='Escape'/);
+assert.match(customer, /window\.addEventListener\('hashchange'/);
+assert.match(customer, /customer-menu-open/);
+
 // Customer-facing direct menu link must survive a fresh page load and open the restaurant section.
 assert.match(customer, /new URLSearchParams\(window\.location\.search\)/);
 assert.match(customer, /get\('restaurant'\)/);
