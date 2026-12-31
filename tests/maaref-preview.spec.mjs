@@ -98,7 +98,7 @@ test('customer and restaurant layouts fit a mobile viewport', async ({ browser }
         viewport: document.documentElement.clientWidth,
         content: document.documentElement.scrollWidth
       }));
-      const overflowing = await page.evaluate(() => [...document.querySelectorAll('body *')].map(el => { const r=el.getBoundingClientRect(); const cs=getComputedStyle(el); return {tag:el.tagName,id:el.id,cls:String(el.className||'').slice(0,90),left:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width),scrollWidth:el.scrollWidth,position:cs.position}; }).filter(x => x.right > document.documentElement.clientWidth + 2 || x.left < -2 || x.width > document.documentElement.clientWidth + 2).sort((a,b)=>b.right-a.right).slice(0,18));
+      const overflowing = await mobilePage.evaluate(() => [...document.querySelectorAll('body *')].map(el => { const r=el.getBoundingClientRect(); const cs=getComputedStyle(el); return {tag:el.tagName,id:el.id,cls:String(el.className||'').slice(0,90),left:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width),scrollWidth:el.scrollWidth,position:cs.position}; }).filter(x => x.right > document.documentElement.clientWidth + 2 || x.left < -2 || x.width > document.documentElement.clientWidth + 2).sort((a,b)=>b.right-a.right).slice(0,18));
       console.log('MOBILE_OVERFLOW '+path+' '+JSON.stringify(overflowing));
       expect(dimensions.content, path + ' should not create page-level horizontal overflow')
         .toBeLessThanOrEqual(dimensions.viewport + 2);
@@ -135,8 +135,8 @@ test('courier login screen remains usable on a mobile viewport', async ({ page }
     content: document.documentElement.scrollWidth
   }));
   const overflowing = await page.evaluate(() => [...document.querySelectorAll('body *')].map(el => { const r=el.getBoundingClientRect(); const cs=getComputedStyle(el); return {tag:el.tagName,id:el.id,cls:String(el.className||'').slice(0,90),left:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width),scrollWidth:el.scrollWidth,position:cs.position}; }).filter(x => x.right > document.documentElement.clientWidth + 2 || x.left < -2 || x.width > document.documentElement.clientWidth + 2).sort((a,b)=>b.right-a.right).slice(0,18));
-      console.log('MOBILE_OVERFLOW '+path+' '+JSON.stringify(overflowing));
-      expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 2);
+      console.log('MOBILE_OVERFLOW /courier.html '+JSON.stringify(overflowing));
+  expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 2);
   expect(writes).toEqual([]);
 });
 
