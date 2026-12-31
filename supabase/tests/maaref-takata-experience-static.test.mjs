@@ -116,6 +116,9 @@ assert.match(restaurant, /data-stock-save/, 'restaurant app must expose per-vari
 assert.match(restaurant, /restaurant_menu_item_inventory/, 'restaurant app must persist inventory through the protected table');
 assert.match(restaurant, /subscribeRestaurantOrderChanges/, 'restaurant app must subscribe to realtime order-stage changes');
 assert.match(customer, /create_food_order_atomic_v2/, 'customer food orders must use the atomic RPC instead of multi-step inserts');
+assert.match(customer, /data-reorder-food/, 'customer order history must expose a real reorder action');
+assert.match(customer, /restaurant_order_items/, 'reorder must load the previous order item snapshot');
+assert.match(customer, /الإضافات ورسوم التوصيل قبل إرسال الطلب/, 'reorder must ask the customer to review current prices and delivery fees');
 assert.doesNotMatch(customer, /from\('restaurant_order_items'\)\.insert/, 'customer app must not insert food order lines separately');
 assert.doesNotMatch(customer, /save_food_order_handoff/, 'customer app must not save food delivery details in a second transaction');
 assert.match(customer, /maaref_food_order_payload_fingerprint/, 'customer retries must reuse the idempotency key only for the same payload');
