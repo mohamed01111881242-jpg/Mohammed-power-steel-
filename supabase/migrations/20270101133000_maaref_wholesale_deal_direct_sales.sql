@@ -6,6 +6,8 @@ begin;
 drop function if exists public.create_food_order_from_platform_deal_atomic_v1(uuid,uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text);
 drop function if exists public.submit_platform_deal_participation(uuid,uuid,numeric,text);
 drop function if exists public.admin_review_platform_deal_participation(uuid,text);
+-- Retire the intermediate buyer-order RPC; all deal purchases must use the final atomic stock/invoice flow.
+drop function if exists public.create_platform_deal_purchase_atomic_v1(uuid,uuid,uuid,integer,text,text);
 drop table if exists public.platform_deal_orders cascade;
 drop table if exists public.platform_deal_participations cascade;
 
