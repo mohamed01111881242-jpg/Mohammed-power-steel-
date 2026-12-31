@@ -695,6 +695,24 @@ tbody tr:hover{background:rgba(112,158,189,.07)!important}
 <div class="notice">راجع هوية النشاط، ومحتوى الصفقة، ومكوناتها، والسعر الأصلي وسعر العرض، وفترة الصلاحية قبل النشر. لا تعتمد أي توفير أو ميزة غير مثبتة. النشر يجعل العرض ظاهرًا للعملاء طوال الفترة المحددة؛ ولا يعني وحده وجود تحصيل إلكتروني أو تسوية مالية تلقائية بين الشركاء.</div>
 
 <div class="card"><div class="section-head"><h3>مراجعة كتالوج المنتجات</h3><button class="btn-light" id="refreshMarketplaceProducts" type="button">تحديث المنتجات</button></div><p class="muted">المنتجات لا تظهر للعملاء إلا بعد اعتمادها. راجع السعر والوصف والصورة والنشاط قبل النشر.</p><div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0"><input id="adminProductSearch" type="search" maxlength="100" placeholder="ابحث باسم المنتج أو النشاط أو التصنيف"><select id="adminProductStatus"><option value="all">كل الحالات</option><option value="pending">بانتظار المراجعة</option><option value="active">منشور</option><option value="paused">متوقف</option><option value="rejected">مرفوض</option><option value="draft">مسودة</option></select></div><div id="adminProductCounts" class="muted" aria-live="polite"></div><div id="marketplaceProductModerationList" class="list"><div class="empty">جارٍ تحميل المنتجات...</div></div></div>
+<div class="card" id="platformDealAdminCard">
+ <div class="section-head"><h3>إنشاء صفقة مستقلة من معارف</h3><span class="pill">ملكية المنصة</span></div>
+ <p class="muted">الصفقة لا تتبع مطعمًا محددًا. أنشئ باقة ومكونات وسعر العميل ومدة العرض، ثم انشرها لتستقبل عروض المطاعم.</p>
+ <form id="platformDealAdminForm" class="grid">
+  <label class="field">اسم الصفقة<input name="title" required minlength="3" maxlength="140" placeholder="وجبة شاورما + أرز + خضار"></label>
+  <label class="field">نوع الصفقة<select name="deal_type"><option value="meal_bundle">باقة وجبات</option><option value="bulk_goods">منتجات جملة</option><option value="service_bundle">باقة خدمات</option></select></label>
+  <label class="field full">وصف الصفقة<textarea name="description" maxlength="2000" required placeholder="وصف واضح للعميل والمطاعم"></textarea></label>
+  <label class="field full">مكونات الصفقة (كل مكون في سطر)<textarea name="components" required placeholder="ساندوتش شاورما&#10;أرز&#10;خضار"></textarea></label>
+  <label class="field">سعر العميل (جنيه)<input name="customer_price_egp" type="number" min="0.01" step="0.01" required></label>
+  <label class="field">السعر الأصلي (اختياري)<input name="original_price_egp" type="number" min="0" step="0.01"></label>
+  <label class="field">سعر التنفيذ المستهدف للمطعم (اختياري)<input name="restaurant_target_price_egp" type="number" min="0.01" step="0.01"></label>
+  <label class="field">الكمية المتاحة (اختياري)<input name="quantity_limit" type="number" min="1" step="1"></label>
+  <label class="field">مدة الصفقة بالساعات<input name="duration_hours" type="number" min="1" max="720" value="48" required></label>
+  <label class="field">رابط صورة HTTPS (اختياري)<input name="image_url" type="url" placeholder="https://..."></label>
+  <div class="actions full"><button type="submit">نشر الصفقة واستقبال عروض المطاعم</button></div>
+  <p id="platformDealAdminStatus" class="notice full">يبدأ احتساب المدة من وقت النشر، وينتهي الموعد تلقائيًا حسب ساعة قاعدة البيانات.</p>
+ </form>
+</div>
 <div id="marketPromotionModerationList" class="list"><div class="empty">جارٍ تحميل طلبات الإعلانات...</div></div>
 </section>
 
@@ -1442,6 +1460,21 @@ $('#adminProductSearch')?.addEventListener('input',drawMarketplaceProductModerat
 $('#adminProductStatus')?.addEventListener('change',drawMarketplaceProductModeration);
 $('#refreshMarketplaceProducts')?.addEventListener('click',loadMarketplaceProductModeration);
 $('#marketplaceProductModerationList')?.addEventListener('click',async e=>{const b=e.target.closest('[data-product-review]');if(!b)return;const next=b.dataset.status;if(!confirm(next==='active'?'اعتماد المنتج وإظهاره للعملاء؟':next==='paused'?'إيقاف ظهور المنتج؟':'رفض المنتج؟'))return;b.disabled=true;const {error}=await cloud.from('marketplace_products').update({status:next,moderation_note:next==='rejected'?'يرجى مراجعة بيانات المنتج والتواصل مع الإدارة عند الحاجة.':null,updated_at:new Date().toISOString()}).eq('id',b.dataset.productReview);if(error){alert('تعذر تحديث المنتج: '+error.message);b.disabled=false;return;}await loadMarketplaceProductModeration();});
+
+
+$('#platformDealAdminForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();const form=e.currentTarget,btn=form.querySelector('[type="submit"]'),status=$('#platformDealAdminStatus'),fd=new FormData(form);
+ const components=String(fd.get('components')||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(name=>({name}));
+ if(components.length<1||components.length>30){status.textContent='أدخل من مكون واحد إلى 30 مكونًا.';return;}
+ const payload={title:String(fd.get('title')||'').trim(),description:String(fd.get('description')||'').trim(),deal_type:fd.get('deal_type'),components,customer_price_egp:Number(fd.get('customer_price_egp')),original_price_egp:fd.get('original_price_egp')?Number(fd.get('original_price_egp')):null,restaurant_target_price_egp:fd.get('restaurant_target_price_egp')?Number(fd.get('restaurant_target_price_egp')):null,quantity_limit:fd.get('quantity_limit')?Number(fd.get('quantity_limit')):null,duration_hours:Number(fd.get('duration_hours')),image_url:fd.get('image_url')?String(fd.get('image_url')).trim():null,status:'active',starts_at:new Date().toISOString()};
+ if(payload.original_price_egp!==null&&payload.original_price_egp<=payload.customer_price_egp){status.textContent='السعر الأصلي يجب أن يكون أعلى من سعر العميل لإظهار التوفير.';return;}
+ if(payload.image_url&&!/^https:\/\//i.test(payload.image_url)){status.textContent='رابط الصورة يجب أن يبدأ بـ HTTPS.';return;}
+ btn.disabled=true;status.textContent='جارٍ إنشاء الصفقة...';
+ const {data,error}=await cloud.from('platform_deals').insert(payload).select('id').single();
+ btn.disabled=false;
+ if(error){status.textContent='تعذر إنشاء الصفقة: '+error.message;return;}
+ form.reset();form.elements.duration_hours.value='48';status.textContent='تم إنشاء الصفقة ونشرها لاستقبال عروض المطاعم. رقم الصفقة: '+data.id;
+});
 
 async function loadPromotionModeration(){
  const host=$('#marketPromotionModerationList');if(!host)return;
