@@ -269,5 +269,17 @@ $('#areaForm').addEventListener('submit',async e=>{e.preventDefault();if(!curren
 $('#areaCancel').addEventListener('click',resetArea);
 $('#areaList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!current||!roleCanManage(current))return;const id=b.dataset.editArea||b.dataset.toggleArea||b.dataset.deleteArea,row=(window.areaRows||[]).find(x=>x.id===id);if(!row)return;if(b.dataset.editArea){$('#areaId').value=row.id;$('#areaCity').value=row.city;$('#areaDistrict').value=row.district||'';$('#areaType').value=row.service_type;$('#areaFee').value=row.base_fee_egp;$('#areaMinutes').value=row.estimated_minutes||'';return;}if(b.dataset.toggleArea){const {error}=await db.from('delivery_service_areas').update({is_active:b.dataset.active!=='true'}).eq('id',id).eq('organization_id',current.organization_id);if(error)alert(error.message);else await loadAreas();return;}if(b.dataset.deleteArea&&confirm('حذف منطقة التوصيل نهائيًا؟')){const {error}=await db.from('delivery_service_areas').delete().eq('id',id).eq('organization_id',current.organization_id);if(error)alert(error.message);else await loadAreas();}});
 $('#signIn').addEventListener('click',signIn);$('#orgSelect').addEventListener('change',chooseOrg);$('#signOut').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});db.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)boot();});db.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(user)boot();else{$('#app').classList.add('hidden');$('#authCard').classList.remove('hidden');}});
-</script><script src="./maaref-chat.js?v=20261201-1"></script>
-</body></html>
+window.MAAREF_TEMP_DB=db;
+if(MAAREF_PREVIEW_READ_ONLY){
+ document.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();alert('هذه نسخة معاينة للقراءة فقط. لم يتم حفظ أو تعديل أي بيانات.');},true);
+ const note=document.createElement('div');note.className='notice';note.textContent='نسخة معاينة للقراءة فقط — الحفظ والتعديل وطلبات التوصيل متوقفة لحماية بيانات الإنتاج.';document.querySelector('.top')?.after(note);
+}
+</script><script src="./maaref-temp-courier.js?v=20261231-restaurant-only-1"></script><script src="./maaref-chat.js?v=20261201-1"></script>
+<style id="maaref-legacy-provider-palette">
+:root{--green:#b4232a!important;--dark:#302522!important;--bg:#fffaf0!important;--ink:#302522!important;--muted:#77695d!important;--line:#efdfb1!important;--gold:#efc84a!important}
+body{background:#fffaf0!important;color:#302522!important}
+.header,.sidebar,.aside,.top{background:#302522!important;color:#fff!important;border-bottom:3px solid #b8242b!important}
+button,.button,.btn{background:#b8242b!important;color:#fff!important}
+button.light,.light,.btn.light{background:#fff1bd!important;color:#684900!important;border:1px solid #efdfb1!important}
+.card,.panel,.item{border-color:#efdfb1!important}
+</style></body></html>
