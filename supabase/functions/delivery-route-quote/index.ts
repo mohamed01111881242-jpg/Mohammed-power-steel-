@@ -57,7 +57,7 @@ Deno.serve(async (req: Request) => {
     requestId = deliveryTask.id;
   }
   const { data: request, error: requestError } = await admin.from("service_requests")
-    .select("id,created_by,request_type,is_public,status,parent_request_id").eq("id", requestId).maybeSingle();
+    .select("id,created_by,request_type,is_public,status,parent_request_id,delivery_fee_egp").eq("id", requestId).maybeSingle();
   if (requestError || !request || request.request_type !== "delivery") return json({ error: "طلب التوصيل غير موجود." }, 404);
 
   let isFoodOrderCustomer = false;
@@ -88,6 +88,12 @@ Deno.serve(async (req: Request) => {
   if (!isRequester && !(isCompanyManager && request.status === "open" &&
       (request.is_public === true || isPartnerDispatch))) {
     return json({ error: "ليس لديك صلاحية تسعير هذا الطلب." }, 403);
+  }
+  if (request.delivery_fee_egp !== null && request.delivery_fee_egp !== undefined) {
+    return json({ error: "تم اعتماد أجرة التوصيل لهذا الطلب بالفعل. لا يمكن إصدار سعر جديد بعد الموافقة." }, 409);
+  }
+  if (!["open", "in_progress"].includes(String(request.status))) {
+    return json({ error: "لا يمكن تسعير مهمة توصيل مغلقة أو مكتملة." }, 409);
   }
 
   const { data: route, error: routeError } = await admin.from("delivery_route_details")
