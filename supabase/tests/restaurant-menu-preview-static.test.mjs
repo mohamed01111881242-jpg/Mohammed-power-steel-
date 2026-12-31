@@ -84,8 +84,8 @@ assert.match(restaurant, /refreshMenuShare\(\);/);
 // Brand consistency: customer, provider, checkout, app shell and PWA assets use Maaref palette.
 assert.match(customer, /\.hero[^}]*linear-gradient\([^}]*#123b2c[^}]*#176b4a/);
 assert.doesNotMatch(customer, /linear-gradient\(115deg,#0d3929 0%,#176b4a/);
-assert.match(businessTools, /\.btn\{[^}]*background:#176b4a/);
-assert.match(businessTools, /tabs button\\.active\\{background:#176b4a/);
+assert.match(businessTools, /\.btn\\{[^}]*background:#145c45/);
+assert.match(businessTools, /tabs button\\.active\\{background:#145c45/);
 assert.match(checkout, /theme-color" content="#302522"/);
 assert.match(checkout, /button\\{[^}]*background:#b8242b/);
 assert.match(app, /--dark:#123b2c;--green:#176b4a/);
