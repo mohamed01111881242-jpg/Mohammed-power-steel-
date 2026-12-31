@@ -85,6 +85,9 @@ assert.match(kitchenQueue, /replaceChildren\(\)/, 'kitchen queue must render usi
 assert.doesNotMatch(kitchenQueue, /\.rpc\(|\.insert\(|\.update\(|\.delete\(/, 'kitchen queue must remain read-only');
 
 assert.match(foodOrderMigration, /create or replace function public\.create_food_order_atomic_v2/, 'food checkout must have one authoritative server transaction');
+assert.equal((foodOrderMigration.match(/^begin;$/gmi)||[]).length, 1, 'food order migration must contain exactly one transaction start');
+assert.equal((foodOrderMigration.match(/^commit;$/gmi)||[]).length, 1, 'food order migration must contain exactly one transaction commit');
+assert.match(foodOrderMigration, /commit;\s*$/, 'no SQL fragments may appear after the migration commit');
 assert.match(foodOrderMigration, /private\.food_order_idempotency/, 'food order creation must persist idempotency state');
 assert.match(foodOrderMigration, /for update/, 'idempotency and inventory rows must be locked during order creation');
 assert.match(foodOrderMigration, /v_existing_fingerprint is distinct from v_fingerprint/, 'reusing an idempotency key with changed order data must fail');
