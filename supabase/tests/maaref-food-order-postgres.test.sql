@@ -712,6 +712,12 @@ begin
  if has_function_privilege('anon','public.mark_restaurant_food_order_ready_and_prepare_delivery_v2(uuid,uuid,integer,text,text,double precision,double precision,double precision,timestamp with time zone,text,text)','EXECUTE') then
   raise exception 'Anonymous role can execute atomic ready-and-dispatch RPC';
  end if;
+ if has_function_privilege('anon','public.approve_restaurant_food_order_delivery_quote_v2(uuid,uuid)','EXECUTE') then
+  raise exception 'Anonymous role can approve a customer delivery quote';
+ end if;
+ if not has_function_privilege('authenticated','public.approve_restaurant_food_order_delivery_quote_v2(uuid,uuid)','EXECUTE') then
+  raise exception 'Authenticated customer cannot approve a delivery quote';
+ end if;
  if not has_function_privilege('authenticated','public.mark_restaurant_food_order_ready_and_prepare_delivery_v2(uuid,uuid,integer,text,text,double precision,double precision,double precision,timestamp with time zone,text,text)','EXECUTE') then
   raise exception 'Authenticated restaurant role cannot execute atomic ready-and-dispatch RPC';
  end if;
