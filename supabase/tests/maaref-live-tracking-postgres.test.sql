@@ -181,8 +181,8 @@ begin
   end if;
 end $$;
 
-reset role;
-do $$
+set role anon;
+do $
 begin
   begin
     perform * from public.list_customer_food_order_delivery_progress_v2(array['00000000-0000-0000-0000-000000000201'::uuid]);
@@ -190,6 +190,7 @@ begin
   exception when insufficient_privilege then
     null;
   end;
-end $$;
+end $;
+reset role;
 
 \echo 'Maaref live tracking PostgreSQL integration contract tests passed.'
