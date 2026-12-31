@@ -7,7 +7,7 @@ const restaurant = readFileSync('restaurant.html', 'utf8');
 const checkout = readFileSync('restaurant-checkout.html', 'utf8');
 
 // Parse every inline script to catch syntax regressions in both storefronts.
-for (const [name, html] of [['customer.html', customer], ['restaurant.html', restaurant]]) {
+for (const [name, html] of [['customer.html', customer], ['restaurant.html', restaurant], ['restaurant-checkout.html', checkout]]) {
   const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script\s*>/gi)];
   assert.ok(scripts.length, name + ' must contain its application scripts');
   for (let i = 0; i < scripts.length; i++) {
