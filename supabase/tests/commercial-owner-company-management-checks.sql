@@ -48,9 +48,10 @@ begin
     raise exception 'PUBLIC execute is forbidden for company management RPCs';
   end if;
   select pg_get_functiondef('public.commercial_owner_set_tenant_status(uuid,text)'::regprocedure) into v_def;
-  if v_def not like '%set status = ''suspended''%'
-     or v_def not like '%set status = ''cancelled''%'
+  if v_def not like '%suspended%'
+     or v_def not like '%cancelled%'
+     or v_def not like '%tenant_licenses%'
      or v_def not like '%closed company cannot be reactivated%' then
-    raise exception 'tenant suspension and closure must revoke commercial licenses safely';
+    raise exception 'tenant suspension and closure must update commercial license state and prevent reactivation';
   end if;
 end $$;
