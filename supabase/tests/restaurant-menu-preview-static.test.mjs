@@ -4,6 +4,7 @@ import vm from 'node:vm';
 
 const customer = readFileSync('customer.html', 'utf8');
 const restaurant = readFileSync('restaurant.html', 'utf8');
+const businessTools = readFileSync('business-tools.html', 'utf8');
 const checkout = readFileSync('restaurant-checkout.html', 'utf8');
 const tempCourier = readFileSync('maaref-temp-courier.js', 'utf8');
 const isolatedFiles = [
@@ -75,6 +76,10 @@ assert.match(restaurant, /refreshMenuShare\(\);/);
 assert.doesNotMatch(customer, /maarefAiWidget|maarefAiHistory|platform-assistant|maaref-temp-courier\.js|#temp-bookings/);
 assert.match(restaurant, /window\.MAAREF_TEMP_DB=db/);
 assert.match(restaurant, /maaref-temp-courier\.js/);
+assert.match(businessTools, /window\.MAAREF_TEMP_DB=db/);
+assert.match(businessTools, /maaref-temp-courier\.js/);
+assert.doesNotMatch(businessTools, /maaref-ai-widget\.js/);
 assert.match(tempCourier, /path\.indexOf\('restaurant'\)>=0/);
+assert.match(tempCourier, /path\.indexOf\('business-tools'\)>=0/);
 
 console.log('Restaurant menu deep-link, share, QR, checkout handoff, and inline JS checks passed.');
