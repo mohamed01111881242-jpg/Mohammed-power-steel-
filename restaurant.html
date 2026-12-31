@@ -178,7 +178,7 @@ async function loadRestaurantPlatformDeals(){
  host.innerHTML='<div class="empty">جارٍ تحميل أسعار الجملة ومخزون معارف...</div>';
  const [{data:eligibility,error:eligibilityError},{data:deals,error:dealsError},clock]=await Promise.all([
   db.from('platform_wholesale_buyers').select('is_approved,notes').eq('organization_id',current.organization_id).maybeSingle(),
-  db.from('platform_deals').select('id,title,description,deal_type,components,wholesale_price_egp,minimum_order_quantity,max_quantity_per_order,quantity_unit,stock_quantity,reserved_quantity,sold_quantity,starts_at,ends_at,image_url').eq('status','active').lte('starts_at',new Date().toISOString()).gt('ends_at',new Date().toISOString()).order('ends_at',{ascending:true}).limit(50),
+  db.rpc('list_my_maaref_wholesale_deals_v1',{p_buyer_organization_id:current.organization_id}),
   db.rpc('platform_deal_server_now')
  ]);
  if(!clock.error&&clock.data)restaurantDealClockOffsetMs=Date.parse(clock.data)-Date.now();
