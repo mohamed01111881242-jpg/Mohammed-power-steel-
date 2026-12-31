@@ -362,6 +362,7 @@ begin
         end if;
         update public.restaurant_menu_item_inventory
         set quantity_on_hand = quantity_on_hand - v_quantity,
+            updated_by = null,
             updated_at = now()
         where menu_item_id = v_menu_item_id
           and variant_name = v_variant_name;
@@ -490,6 +491,7 @@ begin
   if v_next in ('rejected','cancelled') then
     update public.restaurant_menu_item_inventory i
     set quantity_on_hand = i.quantity_on_hand + reservations.quantity,
+        updated_by = null,
         updated_at = v_now
     from (
       select menu_item_id, variant_name, sum(quantity)::integer as quantity
