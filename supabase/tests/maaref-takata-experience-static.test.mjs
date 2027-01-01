@@ -427,3 +427,5 @@ assert.match(courierSosSql, /create_courier_sos_alert[\\s\\S]*?exception when ot
   'SOS reports must persist even when admin notification enqueue fails');
 assert.match(courierSosSql, /admin_resolve_courier_sos_alert[\\s\\S]*?exception when others then[\\s\\S]*?raise warning/,
   'SOS status transitions must persist even when courier notification enqueue fails');
+assert.match(courierForecastSql, /l\.status='posted' and l\.entry_type<>'payout'/,
+  'cash withdrawals must not be treated as negative earned income in the courier forecast');
