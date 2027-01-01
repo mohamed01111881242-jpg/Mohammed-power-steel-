@@ -69,7 +69,7 @@ try {
   await page.locator('#customerRequestFold > summary').click();
   assert.equal(await page.locator('#customerRequestFold').evaluate(el => el.open), true, 'customer must still be able to expand the full request form');
   await page.locator('#customerRequestFold > summary').click();
-  await page.locator('#sectorButtons a[href="#maarefMoreServicesDirectory"]').click();
+  await page.locator('#moreServicesShortcut').click();
   assert.equal(await page.locator('#maarefMoreServicesDirectory').evaluate(el => el.open), true, 'More must open the additional services directory');
   assert.ok(await page.locator('#maarefMoreServicesDirectory a').count() >= 7, 'More must expose real service destinations');
   await page.locator('#searchInput').fill('مطعم تجريبي');
