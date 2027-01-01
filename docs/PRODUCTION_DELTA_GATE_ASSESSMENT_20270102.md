@@ -48,3 +48,29 @@ This assessment records read-only observations from the active Supabase producti
 - PR #137 remains open and Draft; it is not merged.
 - The inspected production project was not modified.
 - CI success on disposable databases is not production readiness.
+
+
+## Deeper read-only restaurant SLA reconciliation (2027-01-02)
+
+The three candidate migrations were fetched from `main` and read in full. The live production function body and relevant catalog objects were then inspected with SELECT-only queries.
+
+### Live facts confirmed
+- The live response RPC is SECURITY DEFINER and currently locks the parent `service_requests` row, then locks only the responding dispatch row. It does not lock the complete partner queue in deterministic priority order.
+- The live body has no three-minute deadline or active-turn validation and does not enforce partner priority before acceptance.
+- The dispatch table has RLS enabled; authenticated has no direct SELECT/INSERT/UPDATE table privilege. Service role has SELECT.
+- The live status constraint still excludes `expired`; both SLA timestamp columns are absent.
+- The cron schema and `cron.schedule` overloads exist, but the named SLA job is absent.
+- `private.has_org_role(uuid,text[])` and `private.dispatch_ready_restaurant_food_order(uuid)` exist. The live private dispatcher is owned by postgres and has no authenticated grant.
+- The public response RPC currently grants EXECUTE to authenticated and service_role, not anon. This differs from the proposed migration's explicit ACL normalization and must be accounted for in the final ACL test.
+- No direct RLS policies were returned for the dispatch table. Since authenticated has no direct table privileges, dashboard access must remain through the intended RPC contract; do not add broad table policies as a shortcut.
+
+### Candidate migration review
+- The three migrations are order-dependent: priority enforcement, SLA schema/wrapper/scheduler, then parent-first serialization wrapper. They must be replayed together, not cherry-picked.
+- Migration 3 addresses the lock-order inversion risk by locking the parent before invoking the preserved private implementation. The preserved implementation must be proven to be the expected version after the schema move/rename.
+- The SLA refresher and public wrapper call each other indirectly through the preserved response implementation and dispatcher; behavioral tests must verify rejection advances the next eligible partner, timeout advances the queue, and a free Maaref courier still has precedence.
+- The list RPC exposes pickup/dropoff coordinates only during the active turn; verify this privacy boundary with authenticated fixtures for active, waiting, expired, and accepted dispatches.
+- The cron job's actual execution role, schedule cadence, failure visibility, and duplicate-job behavior need verification on the disposable target. Presence of `cron.schedule` alone is not proof that the job will run successfully.
+- A read-only catalog assertion script was added at `supabase/tests/restaurant_delivery_partner_sla_catalog_assertions.sql`. It checks schema, RLS, key function presence, grants, wrapper wiring, and active cron job after replay. It is not a substitute for concurrency/behavioral fixture tests.
+
+### Current decision
+Do not apply these migrations to production. The catalog assertions are now in the audit branch, but no disposable replay or behavioral tests have yet been run for this new branch. The next gate is to run the assertion script and add seeded integration tests for priority, timeout, rejection, intercity coverage, courier precedence, and simultaneous accept attempts.
