@@ -548,7 +548,7 @@ language plpgsql
 stable
 security definer
 set search_path=''
-as $
+as $$
 begin
   if auth.uid() is null or not exists(
     select 1 from public.platform_admins a where a.user_id=auth.uid()
@@ -569,7 +569,7 @@ begin
   order by b.created_at desc,b.id
   limit 200;
 end;
-$;
+$$;
 
 revoke all on function public.sports_admin_list_bookings() from public,anon,authenticated;
 grant execute on function public.sports_admin_list_bookings() to authenticated;
