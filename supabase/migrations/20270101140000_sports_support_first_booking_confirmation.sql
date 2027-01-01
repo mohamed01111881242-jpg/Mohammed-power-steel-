@@ -335,7 +335,7 @@ begin
  end if;
  update public.sports_bookings
  set status='cancelled',
-     cancellation_is_late=(v_starts_at-now())<make_interval(hours=>coalesce(v_free_hours,24)),
+     cancellation_is_late=case when coalesce(v_free_hours,24)=0 then true else (v_starts_at-now())<make_interval(hours=>coalesce(v_free_hours,24)) end,
      cancelled_at=now(),
      customer_note=left(trim(coalesce(p_note,'')),500),
      updated_at=now()
