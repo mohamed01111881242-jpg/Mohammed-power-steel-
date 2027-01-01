@@ -1,4 +1,3 @@
--- Move courier shift request listing implementation to the private schema.
 create or replace function private.admin_list_courier_shift_requests(p_status text default null::text)
 returns table(request_id uuid, requester_email text, counterpart_email text, courier_source text, organization_name text, request_type text, starts_at timestamp with time zone, ends_at timestamp with time zone, note text, status text, review_note text, created_at timestamp with time zone)
 language plpgsql stable security definer set search_path to ''

@@ -1,4 +1,3 @@
--- Move courier shift review implementation out of the exposed public schema.
 create or replace function private.admin_review_courier_shift_request(p_request_id uuid, p_decision text, p_note text default ''::text)
 returns boolean language plpgsql security definer set search_path to ''
 as $function$
@@ -20,7 +19,6 @@ begin
 end; $function$;
 revoke all on function private.admin_review_courier_shift_request(uuid,text,text) from public, anon;
 grant execute on function private.admin_review_courier_shift_request(uuid,text,text) to authenticated;
-
 create or replace function public.admin_review_courier_shift_request(p_request_id uuid, p_decision text, p_note text default ''::text)
 returns boolean language sql security invoker set search_path to ''
 as $function$ select private.admin_review_courier_shift_request(p_request_id,p_decision,p_note); $function$;

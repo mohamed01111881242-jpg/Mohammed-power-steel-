@@ -1,4 +1,4 @@
--- Allow a courier to attach only deliveries assigned to their own account to support tickets.
+
 do $$
 declare v_def text;
 begin

@@ -1,4 +1,4 @@
--- Count both resolved and closed cases in the support resolution-time metric.
+
 do $$
 declare v_def text;
 begin

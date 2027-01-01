@@ -1,4 +1,4 @@
--- Fix PL/pgSQL record variable naming in the scheduled SLA escalation worker.
+
 do $$
 declare v_def text;
 begin
