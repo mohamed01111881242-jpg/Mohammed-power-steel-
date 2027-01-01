@@ -265,12 +265,23 @@ try{
  await adminPage.locator('#reloadAdminBookings').click();
  await adminPage.locator('#adminBookingsList').getByText(tag+' Edited Sports Center',{exact:false}).waitFor({timeout:15000});
  await adminPage.locator('#adminBookingsList').getByText(tag+' Edited Court',{exact:false}).waitFor({timeout:15000});
+ await adminPage.locator('#adminBookingStatus').selectOption('support_review');
+ await adminPage.locator('#applyAdminBookingFilters').click();
+ await adminPage.locator('#adminBookingSummary').getByText('عدد الحجوزات: 1',{exact:false}).waitFor({timeout:15000});
+ await adminPage.locator('#adminBookingStatus').selectOption('');
+ await adminPage.locator('#applyAdminBookingFilters').click();
 
  await ownerPage.locator('#reloadBookings').click();
  const supportPending=(await request('/rest/v1/sports_bookings?customer_user_id=eq.'+customer.id+'&select=id,status,customer_name,customer_phone&order=created_at.desc&limit=1',{token:serviceKey}))[0];
  assert.equal(supportPending.status,'support_review','new customer booking must enter support review first');
  assert.equal(supportPending.customer_name,'Browser Test Player','booking must store the player's full name');
  assert.equal(supportPending.customer_phone,'01012345678','booking must store the player's contact phone');
+ const monitoredRows=await request('/rest/v1/rpc/sports_admin_list_bookings',{method:'POST',token:platformAdmin.token,body:{}});
+ const monitoredBooking=monitoredRows.find(row=>row.id===supportPending.id);
+ assert.ok(monitoredBooking,'admin monitor should include the new booking');
+ assert.equal(monitoredBooking.cash_collected,false,'cash collection must remain pending until the venue records receipt');
+ assert.equal(Number(monitoredBooking.commission_rate),0,'Maaref commission must remain zero until the platform admin configures it');
+
  assert.equal(await ownerPage.locator('#bookingList [data-decision]').count(),0,'venue owner must not receive an unconfirmed customer request');
  const prematureOwnerDecision=await fetch(apiUrl+'/rest/v1/rpc/sports_owner_update_booking',{method:'POST',headers:{apikey:anonKey,Authorization:'Bearer '+owner.token,'Content-Type':'application/json'},body:JSON.stringify({p_booking_id:supportPending.id,p_status:'confirmed',p_note:'Must be blocked'})});
  assert.ok(!prematureOwnerDecision.ok,'venue owner must not confirm before support has confirmed the player');
