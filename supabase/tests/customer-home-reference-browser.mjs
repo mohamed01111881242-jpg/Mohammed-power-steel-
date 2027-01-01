@@ -28,6 +28,11 @@ try {
   assert.equal(navDisplay, 'grid', 'mobile bottom navigation must be visible');
   const restaurantColumns = await page.locator('#restaurantMenuList').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
   assert.equal(restaurantColumns, 2, 'restaurant cards must use two columns on mobile');
+  await page.locator('#maarefTempCourierLauncher').waitFor();
+  assert.equal(await page.locator('#maarefTempCourierLauncher').isVisible(), false, 'temporary courier must not float over the home screen');
+  await page.locator('#maarefTempCourierCategory').click();
+  assert.equal(await page.locator('#maarefTempCourierOverlay').evaluate(el => el.classList.contains('open')), true, 'temporary courier category must open the existing booking flow');
+  await page.locator('#maarefTempCourierClose').click();
 
   await page.screenshot({ path: 'artifacts/maaref-customer-home-mobile.png', fullPage: true });
   await page.goto('http://127.0.0.1:4173/app.html', { waitUntil: 'domcontentloaded' });
