@@ -42,7 +42,20 @@ window.supabase = {
                   city: 'العبور'
                 }
               }]
-            : [];
+            : table === 'marketplace_products' && window.__MAAREF_CUSTOMER_TEST_SESSION
+              ? [{
+                  id: '00000000-0000-4000-8000-000000000303',
+                  title: 'منتج اختبار المفضلة',
+                  description: 'منتج تجريبي',
+                  category: 'اختبار',
+                  price_egp: 25,
+                  compare_at_price_egp: null,
+                  image_url: null,
+                  stock_quantity: 5,
+                  created_at: '2027-01-01T00:00:00.000Z',
+                  organizations: { name: 'نشاط اختبار', city: 'العبور' }
+                }]
+              : [];
           return Promise.resolve({ data, error: null }).then(resolve, reject);
         }
       };
@@ -52,8 +65,8 @@ window.supabase = {
       auth: {
         getSession: async () => ({
           data: {
-            session: window.__MAAREF_TEST_SESSION
-              ? { user: { id: '00000000-0000-4000-8000-000000000202', email: 'restaurant-test@example.invalid' } }
+            session: window.__MAAREF_TEST_SESSION || window.__MAAREF_CUSTOMER_TEST_SESSION
+              ? { user: { id: window.__MAAREF_CUSTOMER_TEST_SESSION ? '00000000-0000-4000-8000-000000000404' : '00000000-0000-4000-8000-000000000202', email: window.__MAAREF_CUSTOMER_TEST_SESSION ? 'customer-test@example.invalid' : 'restaurant-test@example.invalid' } }
               : null
           },
           error: null
@@ -120,6 +133,12 @@ try {
         window.__MAAREF_RPC_CALLS = [];
       });
     }
+    if (file === 'customer.html') {
+      await page.addInitScript(() => {
+        window.__MAAREF_CUSTOMER_TEST_SESSION = true;
+        window.__MAAREF_RPC_CALLS = [];
+      });
+    }
     await page.goto(base + '/' + file, { waitUntil: 'domcontentloaded' });
     await page.locator('body').waitFor({ state: 'visible' });
     const text = await page.locator('body').innerText();
@@ -140,6 +159,14 @@ try {
       assert.equal(await search.getAttribute('aria-expanded'), 'false', 'Escape should close suggestions and reset expanded state');
       await search.fill('م');
       await suggestions.waitFor({ state: 'hidden' });
+      const favoriteList = page.locator('#marketplaceProductList');
+      await page.waitForFunction(() => document.querySelector('#marketplaceProductList')?.textContent.includes('منتج اختبار المفضلة'));
+      const favoriteButton = favoriteList.locator('[data-favorite-product="00000000-0000-4000-8000-000000000303"]');
+      await favoriteButton.click();
+      await page.waitForFunction(() => (window.__MAAREF_RPC_CALLS || []).some(call => call.name === 'save_customer_marketplace_product_favorite'));
+      assert.match(await favoriteList.innerText(), /محفوظ في المفضلة/, 'signed-in customer can save a product favorite through the account RPC');
+      await favoriteList.locator('[data-favorite-product="00000000-0000-4000-8000-000000000303"]').click();
+      await page.waitForFunction(() => (window.__MAAREF_RPC_CALLS || []).some(call => call.name === 'delete_customer_marketplace_product_favorite'));
     }
     if (file === 'restaurant.html') {
       await page.locator('#app').waitFor({ state: 'visible' });
