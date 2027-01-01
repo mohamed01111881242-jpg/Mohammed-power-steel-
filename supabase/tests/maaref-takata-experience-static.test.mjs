@@ -366,3 +366,17 @@ assert.match(courierWalletMigration, /create unique index if not exists courier_
   'a payout request must be posted to the courier wallet at most once');
 assert.match(courierWalletMigration, /where id=p_payout_request_id for update[\\s\\S]*?on conflict do nothing/,
   'payout settlement must lock the payout request and prevent duplicate debit entries');
+
+const courierForecastSql = readFileSync('supabase/migrations/20270101110000_courier_income_forecast_and_payout_lock.sql', 'utf8');
+assert.match(courierForecastSql, /pg_advisory_xact_lock[\\s\\S]*?platform_courier_payout_requests/,
+  'platform courier payout reservations must serialize by courier before checking reserved balances');
+assert.match(courierForecastSql, /estimated_next_7_days_egp[\\s\\S]*?historical_net_egp/,
+  'courier income forecast must be derived from historical net ledger activity');
+assert.match(courierForecastSql, /pending_egp[\\s\\S]*?active_campaigns/,
+  'pending earnings and campaign rewards must remain separate from the guaranteed historical ledger projection');
+assert.match(courierForecastSql, /v_deliveries>=20[\\s\\S]*?v_deliveries>=5/,
+  'forecast confidence must depend on the observed completed-delivery sample size');
+assert.match(courierPortal, /get_my_courier_income_forecast[\\s\\S]*?estimated_next_7_days_egp/,
+  'courier portal must display the data-backed seven-day income projection');
+assert.match(courierPortal, /ownerUserId:user\\.id[\\s\\S]*?courierOfflineQueue/,
+  'offline courier actions must be scoped to the signed-in courier account');
