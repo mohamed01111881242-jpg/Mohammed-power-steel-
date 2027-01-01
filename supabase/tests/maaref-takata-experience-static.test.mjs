@@ -436,14 +436,14 @@ assert.doesNotMatch(courierPortal, /async async function/,
 
 
 const courierWalletDisputesSql = readFileSync('supabase/migrations/20270101170000_courier_wallet_disputes_and_lock_hardening.sql', 'utf8');
-assert.match(courierWalletDisputesSql, /create_my_courier_wallet_dispute[\\s\\S]*?previous_entry_status/,
+assert.match(courierWalletDisputesSql, /create_my_courier_wallet_dispute[\s\S]*?previous_entry_status/,
   'couriers must be able to dispute only their own ledger entries while preserving the prior status');
-assert.match(courierWalletDisputesSql, /review_company_courier_wallet_dispute[\\s\\S]*?entry_type,amount_egp[\\s\\S]*?'reversal',-v_entry\.amount_egp/,
+assert.match(courierWalletDisputesSql, /review_company_courier_wallet_dispute[\s\S]*?entry_type,amount_egp[\s\S]*?'reversal',-v_entry\.amount_egp/,
   'approved wallet disputes must create an exactly offsetting reversal ledger entry');
-assert.match(courierWalletDisputesSql, /v_old_org[\\s\\S]*?v_new_org[\\s\\S]*?order by m\.organization_id,m\.user_id[\\s\\S]*?for update/,
+assert.match(courierWalletDisputesSql, /v_old_org[\s\S]*?v_new_org[\s\S]*?order by m\.organization_id,m\.user_id[\s\S]*?for update/,
   'company ledger account moves must lock both old and new courier memberships deterministically');
 assert.match(courierWalletDisputesSql, /unnest\(array\[v_old_user,v_new_user\]\)[\s\S]*?order by x\.user_id[\s\S]*?pg_advisory_xact_lock/,
   'platform ledger account moves must lock both old and new courier accounts deterministically');
 
-assert.match(courierPortal, /list_my_courier_wallet_entries[\\s\\S]*?data-wallet-dispute[\\s\\S]*?create_my_courier_wallet_dispute/,
+assert.match(courierPortal, /list_my_courier_wallet_entries[\s\S]*?data-wallet-dispute[\s\S]*?create_my_courier_wallet_dispute/,
   'company courier portal must display wallet entries and submit a scoped dispute request');
