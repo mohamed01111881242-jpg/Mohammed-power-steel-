@@ -97,6 +97,43 @@ end;
 $customer_hidden$;
 reset role;
 
+-- The facility owner must retain access to their own setup while public booking
+-- discovery is disabled.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000001',true);
+do $owner_setup_visible$
+declare v_facilities integer; v_courts integer; v_hours integer; v_prices integer;
+begin
+  select count(*) into v_facilities from public.sports_facilities
+    where id='a2000000-0000-4000-8000-000000000001';
+  select count(*) into v_courts from public.sports_courts
+    where id='a3000000-0000-4000-8000-000000000001';
+  select count(*) into v_hours from public.sports_court_hours
+    where court_id='a3000000-0000-4000-8000-000000000001';
+  select count(*) into v_prices from public.sports_court_pricing
+    where court_id='a3000000-0000-4000-8000-000000000001';
+  if v_facilities<>1 or v_courts<>1 or v_hours<>1 or v_prices<>1 then
+    raise exception 'TEST_FAILURE: facility owner lost access to their own setup while sports sector is disabled';
+  end if;
+end;
+$owner_setup_visible$;
+reset role;
+
+-- Platform administrators retain their review path while public discovery is off.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000003',true);
+do $admin_setup_visible$
+declare v_facilities integer;
+begin
+  select count(*) into v_facilities from public.sports_facilities
+    where id='a2000000-0000-4000-8000-000000000001';
+  if v_facilities<>1 then
+    raise exception 'TEST_FAILURE: platform admin lost facility review access while sports sector is disabled';
+  end if;
+end;
+$admin_setup_visible$;
+reset role;
+
 -- Enabling the feature allows a booking to be created; the booking trigger is
 -- the final server-side guard, independent of the caller's RPC path.
 update public.platform_feature_controls set enabled=true where feature_key='sports_bookings';
