@@ -457,6 +457,10 @@ tbody tr:hover{background:rgba(112,158,189,.07)!important}
  <div class="mrf-ops-columns">
   <section class="mrf-ops-list"><h4>تنبيهات تحتاج متابعة</h4><div id="liveOperationsAlerts" class="list"><div class="empty">لا توجد بيانات بعد.</div></div></section>
   <section class="mrf-ops-list"><h4>آخر مهام التوصيل</h4><div id="liveDeliveryAssignments" class="list"><div class="empty">لا توجد بيانات بعد.</div></div></section>
+  <section class="mrf-ops-list"><h4>مندوبو معارف الحر</h4><div id="platformFreeCourierAdminList" class="list"><div class="empty">جارٍ تحميل المندوبين...</div></div></section>
+  <section class="mrf-ops-list"><h4>طلبات إجازات المندوب الحر</h4><div id="platformFreeCourierLeaveAdminList" class="list"><div class="empty">جارٍ تحميل الطلبات...</div></div></section>
+  <section class="mrf-ops-list"><h4>طلبات سحب مندوب معارف الحر</h4><div id="platformFreeCourierPayoutAdminList" class="list"><div class="empty">جارٍ تحميل طلبات السحب...</div></div></section>
+  <section class="mrf-ops-list"><h4>اعتراضات محفظة مندوب معارف الحر</h4><div id="platformFreeCourierWalletDisputeAdminList" class="list"><div class="empty">جارٍ تحميل الاعتراضات...</div></div></section>
  </div>
 </div>
 
@@ -1118,10 +1122,11 @@ async function loadLiveOperationsMonitor(){
   ['organizations',()=>cloud.from('organizations').select('id,name,account_type,city').limit(400)],
   ['profiles',()=>cloud.from('profiles').select('id,full_name').limit(400)]
  ];
- const results=await Promise.all([...specs.map(async([key,query])=>({key,...await query()})),(async()=>({key:'freeCouriers',...(await cloud.rpc('admin_list_platform_couriers'))}))(),(async()=>({key:'freeCourierLeaves',...(await cloud.rpc('admin_list_platform_courier_leaves'))}))(),(async()=>({key:'freeCourierPayouts',...(await cloud.rpc('admin_list_platform_courier_payouts'))}))(),(async()=>({key:'freeDeliveryTasks',...(await cloud.rpc('admin_list_platform_delivery_assignments'))}))(),(async()=>({key:'foodOrders',...(await cloud.rpc('admin_list_food_order_sla_monitor'))}))(),(async()=>({key:'foodPartnerStatus',...(await cloud.rpc('admin_list_restaurant_delivery_partner_status'))}))()]);
+ const results=await Promise.all([...specs.map(async([key,query])=>({key,...await query()})),(async()=>({key:'freeCouriers',...(await cloud.rpc('admin_list_platform_couriers'))}))(),(async()=>({key:'freeCourierLeaves',...(await cloud.rpc('admin_list_platform_courier_leaves'))}))(),(async()=>({key:'freeCourierPayouts',...(await cloud.rpc('admin_list_platform_courier_payouts'))}))(),
+  (async()=>({key:'freeCourierWalletDisputes',...(await cloud.rpc('admin_list_platform_courier_wallet_disputes'))}))(),(async()=>({key:'freeDeliveryTasks',...(await cloud.rpc('admin_list_platform_delivery_assignments'))}))(),(async()=>({key:'foodOrders',...(await cloud.rpc('admin_list_food_order_sla_monitor'))}))(),(async()=>({key:'foodPartnerStatus',...(await cloud.rpc('admin_list_restaurant_delivery_partner_status'))}))()]);
  const data={},errors=[];
  results.forEach(x=>{data[x.key]=x.data||[];if(x.error)errors.push(x.key+': '+x.error.message);});
- const requests=data.requests||[],tasks=data.assignments||[],presence=data.presence||[],orgs=data.organizations||[],profiles=data.profiles||[],freeCouriers=data.freeCouriers||[],freeCourierLeaves=data.freeCourierLeaves||[],freeCourierPayouts=data.freeCourierPayouts||[],freeDeliveryTasks=data.freeDeliveryTasks||[];
+ const requests=data.requests||[],tasks=data.assignments||[],presence=data.presence||[],orgs=data.organizations||[],profiles=data.profiles||[],freeCouriers=data.freeCouriers||[],freeCourierLeaves=data.freeCourierLeaves||[],freeCourierPayouts=data.freeCourierPayouts||[],freeCourierWalletDisputes=data.freeCourierWalletDisputes||[],freeDeliveryTasks=data.freeDeliveryTasks||[];
  const foodOrders=data.foodOrders||[];const foodPartnerMap=new Map((data.foodPartnerStatus||[]).map(x=>[x.food_order_request_id,x.company_partners||[]]));foodOrders.forEach(o=>{o.company_partners=foodPartnerMap.get(o.request_id)||[];});
  const now=Date.now(),fresh=p=>p.last_seen_at&&now-new Date(p.last_seen_at).getTime()<=180000;
  const freeAvailable=freeCouriers.filter(c=>c.approval_status==='approved'&&c.is_available&&fresh(c)).length;
@@ -1237,6 +1242,10 @@ async function loadLiveOperationsMonitor(){
   const states={pending:'بانتظار المراجعة',approved:'تمت الموافقة — بانتظار الصرف',rejected:'مرفوض',paid:'تم الصرف'};
   freeCourierPayoutHost.innerHTML=freeCourierPayouts.map(x=>'<article class="item"><div><strong>'+esc(x.display_name)+'</strong><p>طلب سحب '+Number(x.amount_egp).toFixed(2)+' جنيه · '+esc(states[x.status]||x.status)+'</p><p class="muted">'+esc(x.phone||'')+' · '+esc(x.note||'')+' · '+esc(new Date(x.created_at).toLocaleString('ar-EG'))+'</p></div><div class="actions">'+(x.status==='pending'?'<button data-free-payout-review="approved" data-id="'+esc(x.id)+'">موافقة</button><button class="btn-light" data-free-payout-review="rejected" data-id="'+esc(x.id)+'">رفض</button>':x.status==='approved'?'<button data-free-payout-review="paid" data-id="'+esc(x.id)+'">تسجيل الصرف</button>':'')+'</div></article>').join('')||empty('لا توجد طلبات سحب مسجلة.');
  }
+ const freeCourierWalletDisputeHost=$('#platformFreeCourierWalletDisputeAdminList');
+ if(freeCourierWalletDisputeHost){
+  freeCourierWalletDisputeHost.innerHTML=freeCourierWalletDisputes.filter(x=>x.status==='open').map(x=>'<article class="item"><div><strong>'+esc(x.display_name||x.courier_user_id)+'</strong><p>'+esc(({earning:'مستحق توصيل',bonus:'مكافأة',adjustment:'تسوية',deduction:'خصم'}[x.entry_type]||x.entry_type))+' · '+Number(x.amount_egp).toFixed(2)+' جنيه · '+esc(x.phone||'')+'</p><p>'+esc(x.reason||'')+'</p><p class="muted">'+esc(new Date(x.created_at).toLocaleString('ar-EG'))+'</p></div><div class="actions"><button data-free-wallet-dispute-review="uphold" data-id="'+esc(x.dispute_id)+'">تأكيد صحة الحركة</button><button class="btn-light" data-free-wallet-dispute-review="reverse" data-id="'+esc(x.dispute_id)+'">عكس الحركة</button></div></article>').join('')||empty('لا توجد اعتراضات مالية مفتوحة.');
+ }
  updated.textContent='آخر تحديث: '+new Date().toLocaleTimeString('ar-EG')+' · '+requests.length+' طلبًا و'+(tasks.length+freeDeliveryTasks.length)+' مهمة و'+freeCouriers.length+' مندوب حر'+(errors.length?' · توجد استعلامات لم تكتمل':'');
 }
 if(!window.__mrfAdminOfferTicker){window.__mrfAdminOfferTicker=setInterval(()=>{document.querySelectorAll('[data-admin-offer-clock]').forEach(el=>{const age=Math.max(0,Math.floor((Date.now()-new Date(el.dataset.offeredAt).getTime())/1000));const left=Math.max(0,45-age);el.textContent=left>0?'متبقي '+left+' ثانية من مهلة الرد':'انتهت مهلة 45 ثانية — تحقق من إعادة الإسناد';el.style.color=left===0?'#b42318':left<=10?'#b45309':'';});},1000);}
@@ -1273,6 +1282,15 @@ $('#platformFreeCourierPayoutAdminList')?.addEventListener('click',async e=>{
  if(!confirm(decision==='approved'?'الموافقة على طلب السحب؟':decision==='paid'?'تأكيد تسجيل صرف المبلغ؟':'رفض طلب السحب؟'))return;
  b.disabled=true;const {error}=await cloud.rpc('admin_review_platform_courier_payout',{p_payout_id:b.dataset.id,p_decision:decision,p_note:note});
  if(error)alert('تعذر تنفيذ القرار: '+error.message);else await loadLiveOperationsMonitor();
+});
+$('#platformFreeCourierWalletDisputeAdminList')?.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-free-wallet-dispute-review]');if(!b)return;
+ const decision=b.dataset.freeWalletDisputeReview;
+ if(!confirm(decision==='reverse'?'سيتم استبعاد الحركة من رصيد المندوب نهائيًا مع الاحتفاظ بسجلها. هل راجعت الاعتراض؟':'سيتم الإبقاء على الحركة كما هي. هل تؤكد؟'))return;
+ const note=prompt('ملاحظة قرار المراجعة (اختياري):','');if(note===null)return;
+ b.disabled=true;
+ const {error}=await cloud.rpc('admin_review_platform_courier_wallet_dispute',{p_dispute_id:b.dataset.id,p_decision:decision,p_note:note});
+ if(error){b.disabled=false;alert('تعذر معالجة الاعتراض: '+error.message);}else await loadLiveOperationsMonitor();
 });
 
 $('#platformFreeCourierLeaveAdminList')?.addEventListener('click',async e=>{
