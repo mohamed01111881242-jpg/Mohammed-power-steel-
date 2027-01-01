@@ -37,12 +37,12 @@ create table public.delivery_courier_assignments(
 
 create or replace function public.test_route_batch_status_for_assignment(p_assignment_id uuid)
 returns text language sql security definer set search_path=''
-as $ select b.status from public.courier_route_batches b
+as $$ select b.status from public.courier_route_batches b
  join public.courier_route_batch_items i on i.batch_id=b.id
  where i.assignment_id=p_assignment_id order by b.created_at desc limit 1 $;
 create or replace function public.test_route_batch_stop_type(p_batch_id uuid,p_request_id uuid)
 returns text language sql security definer set search_path=''
-as $ select i.stop_type from public.courier_route_batch_items i
+as $$ select i.stop_type from public.courier_route_batch_items i
  where i.batch_id=p_batch_id and i.delivery_request_id=p_request_id limit 1 $;
 
 insert into auth.users values
