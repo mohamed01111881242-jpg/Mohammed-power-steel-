@@ -280,12 +280,12 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001'
 select public.sports_admin_set_booking_cancellation_hours(36);
 -- Inspect the immutable booking snapshot as the database owner in this disposable test.
 reset role;
-do $
+do $$
 begin
  if (select cancellation_free_hours_snapshot from public.sports_bookings where id=current_setting('test.booking_id')::uuid) <> 24 then
   raise exception 'Changing the policy must not alter an already confirmed booking snapshot';
  end if;
-end $;
+end $$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
 select public.sports_admin_set_booking_cancellation_hours(24);
@@ -363,7 +363,7 @@ begin
  if (select cancellation_is_late from public.sports_bookings where id=current_setting('test.booking_id')::uuid) then
   raise exception 'Cancellation more than 24 hours before start must remain free and not be marked late';
  end if;
-end $;
+end $$;
 
 -- Disable the sector while a second, already-created booking remains active.
 reset role;
