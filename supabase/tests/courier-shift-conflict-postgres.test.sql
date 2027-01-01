@@ -38,7 +38,7 @@ returns boolean language sql stable as $$
 $$;
 create or replace function private.queue_maaref_notification(
  uuid,text,text,text,text,text,jsonb
-) returns void language sql as $$ select $$;
+) returns void language plpgsql as $ begin return; end; $;
 
 \i supabase/migrations/20270101100000_prevent_overlapping_courier_shift_approvals.sql
 
