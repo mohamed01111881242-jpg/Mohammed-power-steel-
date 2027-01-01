@@ -450,5 +450,5 @@ assert.match(courierWalletDisputesSql, /unnest\(array\[v_old_user,v_new_user\]\)
 assert.match(courierPortal, /list_my_courier_wallet_entries[\s\S]*?data-wallet-dispute[\s\S]*?create_my_courier_wallet_dispute/,
   'company courier portal must display wallet entries and submit a scoped dispute request');
 
-assert.match(provider, /list_company_courier_wallet_disputes[\\s\\S]*?data-review-wallet-dispute[\\s\\S]*?review_company_courier_wallet_dispute/,
+assert.match(provider, /list_company_courier_wallet_disputes[\s\S]*?data-review-wallet-dispute[\s\S]*?review_company_courier_wallet_dispute/,
   'delivery company manager portal must list and resolve courier wallet disputes');
