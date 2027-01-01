@@ -70,7 +70,7 @@ $enabled_availability$;
 insert into public.sports_bookings(id,court_id,customer_user_id,starts_at,ends_at,amount,customer_name,customer_phone,status)
 values
  ('a4000000-0000-4000-8000-000000000002','a3000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000002',now()+interval '3 days',now()+interval '3 days 1 hour',100,'Feature Test Player','01012345678','support_review'),
- ('a4000000-0000-4000-8000-000000000003','a3000000-0000-4000-8000-000000000002',now()+interval '4 days',now()+interval '4 days 1 hour',100,'Feature Test Player Two','01012345679','support_review');
+ ('a4000000-0000-4000-8000-000000000003','a3000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000002',now()+interval '4 days',now()+interval '4 days 1 hour',100,'Feature Test Player Two','01012345679','support_review');
 
 -- Support must confirm the player before the facility owner can decide.
 set local role authenticated;
