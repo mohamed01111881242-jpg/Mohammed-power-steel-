@@ -74,3 +74,7 @@ The three candidate migrations were fetched from `main` and read in full. The li
 
 ### Current decision
 Do not apply these migrations to production. The catalog assertions are now in the audit branch, but no disposable replay or behavioral tests have yet been run for this new branch. The next gate is to run the assertion script and add seeded integration tests for priority, timeout, rejection, intercity coverage, courier precedence, and simultaneous accept attempts.
+
+
+## Behavioral test plan added
+A dedicated behavioral test plan was added at `docs/RESTAURANT_PARTNER_SLA_BEHAVIORAL_TEST_PLAN_20270102.md`. It defines 16 required cases, two-session concurrency procedures, evidence capture, and release exit criteria. These are planned tests, not executed results.
