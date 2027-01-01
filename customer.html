@@ -821,7 +821,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
 </head>
 <body>
 <header class="header maaref-market-header"><div class="wrap maaref-header-inner">
- <div class="maaref-header-top"><button type="button" class="maaref-location" id="maarefLocationButton" aria-label="تحديد المنطقة">⌖ <span>حدد منطقتك</span> <b>⌄</b></button>
+ <div class="maaref-header-top"><a class="maaref-location" id="maarefLocationButton" href="#request" aria-label="حدد منطقتك">⌖ <span>حدد منطقتك</span> <b>⌄</b></a>
  <div class="brand maaref-brand"><span>معارف</span> <b aria-hidden="true">🌿</b><small>سوق واحد .. واجهة واحدة</small></div>
  <button type="button" class="maaref-notification-shortcut" aria-label="فتح الإشعارات" onclick="document.getElementById('mn-bell')?.click()">♧</button></div>
  <div class="search maaref-header-search"><span aria-hidden="true">⌕</span><input id="searchInput" aria-label="ابحث عن خدمة أو نشاط" placeholder="ابحث عن خدمة، مطعم أو منطقة..."><button id="searchBtn" type="button" aria-label="بحث">⌕</button></div>
@@ -861,8 +861,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
 <a class="sector" href="./customer.html?section=delivery" data-sector="delivery"><span>🛵</span><strong>توصيل طلبات</strong></a>
 <a class="sector active" href="./customer.html?section=restaurant" data-sector="restaurant"><span>🍽️</span><strong>مطاعم ومطابخ</strong></a>
 <a class="sector" href="./bus.html"><span>🚌</span><strong>الباص</strong></a>
-<a class="sector" href="#request"><span>📅</span><strong>حجوزات وطلبات</strong></a>
-<a class="sector" href="#request"><span>🎓</span><strong>بدل التعليم</strong><small>قريبًا</small></a>
+<div class="sector sector-coming-soon" aria-disabled="true"><span>📅</span><strong>حجوزات</strong><small>قريبًا</small></div>
+<div class="sector sector-coming-soon" aria-disabled="true"><span>🎓</span><strong>بدل التعليم</strong><small>قريبًا</small></div>
 <a class="sector" href="#providers"><span>🤝</span><strong>مقدمو الخدمة</strong></a>
 <a class="sector" href="#marketPromotions"><span>▦</span><strong>المزيد</strong></a>
 </div></section>
