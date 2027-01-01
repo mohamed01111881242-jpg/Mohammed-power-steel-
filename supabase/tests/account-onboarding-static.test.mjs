@@ -24,6 +24,15 @@ has(customer, /async function ensureCustomerOrg\s*\([\s\S]*?\.eq\('user_id',owne
 has(customer, /create_organization_with_owner[\s\S]*?p_account_type:'customer'/, 'customer organization is created through the owner RPC as customer type');
 has(customer, /customerOrgUserId===ownerId/, 'customer organization cache is keyed by authenticated user');
 
+// Restaurant orders from the customer request form must exit to the dedicated atomic checkout
+// before the legacy multi-write service request path can run.
+const foodCheckoutRedirect = customer.indexOf("window.location.href='./restaurant-checkout.html';");
+const legacyRequestInsert = customer.indexOf("db.from('service_requests').insert", foodCheckoutRedirect);
+assert.ok(foodCheckoutRedirect >= 0 && legacyRequestInsert > foodCheckoutRedirect,
+  'customer restaurant orders redirect to atomic checkout before any legacy service-request insert');
+has(customer, /if\(kind==='food_order'\)\{[\s\S]{0,500}window\.location\.href='\.\/restaurant-checkout\.html';[\s\S]{0,120}return;/,
+  'customer food-order submission returns immediately after routing to atomic checkout');
+
 // Provider: membership rows are loaded only for the current user and the account types are allowlisted.
 has(provider, /async function signUpProvider\s*\([\s\S]*?db\.auth\.signUp\(\{email,password/, 'provider signup uses email/password');
 has(provider, /async function signInProvider\s*\([\s\S]*?db\.auth\.signInWithPassword\(\{email,password\}\)/, 'provider login uses password authentication');
