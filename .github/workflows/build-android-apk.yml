@@ -2,7 +2,7 @@ name: Build Maaref Android APK
 
 on:
   push:
-    branches: [main, promotion/restaurant-delivery-priority-sla-main-2026-12-26]
+    branches: [main, promotion/restaurant-delivery-priority-sla-main-2026-12-26, feature/customer-home-refresh-android-20270101]
     paths:
       - '*.html'
       - '*.js'
