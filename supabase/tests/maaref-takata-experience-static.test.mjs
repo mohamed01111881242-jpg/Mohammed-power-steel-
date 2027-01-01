@@ -370,7 +370,7 @@ assert.match(courierWalletMigration, /where id=p_payout_request_id for update[\\
 const courierForecastSql = readFileSync('supabase/migrations/20270101110000_courier_income_forecast_and_payout_lock.sql', 'utf8');
 assert.match(courierForecastSql, /pg_advisory_xact_lock[\\s\\S]*?platform_courier_payout_requests/,
   'platform courier payout reservations must serialize by courier before checking reserved balances');
-assert.match(courierForecastSql, /estimated_next_7_days_egp[\\s\\S]*?historical_net_egp/,
+assert.match(courierForecastSql, /historical_net_egp[\\s\\S]*?estimated_next_7_days_egp/,
   'courier income forecast must be derived from historical net ledger activity');
 assert.match(courierForecastSql, /pending_egp[\\s\\S]*?active_campaigns/,
   'pending earnings and campaign rewards must remain separate from the guaranteed historical ledger projection');
