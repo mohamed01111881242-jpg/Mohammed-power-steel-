@@ -103,8 +103,13 @@ select public.admin_resolve_courier_sos_alert('10000000-0000-4000-8000-000000000
 select public.admin_resolve_courier_sos_alert('10000000-0000-4000-8000-000000000001','resolved','تم التواصل');
 select public.admin_resolve_courier_sos_alert('10000000-0000-4000-8000-000000000001','resolved','تكرار');
 select public.admin_resolve_courier_sos_alert('10000000-0000-4000-8000-000000000002','false_alarm','تمت المراجعة');
-do $$
+do $
 begin
+ begin
+  perform public.admin_resolve_courier_sos_alert('10000000-0000-4000-8000-000000000001',null,'حالة فارغة');
+  raise exception 'null SOS status was unexpectedly accepted';
+ exception when sqlstate '22023' then null;
+ end;
  begin
   perform public.admin_resolve_courier_sos_alert('10000000-0000-4000-8000-000000000001','acknowledged','إعادة فتح');
   raise exception 'resolved alert was unexpectedly reopened';
