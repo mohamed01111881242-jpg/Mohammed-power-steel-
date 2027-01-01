@@ -279,7 +279,7 @@ assert.match(wholesaleDealsMigration, /create table public\.platform_deal_invoic
 assert.match(wholesaleDealsMigration, /create table public\.platform_deal_fulfillment/, 'Maaref must own the fulfillment lifecycle');
 assert.match(wholesaleDealsMigration, /create_maaref_deal_order_atomic_v2/, 'deal checkout must be one atomic server operation');
 assert.match(wholesaleDealsMigration, /private\.has_org_role\(p_buyer_organization_id/, 'restaurant buyer identity must be validated server-side');
-assert.match(wholesaleDealsMigration, /p_buyer_type='restaurant'[\s\S]*?account_type[\s\S]*?restaurant/, 'restaurant buyers must be validated as restaurant organizations without becoming deal operators');
+assert.match(wholesaleDealsMigration, /select account_type into v_org_type from public\.organizations[\s\S]*?v_org_type is distinct from 'restaurant'/, 'restaurant buyers must be validated as restaurant organizations without becoming deal operators');
 assert.match(wholesaleDealsMigration, /v_price:=v_deal\.customer_price_egp/, 'customer and restaurant buyers must receive the same Maaref deal price');
 assert.match(wholesaleDealsMigration, /Insufficient Maaref stock/, 'stock availability must be enforced under a deal row lock');
 assert.match(wholesaleDealsMigration, /Idempotency key was already used with different deal order data/, 'idempotency keys must be bound to the immutable order payload');
