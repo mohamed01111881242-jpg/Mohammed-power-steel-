@@ -20,6 +20,7 @@ on:
       - "supabase/tests/maaref-live-tracking-postgres.test.sql"
       - "supabase/tests/maaref-courier-weekly-schedule-postgres.test.sql"
       - "supabase/tests/courier-shift-conflict-postgres.test.sql"
+      - "supabase/tests/courier-income-forecast-postgres.test.sql"
       - "supabase/tests/maaref-food-order-postgres.test.sql"
       - "supabase/tests/maaref-platform-deals-postgres.test.sql"
       - ".github/workflows/maaref-takata-experience-checks.yml"
@@ -40,6 +41,7 @@ on:
       - "supabase/tests/maaref-live-tracking-postgres.test.sql"
       - "supabase/tests/maaref-courier-weekly-schedule-postgres.test.sql"
       - "supabase/tests/courier-shift-conflict-postgres.test.sql"
+      - "supabase/tests/courier-income-forecast-postgres.test.sql"
       - "supabase/tests/maaref-food-order-postgres.test.sql"
       - "supabase/tests/maaref-platform-deals-postgres.test.sql"
       - ".github/workflows/maaref-takata-experience-checks.yml"
@@ -84,6 +86,8 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d maaref_tracking_test -v ON_ERROR_STOP=1 -f supabase/tests/maaref-courier-weekly-schedule-postgres.test.sql
           createdb -h 127.0.0.1 -U postgres maaref_courier_shift_test
           psql -h 127.0.0.1 -U postgres -d maaref_courier_shift_test -v ON_ERROR_STOP=1 -f supabase/tests/courier-shift-conflict-postgres.test.sql
+          createdb -h 127.0.0.1 -U postgres maaref_courier_income_test
+          psql -h 127.0.0.1 -U postgres -d maaref_courier_income_test -v ON_ERROR_STOP=1 -f supabase/tests/courier-income-forecast-postgres.test.sql
           createdb -h 127.0.0.1 -U postgres maaref_food_order_test
           psql -h 127.0.0.1 -U postgres -d maaref_food_order_test -v ON_ERROR_STOP=1 -f supabase/tests/maaref-food-order-postgres.test.sql
           createdb -h 127.0.0.1 -U postgres maaref_deals_test
