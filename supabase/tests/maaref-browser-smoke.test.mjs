@@ -163,6 +163,8 @@ try {
       // The marketplace lives inside a collapsed customer-fold <details>.
       // Open the real containing section before interacting with its controls.
       const favoriteSection = page.locator('#deferredSupplierCatalog');
+      // This catalog is intentionally hidden in the launch UI. Reveal it only in this isolated smoke test.
+      await page.addStyleTag({ content: '#deferredSupplierCatalog{display:block!important}' });
       await favoriteSection.locator('summary').click();
       await favoriteList.waitFor({ state: 'visible' });
       await page.waitForFunction(() => document.querySelector('#marketplaceProductList')?.textContent.includes('منتج اختبار المفضلة'));
