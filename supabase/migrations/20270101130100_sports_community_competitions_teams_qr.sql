@@ -199,7 +199,7 @@ begin
   join public.sports_teams h on h.id=v_match.home_team_id
   join public.sports_teams a on a.id=v_match.away_team_id where c.id=v_match.competition_id;
   insert into public.maaref_notifications(user_id,event_key,category,title,body,target_path,payload)
-  select distinct m.user_id,'sports_match_result_'||v_match.id::text||'_'||extract(epoch from v_match.updated_at)::bigint::text,
+  select distinct m.user_id,'sports_match_result_'||v_match.id::text||'_'||to_char(v_match.updated_at at time zone 'UTC','YYYYMMDDHH24MISSUS'),
    'delivery','تم إعلان نتيجة المباراة',
    v_comp_title||': '||v_home||' '||v_match.home_score||' - '||v_match.away_score||' '||v_away,
    './sports-community.html',jsonb_build_object('competition_id',v_match.competition_id,'match_id',v_match.id,
