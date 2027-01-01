@@ -82,14 +82,13 @@ try {
  await playerPage.locator('#message').getByText('تم انضمامك للفريق بنجاح',{exact:false}).waitFor({timeout:15000});
  await playerPage.locator('#teamPanel').getByText('قائمة الفريق').waitFor({timeout:15000});
 
- const teamRows=await req('/rest/v1/sports_teams?competition_id=eq.'+encodeURIComponent(competition)+'&select=id,name,captain_user_id,competition_id,invite_code',{key:serviceKey,token:serviceKey});
- console.log(JSON.stringify({communityDebug:{competition,competitionType:typeof competition,inviteCode,teamRows}},null,2));
+ const teamRows=await rpc('sports_admin_list_competition_teams',{p_competition_id:competition},admin);
  assert.equal(teamRows.length,1,'captain should create exactly one team for competition '+String(competition));
  const teamId=teamRows[0].id;
- const members=await req('/rest/v1/sports_team_members?team_id=eq.'+teamId+'&select=user_id,role',{key:serviceKey,token:serviceKey});
+ const members=await rpc('sports_community_list_team',{p_team_id:teamId},captain);
  assert.equal(members.length,2,'captain and invited player should be team members');
- assert.ok(members.some(m=>m.user_id===captain.id&&m.role==='captain'));
- assert.ok(members.some(m=>m.user_id===player.id&&m.role==='player'));
+ assert.ok(members.some(m=>m.member_user_id===captain.id&&m.member_role==='captain'));
+ assert.ok(members.some(m=>m.member_user_id===player.id&&m.member_role==='player'));
 
  let outsiderDenied=false;
  try { await rpc('sports_community_list_team',{p_team_id:teamId},outsider); }
@@ -132,7 +131,7 @@ try {
  const playerResults=await req('/rest/v1/maaref_notifications?event_key=like.sports_match_result_'+match+'_*&select=id,user_id',{token:player.token});
  assert.ok(playerResults.some(n=>n.user_id===player.id),'player should receive match result notification');
  await rpc('sports_team_remove_member',{p_team_id:teamId,p_user_id:player.id},captain);
- const afterRemoval=await req('/rest/v1/sports_team_members?team_id=eq.'+teamId+'&select=user_id',{key:serviceKey,token:serviceKey});
+ const afterRemoval=await rpc('sports_community_list_team',{p_team_id:teamId},captain);
  assert.equal(afterRemoval.length,1,'captain should be able to remove a player');
 
  const outsiderContext=await browser.newContext({viewport:{width:390,height:844}});
