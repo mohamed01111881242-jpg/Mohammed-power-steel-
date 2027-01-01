@@ -35,7 +35,8 @@ jobs:
         run: |
           supabase init --force
           sed -i 's/^project_id = .*/project_id = "maarefledger"/' supabase/config.toml
-          grep '^project_id' supabase/config.toml
+          sed -i '/^\[db\]/,/^\[/ s/^port = 54322$/port = 55432/' supabase/config.toml
+          grep -A 4 '^\[db\]' supabase/config.toml
 
       - name: Start disposable local Supabase stack
         run: supabase start --debug
