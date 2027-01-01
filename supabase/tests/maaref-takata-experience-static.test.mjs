@@ -411,7 +411,7 @@ assert.match(courierPortal, /create_courier_route_batch[\\s\\S]*?p_stop_order[\\
 assert.match(courierPortal, /get_platform_courier_delivery_route/,
   'single and multi-stop free-courier navigation must use the dedicated platform route RPC');
 
-assert.match(courierForecastSql, /platform_courier_wallet_ledger_lock[\\s\\S]*?pg_advisory_xact_lock/,
+assert.match(courierForecastSql, /lock_platform_courier_wallet_ledger[\\s\\S]*?pg_advisory_xact_lock/,
   'platform wallet ledger postings must serialize with platform payout reservations');
 assert.match(courierForecastSql, /lock_company_courier_wallet_ledger[\\s\\S]*?public\\.memberships[\\s\\S]*?for update/,
   'company wallet ledger postings must serialize with company payout reservations');
