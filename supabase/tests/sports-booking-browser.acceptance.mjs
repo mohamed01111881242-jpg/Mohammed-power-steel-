@@ -210,6 +210,9 @@ try{
  await ownerPage.locator('#facilityForm button[type="submit"]').click();
  await ownerPage.getByText('تم إرسال المركز للمراجعة',{exact:false}).waitFor({timeout:15000});
  await ownerPage.locator('#reloadBookings').click();
+ // The platform admin gets a read-only cross-facility booking view; an ordinary owner must not.
+ const forbiddenAdminRead=await fetch(apiUrl+'/rest/v1/rpc/sports_admin_list_bookings',{method:'POST',headers:{apikey:anonKey,Authorization:'Bearer '+owner.token,'Content-Type':'application/json'},body:'{}'});
+ assert.ok([401,403].includes(forbiddenAdminRead.status),'non-admin owner must not read the platform-wide booking queue');
 
  const customerContext=await browser.newContext({viewport:{width:390,height:844}});
  await customerContext.addInitScript(config=>{window.MAAREF_SUPABASE_CONFIG=config;},{url:apiUrl,anonKey});
@@ -234,6 +237,9 @@ try{
  await customerPage.locator('[data-slot]').first().click();
  await customerPage.locator('#sendBooking').click();
  await customerPage.getByText('تم إرسال طلبك',{exact:false}).waitFor({timeout:15000});
+ await adminPage.locator('#reloadAdminBookings').click();
+ await adminPage.locator('#adminBookingsList').getByText(tag+' Test Sports Center',{exact:false}).waitFor({timeout:15000});
+ await adminPage.locator('#adminBookingsList').getByText(tag+' Test Court',{exact:false}).waitFor({timeout:15000});
 
  await ownerPage.locator('#reloadBookings').click();
  await ownerPage.locator('[data-decision="confirmed"]').first().waitFor({timeout:15000});
