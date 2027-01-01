@@ -69,6 +69,16 @@ alter table public.sports_team_members enable row level security;
 alter table public.sports_matches enable row level security;
 revoke all on public.sports_competitions,public.sports_teams,public.sports_team_members,public.sports_matches from public,anon,authenticated;
 
+create or replace function public.sports_community_is_admin()
+returns boolean language sql stable security definer set search_path=''
+as $
+ select auth.uid() is not null and exists(
+  select 1 from public.platform_admins a where a.user_id=auth.uid()
+ );
+$;
+revoke all on function public.sports_community_is_admin() from public,anon;
+grant execute on function public.sports_community_is_admin() to authenticated;
+
 create or replace function public.sports_community_require_enabled()
 returns void language plpgsql stable security definer set search_path=''
 as $$
@@ -170,18 +180,35 @@ end $$;
 
 create or replace function public.sports_admin_set_match_result(p_match_id uuid,p_status text,p_home_score integer,p_away_score integer)
 returns void language plpgsql security definer set search_path=''
-as $$
+as $
+declare v_match public.sports_matches%rowtype; v_comp_title text; v_home text; v_away text;
 begin
  perform public.sports_community_require_enabled();
  if auth.uid() is null or not exists(select 1 from public.platform_admins a where a.user_id=auth.uid()) then
   raise exception 'Platform administrator access required' using errcode='42501';
  end if;
  if p_status not in ('scheduled','live','completed','cancelled') then raise exception 'Invalid match status' using errcode='22023'; end if;
+ if p_status='completed' and (p_home_score is null or p_away_score is null or p_home_score<0 or p_away_score<0) then
+  raise exception 'Completed match requires non-negative scores' using errcode='22023';
+ end if;
  update public.sports_matches set status=p_status,home_score=case when p_status='completed' then p_home_score else null end,
  away_score=case when p_status='completed' then p_away_score else null end,updated_by=auth.uid(),updated_at=now()
- where id=p_match_id;
+ where id=p_match_id returning * into v_match;
  if not found then raise exception 'Match not found' using errcode='P0002'; end if;
-end $$;
+ if p_status='completed' then
+  select c.title,h.name,a.name into v_comp_title,v_home,v_away
+  from public.sports_competitions c
+  join public.sports_teams h on h.id=v_match.home_team_id
+  join public.sports_teams a on a.id=v_match.away_team_id where c.id=v_match.competition_id;
+  insert into public.maaref_notifications(user_id,event_key,category,title,body,target_path,payload)
+  select distinct m.user_id,'sports_match_result_'||v_match.id::text||'_'||extract(epoch from v_match.updated_at)::bigint::text,
+   'delivery','تم إعلان نتيجة المباراة',
+   v_comp_title||': '||v_home||' '||v_match.home_score||' - '||v_match.away_score||' '||v_away,
+   './sports-community.html',jsonb_build_object('competition_id',v_match.competition_id,'match_id',v_match.id,
+   'home_score',v_match.home_score,'away_score',v_match.away_score)
+  from public.sports_team_members m where m.team_id in (v_match.home_team_id,v_match.away_team_id);
+ end if;
+end $;
 
 revoke all on function public.sports_community_list_competitions(text,text) from public,anon;
 revoke all on function public.sports_admin_create_competition(text,text,text,text,text,text,timestamptz,timestamptz,integer,integer,boolean) from public,anon,authenticated;
@@ -228,22 +255,31 @@ end $$;
 create or replace function public.sports_admin_create_match(
  p_competition_id uuid,p_home_team_id uuid,p_away_team_id uuid,p_starts_at timestamptz,p_venue_name text default ''
 ) returns uuid language plpgsql security definer set search_path=''
-as $$
-declare v_id uuid;
+as $
+declare v_id uuid; v_title text; v_home text; v_away text;
 begin
  perform public.sports_community_require_enabled();
  if auth.uid() is null or not exists(select 1 from public.platform_admins a where a.user_id=auth.uid()) then
   raise exception 'Platform administrator access required' using errcode='42501';
  end if;
+ if p_starts_at is null or p_starts_at<=now() then raise exception 'Match start must be in the future' using errcode='22023'; end if;
  if p_home_team_id=p_away_team_id then raise exception 'Teams must be different' using errcode='22023'; end if;
- if not exists(select 1 from public.sports_teams t where t.id=p_home_team_id and t.competition_id=p_competition_id)
- or not exists(select 1 from public.sports_teams t where t.id=p_away_team_id and t.competition_id=p_competition_id) then
-  raise exception 'Both teams must belong to this competition' using errcode='23503';
- end if;
+ select c.title,h.name,a.name into v_title,v_home,v_away
+ from public.sports_competitions c
+ join public.sports_teams h on h.id=p_home_team_id and h.competition_id=c.id
+ join public.sports_teams a on a.id=p_away_team_id and a.competition_id=c.id
+ where c.id=p_competition_id and c.status in ('open','locked');
+ if not found then raise exception 'Both teams must belong to an active competition' using errcode='23503'; end if;
  insert into public.sports_matches(competition_id,home_team_id,away_team_id,starts_at,venue_name)
  values(p_competition_id,p_home_team_id,p_away_team_id,p_starts_at,coalesce(p_venue_name,'')) returning id into v_id;
+ insert into public.maaref_notifications(user_id,event_key,category,title,body,target_path,payload)
+ select distinct m.user_id,'sports_match_scheduled_'||v_id::text,'delivery','تم تحديد موعد مباراة',
+  v_title||': '||v_home||' × '||v_away||' · '||to_char(p_starts_at at time zone 'Africa/Cairo','YYYY-MM-DD HH24:MI')||' بتوقيت القاهرة.',
+  './sports-community.html',jsonb_build_object('competition_id',p_competition_id,'match_id',v_id)
+ from public.sports_team_members m
+ where m.team_id in (p_home_team_id,p_away_team_id);
  return v_id;
-end $$;
+end $;
 
 create or replace function public.sports_admin_set_competition_status(p_competition_id uuid,p_status text)
 returns void language plpgsql security definer set search_path=''
