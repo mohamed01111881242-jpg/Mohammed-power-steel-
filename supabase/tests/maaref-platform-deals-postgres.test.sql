@@ -49,6 +49,7 @@ as $$ begin raise exception 'Restaurant food-order flow must not be called by a 
 \ir ../migrations/20270101120000_maaref_platform_deals_and_restaurant_participation.sql
 \ir ../migrations/20270101130000_maaref_wholesale_deal_buyer_orders.sql
 \ir ../migrations/20270101133000_maaref_wholesale_deal_direct_sales.sql
+\ir ../migrations/20270101190000_maaref_deal_terms_and_delivery_linkage.sql
 
 insert into auth.users(id) values
  ('10000000-0000-4000-8000-000000000001'),
@@ -135,26 +136,7 @@ begin
  end if;
 end $retail$;
 
--- Restaurant cannot access wholesale pricing until Maaref explicitly approves its business account.
-set role authenticated;
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
-do $unapproved$
-begin
- begin
-  perform public.create_maaref_deal_order_atomic_v2(
-   '30000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000002',
-   'restaurant','20000000-0000-4000-8000-000000000001',1,'مطعم مشتري','01000000001',
-   'عنوان المطعم','العبور',null,null,'محاولة غير معتمدة');
-  raise exception 'unapproved restaurant obtained wholesale access';
- exception when others then
-  if sqlerrm='unapproved restaurant obtained wholesale access' then raise; end if;
- end;
-end $unapproved$;
-reset role;
-
--- Approval is a commercial buyer qualification only, never deal participation or execution approval.
-insert into public.platform_wholesale_buyers(organization_id,is_approved,approved_by,approved_at)
-values('20000000-0000-4000-8000-000000000001',true,'10000000-0000-4000-8000-000000000003',now());
+-- Restaurant purchases the same Maaref offer at the same price and terms as a customer.
 set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
 select public.create_maaref_deal_order_atomic_v2(
@@ -167,8 +149,8 @@ do $wholesale$
 declare o public.platform_deal_orders%rowtype;
 begin
  select * into o from public.platform_deal_orders where idempotency_key='50000000-0000-4000-8000-000000000003';
- if o.unit_price_egp<>85 or o.total_egp<>255 or o.buyer_type<>'restaurant' then
-  raise exception 'approved restaurant did not receive wholesale price';
+ if o.unit_price_egp<>120 or o.total_egp<>360 or o.buyer_type<>'restaurant' then
+  raise exception 'restaurant did not receive the same Maaref price and terms as a customer';
  end if;
  if (select stock_quantity-reserved_quantity-sold_quantity from public.platform_deals
      where id='30000000-0000-4000-8000-000000000001')<>20 then
@@ -258,7 +240,7 @@ begin
  select wholesale_price_egp into v_price
  from public.list_my_maaref_wholesale_deals_v1('20000000-0000-4000-8000-000000000001')
  where id='30000000-0000-4000-8000-000000000001';
- if v_price<>85 then raise exception 'approved restaurant wholesale catalog returned incorrect price'; end if;
+ if v_price<>120 then raise exception 'restaurant catalog did not return the same Maaref price as the customer catalog'; end if;
 end $buyer_catalog$;
 reset role;
 
@@ -354,10 +336,12 @@ begin
  end if;
  if not exists(select 1 from public.platform_deal_fulfillment f
    join public.platform_deal_orders o on o.id=f.order_id
+   join public.service_requests r on r.id=f.delivery_task_id
    where o.buyer_type='restaurant' and f.status='delivered'
      and f.delivery_task_id='90000000-0000-4000-8000-000000000098'
-     and f.assigned_courier_source='marsoul_free') then
-  raise exception 'delivery task/source was not persisted on fulfillment';
+     and f.assigned_courier_source='marsoul_free'
+     and r.platform_deal_order_id=o.id) then
+  raise exception 'delivery task/source/order linkage was not persisted';
  end if;
 end $delivered_stock$;
 
