@@ -63,7 +63,7 @@ try {
  await login(captainPage,captain);
  await captainPage.locator('#competitions').getByText(tag+' League').waitFor({timeout:15000});
  captainPage.once('dialog',d=>d.accept(tag+' FC'));
- await captainPage.locator('#competitions [data-team]').first().click();
+ await captainPage.locator('#competitions article.item').filter({hasText:tag+' League'}).locator('[data-team]').click();
  await captainPage.locator('#teamPanel').getByText('قائمة الفريق').waitFor({timeout:15000});
  await captainPage.locator('#inviteLink').waitFor({state:'visible',timeout:15000});
  const invite=await captainPage.locator('#inviteLink').innerText();
