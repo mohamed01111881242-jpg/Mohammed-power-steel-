@@ -114,7 +114,15 @@ try {
       await page.locator('#ordersList').waitFor({ state: 'attached' });
       await page.locator('#menuList').waitFor({ state: 'attached' });
       await page.locator('#menuForm').waitFor({ state: 'attached' });
-      assert.ok(await page.locator('#saveMenu').isVisible(), 'restaurant menu editor should expose its save control');
+      const menuNav = page.locator('[data-page="menu"]');
+      await menuNav.click();
+      await page.locator('#menu').waitFor({ state: 'visible' });
+      assert.ok(await page.locator('#saveMenu').isVisible(), 'restaurant menu editor should expose its save control after opening the menu workspace');
+      await page.locator('#menuName').fill('اختبار صنف');
+      await page.locator('#menuCategory').fill('اختبارات');
+      await page.locator('#menuPrice').fill('25');
+      assert.equal(await page.locator('#menuName').inputValue(), 'اختبار صنف', 'menu form should accept an item name');
+      assert.equal(await page.locator('#menuPrice').inputValue(), '25', 'menu form should accept a numeric price');
     }
     if (file === 'courier.html') {
       await page.locator('#courierMobileNav, #courierThreeViewNav').first().waitFor({ state: 'attached' });
