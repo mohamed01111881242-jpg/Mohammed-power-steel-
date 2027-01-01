@@ -25,6 +25,8 @@ on:
       - "supabase/tests/platform-courier-route-access-postgres.test.sql"
       - "supabase/tests/courier-sos-lifecycle-integration-postgres.test.sql"
       - "supabase/tests/courier-route-batch-postgres.test.sql"
+      - "supabase/tests/courier-wallet-disputes-postgres.test.sql"
+      - "supabase/tests/courier-wallet-lock-concurrency.sh"
       - "supabase/tests/maaref-food-order-postgres.test.sql"
       - "supabase/tests/maaref-platform-deals-postgres.test.sql"
       - ".github/workflows/maaref-takata-experience-checks.yml"
@@ -50,6 +52,8 @@ on:
       - "supabase/tests/platform-courier-route-access-postgres.test.sql"
       - "supabase/tests/courier-sos-lifecycle-integration-postgres.test.sql"
       - "supabase/tests/courier-route-batch-postgres.test.sql"
+      - "supabase/tests/courier-wallet-disputes-postgres.test.sql"
+      - "supabase/tests/courier-wallet-lock-concurrency.sh"
       - "supabase/tests/maaref-food-order-postgres.test.sql"
       - "supabase/tests/maaref-platform-deals-postgres.test.sql"
       - ".github/workflows/maaref-takata-experience-checks.yml"
@@ -104,6 +108,7 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d maaref_courier_route_batch_test -v ON_ERROR_STOP=1 -f supabase/tests/courier-route-batch-postgres.test.sql
           createdb -h 127.0.0.1 -U postgres maaref_courier_wallet_disputes_test
           psql -h 127.0.0.1 -U postgres -d maaref_courier_wallet_disputes_test -v ON_ERROR_STOP=1 -f supabase/tests/courier-wallet-disputes-postgres.test.sql
+          bash supabase/tests/courier-wallet-lock-concurrency.sh
           createdb -h 127.0.0.1 -U postgres maaref_food_order_test
           psql -h 127.0.0.1 -U postgres -d maaref_food_order_test -v ON_ERROR_STOP=1 -f supabase/tests/maaref-food-order-postgres.test.sql
           createdb -h 127.0.0.1 -U postgres maaref_deals_test
