@@ -164,7 +164,7 @@ end $$;
 -- Reversing a pending_review amount must not create a posted debit because it never entered the posted balance.
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
-do $
+do $$
 declare v_dispute uuid;
 begin
  v_dispute:=public.create_my_courier_wallet_dispute(
@@ -172,9 +172,9 @@ begin
  );
  perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
  perform public.review_company_courier_wallet_dispute(v_dispute,'reverse','تم رفض المكافأة قبل ترحيلها');
-end $;
+end $$;
 reset role;
-do $
+do $$
 begin
  if (select status from public.courier_wallet_ledger where id='20000000-0000-4000-8000-000000000004')<>'reversed' then
   raise exception 'pending entry should be marked reversed';
@@ -182,11 +182,11 @@ begin
  if exists(select 1 from public.courier_wallet_ledger where reversal_of='20000000-0000-4000-8000-000000000004') then
   raise exception 'a pending, never-posted entry must not create a posted reversal debit';
  end if;
-end $;
+end $$;
 
 -- The symmetric account-lock triggers must remain attached to both ledger sources.
 reset role;
-do $
+do $$
 begin
  if not exists(select 1 from pg_trigger where tgname='company_courier_wallet_ledger_lock' and not tgisinternal) then
   raise exception 'company wallet lock trigger is missing';
