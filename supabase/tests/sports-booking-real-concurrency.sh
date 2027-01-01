@@ -59,7 +59,7 @@ BEGIN
  FROM public.sports_bookings
  WHERE court_id='$court_id'
   AND starts_at=$start_sql AND ends_at=$end_sql
-  AND status in ('requested','confirmed');
+  AND status in ('requested','support_review','owner_confirmation_pending','confirmed');
  IF v_count <> 1 OR v_distinct_customers <> 1 THEN
   RAISE EXCEPTION 'Expected exactly one active booking winner; rows %, customers %',v_count,v_distinct_customers;
  END IF;
