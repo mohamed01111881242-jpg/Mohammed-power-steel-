@@ -313,3 +313,22 @@ begin
 end $$;
 revoke all on function public.sports_community_standings(uuid) from public,anon;
 grant execute on function public.sports_community_standings(uuid) to authenticated;
+
+create or replace function public.sports_admin_set_community_enabled(p_enabled boolean)
+returns void language plpgsql security definer set search_path=''
+as $$
+begin
+ if auth.uid() is null or not exists(select 1 from public.platform_admins a where a.user_id=auth.uid()) then
+  raise exception 'Platform administrator access required' using errcode='42501';
+ end if;
+ update public.platform_feature_controls
+ set enabled=p_enabled, message=case when p_enabled then 'الدوريات والبطولات الرياضية متاحة' else 'الدوريات والبطولات الرياضية متوقفة' end,
+ updated_at=now()
+ where feature_key='sports_community';
+ if not found then
+  insert into public.platform_feature_controls(feature_key,enabled,message)
+  values('sports_community',p_enabled,case when p_enabled then 'الدوريات والبطولات الرياضية متاحة' else 'الدوريات والبطولات الرياضية متوقفة' end);
+ end if;
+end $$;
+revoke all on function public.sports_admin_set_community_enabled(boolean) from public,anon,authenticated;
+grant execute on function public.sports_admin_set_community_enabled(boolean) to authenticated;
