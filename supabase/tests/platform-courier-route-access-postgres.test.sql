@@ -24,7 +24,7 @@ create table public.delivery_handoff_details(
 create table public.platform_delivery_assignments(
  id uuid primary key,delivery_request_id uuid,courier_user_id uuid,status text,offered_at timestamptz default now()
 );
-\i supabase/migrations/20270101120000_platform_courier_route_read_rpc.sql
+\i supabase/migrations/20270101145000_platform_courier_route_read_rpc.sql
 
 insert into auth.users values
  ('00000000-0000-4000-8000-000000000001'),
