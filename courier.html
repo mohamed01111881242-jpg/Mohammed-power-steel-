@@ -1940,6 +1940,40 @@ async function updateCourierPrimaryMapInternal(force){
     const optimized=await MaarefRouting.getOptimizedMultiStopRoute(here,stops);
     const nextStop=optimized.orderedStops[0];
     host.innerHTML='<span>🧭 ترتيب جولة مقترح لمهمتين مقبولتين بالفعل</span><span>لا يغيّر الإسناد أو حالة أي طلب.</span><span>↔ '+optimized.distanceKm.toFixed(1)+' كم</span><span>⏱ '+Math.max(1,Math.ceil(optimized.durationMinutes))+' دقيقة تقديريًا</span><ol>'+optimized.orderedStops.map((stop,index)=>'<li>'+esc(stop.label)+'</li>').join('')+'</ol><a target="_blank" rel="noopener" href="'+esc(MaarefRouting.navigationUrl(nextStop.point,here))+'">ابدأ الملاحة إلى '+esc(nextStop.label)+'</a>';
+    const saveBatchButton=document.createElement('button');
+    saveBatchButton.type='button';saveBatchButton.className='light';
+    saveBatchButton.textContent='حفظ المهمتين في جولة واحدة';
+    saveBatchButton.addEventListener('click',async()=>{
+     if(saveBatchButton.disabled)return;
+     saveBatchButton.disabled=true;saveBatchButton.textContent='جارٍ حفظ الجولة والتحقق من المهمتين...';
+     try{
+      const source=isCompanyBatch?'company':'platform';
+      const requestIds=batchTasks.map(task=>task.delivery_request_id||task.request_id);
+      const stopOrder=optimized.orderedStops.map(stop=>({
+       delivery_request_id:stop.taskId,
+       stop_type:stop.type==='delivery'?'dropoff':'pickup'
+      }));
+      const idempotencyKey=window.crypto?.randomUUID?.()||('courier-route-'+user.id+'-'+Date.now()+'-'+Math.random().toString(36).slice(2));
+      const {data,error}=await db.rpc('create_courier_route_batch',{
+       p_source:source,
+       p_organization_id:isCompanyBatch?activeCourierOrgId():null,
+       p_delivery_request_ids:requestIds,
+       p_stop_order:stopOrder,
+       p_distance_km:Number(optimized.distanceKm.toFixed(2)),
+       p_duration_seconds:Math.ceil(optimized.durationMinutes*60),
+       p_route_geometry:optimized.geometry,
+       p_idempotency_key:idempotencyKey
+      });
+      if(error)throw error;
+      saveBatchButton.textContent='تم حفظ الجولة للمهمتين · '+String(data?.batch_id||'').slice(0,8);
+      saveBatchButton.title='حُفظ ترتيب الجولة فقط؛ لم يتغير إسناد الطلبات أو رسوم العملاء.';
+     }catch(saveError){
+      saveBatchButton.disabled=false;
+      saveBatchButton.textContent='إعادة محاولة حفظ الجولة';
+      alert('لم يتم حفظ الجولة: '+(saveError?.message||'تعذر التحقق من المهمتين'));
+     }
+    });
+    host.appendChild(saveBatchButton);
     const stepsHost=document.getElementById('courierRouteSteps');
     if(stepsHost){const steps=(optimized.steps||[]).filter(x=>x?.name||x?.maneuver?.type).slice(0,8);stepsHost.innerHTML=steps.length?'<strong>تعليمات الجولة المقترحة</strong><ol>'+steps.map(x=>'<li>'+esc(x.maneuver?.type||'واصل')+(x.maneuver?.modifier?' '+esc(x.maneuver.modifier):'')+(x.name?' — '+esc(x.name):'')+'</li>').join('')+'</ol>':'<span class="muted">افتح الملاحة للحصول على التعليمات التفصيلية.</span>';}
     await MaarefRouting.mountMap('courierPrimaryMap',{current:here,stops:optimized.orderedStops,optimizedRoute:optimized,center:here,zoom:15,height:'60vh'});
@@ -1958,7 +1992,7 @@ async function updateCourierPrimaryMapInternal(force){
   const routeRequestId=active.delivery_request_id||active.request_id;
   if(!routeRequestId)throw new Error('رقم طلب التوصيل غير متاح لهذه المهمة');
   // Company and independent assignments use separate permission-checked route RPCs.
-  const routeRpc=activeCompany?'get_courier_delivery_route':'get_platform_courier_route';
+  const routeRpc=activeCompany?'get_courier_delivery_route':'get_platform_courier_delivery_route';
   const {data,error}=await db.rpc(routeRpc,{p_delivery_request_id:routeRequestId});
   if(error||!data?.length)throw new Error(error?.message||'بيانات موقع الطلب لم تصل بعد');
   const r=data[0];
