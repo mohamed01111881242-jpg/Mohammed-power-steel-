@@ -464,3 +464,8 @@ assert.match(courierPortal, /data-platform-wallet-dispute[\s\S]*?create_my_platf
   'free courier wallet must let the courier submit a scoped dispute');
 assert.match(admin, /admin_list_platform_courier_wallet_disputes[\s\S]*?data-free-wallet-dispute-review[\s\S]*?admin_review_platform_courier_wallet_dispute/,
   'platform admin must be able to review and resolve free courier wallet disputes');
+
+assert.match(courierWalletDisputesSql, /review_courier_payout_request[\s\S]*?v_posted_balance-v_reserved<0/,
+  'company payout cannot be paid when open disputes make reserved withdrawals exceed posted funds');
+assert.match(platformCourierWalletDisputesSql, /admin_review_platform_courier_payout[\s\S]*?v_credit-v_debit-v_reserved<0/,
+  'free courier payout approval/payment must recheck the undisputed wallet balance');
