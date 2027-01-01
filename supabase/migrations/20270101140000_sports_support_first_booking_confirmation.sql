@@ -524,6 +524,55 @@ as $$
   order by b.starts_at desc
 $$;
 
+drop function if exists public.sports_admin_list_bookings();
+create function public.sports_admin_list_bookings()
+returns table(
+  id uuid,
+  facility_name text,
+  court_name text,
+  city text,
+  customer_user_id uuid,
+  owner_user_id uuid,
+  starts_at timestamptz,
+  ends_at timestamptz,
+  amount numeric,
+  currency text,
+  status text,
+  created_at timestamptz,
+  cash_collected boolean,
+  collected_at timestamptz,
+  commission_rate numeric,
+  commission_due numeric
+)
+language plpgsql
+stable
+security definer
+set search_path=''
+as $
+begin
+  if auth.uid() is null or not exists(
+    select 1 from public.platform_admins a where a.user_id=auth.uid()
+  ) then
+    raise exception 'Platform administrator access required' using errcode='42501';
+  end if;
+  return query
+  select b.id,f.name,c.name,f.city,b.customer_user_id,f.owner_user_id,
+    b.starts_at,b.ends_at,b.amount,b.currency,b.status,b.created_at,
+    (bc.booking_id is not null),bc.collected_at,
+    coalesce(bc.commission_rate,cs.commission_rate,0),
+    coalesce(bc.commission_due,0)
+  from public.sports_bookings b
+  join public.sports_courts c on c.id=b.court_id
+  join public.sports_facilities f on f.id=c.facility_id
+  left join public.sports_booking_collections bc on bc.booking_id=b.id
+  left join public.sports_facility_commission_settings cs on cs.facility_id=f.id
+  order by b.created_at desc,b.id
+  limit 200;
+end;
+$;
+
+revoke all on function public.sports_admin_list_bookings() from public,anon,authenticated;
+grant execute on function public.sports_admin_list_bookings() to authenticated;
 revoke all on function public.sports_create_booking(uuid,timestamptz,timestamptz,text,text,text) from public,anon,authenticated;
 revoke all on function public.sports_support_list_booking_queue() from public,anon,authenticated;
 revoke all on function public.sports_support_confirm_customer_booking(uuid,boolean,text) from public,anon,authenticated;
