@@ -70,7 +70,8 @@ try {
  assert.ok(invite.includes('?join='),'team invitation link should contain a QR invite code');
  const inviteCode=new URL(invite).searchParams.get('join');
  assert.ok(inviteCode,'QR invitation code should be present');
- await captainPage.locator('#qrCanvas canvas, #qrCanvas img').first().waitFor({timeout:10000});
+ await captainPage.locator('#qrCanvas img').waitFor({state:'visible',timeout:10000});
+  await captainPage.locator('#qrCanvas img').evaluate(img=>img.decode());
 
  const playerContext=await browser.newContext({viewport:{width:390,height:844}});
  await playerContext.addInitScript(c=>{window.MAAREF_SUPABASE_CONFIG=c},{url:apiUrl,anonKey});
