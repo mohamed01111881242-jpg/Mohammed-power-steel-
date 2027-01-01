@@ -315,24 +315,24 @@ assert.match(wholesaleDealsMigration, /delivery_task_id uuid references public\.
 assert.match(platformDealsPostgresTest, /Maaref order was dispatched without a linked delivery task/, 'PostgreSQL test must cover dispatch without a real task');
 
 const courierShiftGuard = readFileSync('supabase/migrations/20270101100000_prevent_overlapping_courier_shift_approvals.sql', 'utf8');
-assert.match(courierShiftGuard, /order by x\\.user_id[\\s\\S]*?pg_advisory_xact_lock/,
+assert.match(courierShiftGuard, /order by x\.user_id[\s\S]*?pg_advisory_xact_lock/,
   'concurrent shift approvals must serialize locks in deterministic courier order');
-assert.match(courierShiftGuard, /s\\.status='approved'[\\s\\S]*?s\\.starts_at<v_request\\.ends_at[\\s\\S]*?s\\.ends_at>v_request\\.starts_at/,
+assert.match(courierShiftGuard, /s\.status='approved'[\s\S]*?s\.starts_at<v_request\.ends_at[\s\S]*?s\.ends_at>v_request\.starts_at/,
   'shift approval must reject overlapping already-approved shifts');
-assert.match(courierShiftGuard, /platform_courier_leave_requests[\\s\\S]*?l\\.status='approved'/,
+assert.match(courierShiftGuard, /platform_courier_leave_requests[\s\S]*?l\.status='approved'/,
   'Maaref-free courier shift approval must reject approved leave conflicts');
-assert.match(courierShiftGuard, /courier_leave_requests[\\s\\S]*?l\\.status in \\('approved','active'\\)/,
+assert.match(courierShiftGuard, /courier_leave_requests[\s\S]*?l\.status in \('approved','active'\)/,
   'delivery-company courier shift approval must reject approved leave conflicts');
-assert.match(courierShiftGuard, /for update[\\s\\S]*?p_decision='approved'[\\s\\S]*?update public\\.courier_shift_requests/,
+assert.match(courierShiftGuard, /for update[\s\S]*?p_decision='approved'[\s\S]*?update public\.courier_shift_requests/,
   'shift review must lock the request and validate conflicts before approval');
 
 const deliveryRouting = readFileSync('maaref-delivery-routing.js', 'utf8');
 const courierPortal = readFileSync('courier.html', 'utf8');
-assert.match(deliveryRouting, /getOptimizedMultiStopRoute[\\s\\S]*?stop\\.after[\\s\\S]*?orderedStops/,
+assert.match(deliveryRouting, /getOptimizedMultiStopRoute[\s\S]*?stop\.after[\s\S]*?orderedStops/,
   'multi-stop route optimizer must support explicit stop dependencies');
 assert.ok(deliveryRouting.includes('/table/v1/') && deliveryRouting.includes('/route/v1/'),
   'multi-stop route optimizer must use road-network duration matrix and final road route');
-assert.match(courierPortal, /activeCompanyTasks[\\s\\S]*?activeFreeTasks[\\s\\S]*?getOptimizedMultiStopRoute/,
+assert.match(courierPortal, /activeCompanyTasks[\s\S]*?activeFreeTasks[\s\S]*?getOptimizedMultiStopRoute/,
   'courier portal must build a route only from already accepted tasks and use the optimizer');
 assert.match(courierPortal, /عنوان التسليم لم يُكشف بعد من الخادم/,
   'multi-stop planner must refuse to reveal a delivery destination before server authorization');
@@ -340,92 +340,92 @@ assert.match(courierPortal, /عنوان التسليم لم يُكشف بعد م
 const courierSosMigration = readFileSync('supabase/migrations/20261206020000_courier_sos_alerts.sql', 'utf8');
 const courierFinanceMigration = readFileSync('supabase/migrations/20261201270000_delivery_finance_ledger_review.sql', 'utf8');
 const courierWalletMigration = readFileSync('supabase/migrations/20261201240000_courier_leave_wallet_incentives.sql', 'utf8');
-assert.match(courierSosMigration, /create_courier_sos_alert[\\s\\S]*?p_latitude not between -90 and 90[\\s\\S]*?p_longitude not between -180 and 180/,
+assert.match(courierSosMigration, /create_courier_sos_alert[\s\S]*?p_latitude not between -90 and 90[\s\S]*?p_longitude not between -180 and 180/,
   'SOS creation must validate GPS coordinates server-side');
-assert.match(courierSosMigration, /admin_list_courier_sos_alerts[\\s\\S]*?private\\.is_platform_admin/,
+assert.match(courierSosMigration, /admin_list_courier_sos_alerts[\s\S]*?private\.is_platform_admin/,
   'SOS location history must be restricted to platform administrators');
-assert.match(courierSosMigration, /admin_resolve_courier_sos_alert[\\s\\S]*?private\\.is_platform_admin/,
+assert.match(courierSosMigration, /admin_resolve_courier_sos_alert[\s\S]*?private\.is_platform_admin/,
   'only platform administrators may acknowledge or resolve SOS alerts');
-assert.match(courierPortal, /COURIER_OFFLINE_QUEUE_KEY[\\s\\S]*?readCourierOfflineQueue[\\s\\S]*?localStorage/,
+assert.match(courierPortal, /COURIER_OFFLINE_QUEUE_KEY[\s\S]*?readCourierOfflineQueue[\s\S]*?localStorage/,
   'courier status updates must have a bounded local offline queue');
-assert.match(courierPortal, /if\\(!user\\|\\|!navigator\\.onLine\\|\\|courierOfflineFlushBusy\\)return/,
+assert.match(courierPortal, /if\(!user\|\|!navigator\.onLine\|\|courierOfflineFlushBusy\)return/,
   'offline queue synchronization must wait for an authenticated online session and prevent concurrent flushes');
-assert.match(courierPortal, /window\\.addEventListener\\('online',flushCourierOfflineQueue\\)/,
+assert.match(courierPortal, /window\.addEventListener\('online',flushCourierOfflineQueue\)/,
   'offline courier status changes must retry when connectivity returns');
 assert.match(courierPortal, /تأكيد الاستلام يحتاج اتصالًا مباشرًا وفحص GPS/,
   'pickup confirmation must not be queued offline without live GPS verification');
-assert.match(courierFinanceMigration, /unique\\(delivery_request_id,party_type\\)/,
+assert.match(courierFinanceMigration, /unique\(delivery_request_id,party_type\)/,
   'delivery settlement finance entries must be unique per order and party');
-assert.match(courierFinanceMigration, /on conflict\\(delivery_request_id,party_type\\) do nothing/,
+assert.match(courierFinanceMigration, /on conflict\(delivery_request_id,party_type\) do nothing/,
   'settlement retries must not duplicate company or platform finance entries');
 assert.match(courierFinanceMigration, /where id=p_settlement_id for update/,
   'settlement review must lock the settlement row before changing ledger state');
-assert.match(courierWalletMigration, /unique\\(organization_id,idempotency_key\\)/,
+assert.match(courierWalletMigration, /unique\(organization_id,idempotency_key\)/,
   'courier wallet ledger must enforce idempotent financial entries');
 assert.match(courierWalletMigration, /create unique index if not exists courier_wallet_payout_once_idx/,
   'a payout request must be posted to the courier wallet at most once');
-assert.match(courierWalletMigration, /where id=p_payout_request_id for update[\\s\\S]*?on conflict do nothing/,
+assert.match(courierWalletMigration, /where id=p_payout_request_id for update[\s\S]*?on conflict do nothing/,
   'payout settlement must lock the payout request and prevent duplicate debit entries');
 
 const courierForecastSql = readFileSync('supabase/migrations/20270101110000_courier_income_forecast_and_payout_lock.sql', 'utf8');
-assert.match(courierForecastSql, /pg_advisory_xact_lock[\\s\\S]*?platform_courier_payout_requests/,
+assert.match(courierForecastSql, /pg_advisory_xact_lock[\s\S]*?platform_courier_payout_requests/,
   'platform courier payout reservations must serialize by courier before checking reserved balances');
-assert.match(courierForecastSql, /historical_net_egp[\\s\\S]*?estimated_next_7_days_egp/,
+assert.match(courierForecastSql, /historical_net_egp[\s\S]*?estimated_next_7_days_egp/,
   'courier income forecast must be derived from historical net ledger activity');
-assert.match(courierForecastSql, /pending_egp[\\s\\S]*?active_campaigns/,
+assert.match(courierForecastSql, /pending_egp[\s\S]*?active_campaigns/,
   'pending earnings and campaign rewards must remain separate from the guaranteed historical ledger projection');
-assert.match(courierForecastSql, /v_deliveries>=20[\\s\\S]*?v_deliveries>=5/,
+assert.match(courierForecastSql, /v_deliveries>=20[\s\S]*?v_deliveries>=5/,
   'forecast confidence must depend on the observed completed-delivery sample size');
-assert.match(courierPortal, /get_my_courier_income_forecast[\\s\\S]*?estimated_next_7_days_egp/,
+assert.match(courierPortal, /get_my_courier_income_forecast[\s\S]*?estimated_next_7_days_egp/,
   'courier portal must display the data-backed seven-day income projection');
-assert.match(courierPortal, /ownerUserId:user\\.id[\\s\\S]*?courierOfflineQueue/,
+assert.match(courierPortal, /ownerUserId:user\.id[\s\S]*?courierOfflineQueue/,
   'offline courier actions must be scoped to the signed-in courier account');
 
 const platformRouteRpc = readFileSync('supabase/migrations/20270101145000_platform_courier_route_read_rpc.sql', 'utf8');
-assert.match(platformRouteRpc, /a\\.courier_user_id=auth\\.uid\\(\\)/,
+assert.match(platformRouteRpc, /a\.courier_user_id=auth\.uid\(\)/,
   'free courier route access must be restricted to the assigned courier');
-assert.match(platformRouteRpc, /case when v_status in \\('picked_up','heading_to_customer','delivered'\\)/,
+assert.match(platformRouteRpc, /case when v_status in \('picked_up','heading_to_customer','delivered'\)/,
   'free courier route must conceal customer destination until pickup is confirmed');
 assert.match(courierPortal, /get_platform_courier_delivery_route/,
   'free courier batch planning must call the dedicated scoped route RPC');
 
 const courierSosSql = readFileSync('supabase/migrations/20270101160000_harden_courier_sos_lifecycle.sql', 'utf8');
-assert.match(courierSosSql, /where id=p_alert_id[\\s\\S]*?for update/,
+assert.match(courierSosSql, /where id=p_alert_id[\s\S]*?for update/,
   'SOS lifecycle changes must lock the alert row');
 assert.match(courierSosSql, /لا يمكن إعادة فتح تنبيه طوارئ تم إغلاقه/,
   'resolved SOS alerts must be terminal');
-assert.match(courierSosSql, /courier_sos_status:[^']*[\\s\\S]*?queue_maaref_notification/,
+assert.match(courierSosSql, /courier_sos_status:[^']*[\s\S]*?queue_maaref_notification/,
   'courier SOS status changes must notify the reporting courier');
 
 const routeBatchSql = readFileSync('supabase/migrations/20270101140000_courier_route_batch_lifecycle.sql', 'utf8');
-assert.match(routeBatchSql, /pg_advisory_xact_lock[\\s\\S]*?for update/,
+assert.match(routeBatchSql, /pg_advisory_xact_lock[\s\S]*?for update/,
   'route batch creation must serialize courier requests and lock assignments');
 assert.match(routeBatchSql, /active_assignment_key text unique/,
   'an active delivery assignment must not belong to two route batches');
-assert.match(routeBatchSql, /needs_replan[\\s\\S]*?picked_up/,
+assert.match(routeBatchSql, /needs_replan[\s\S]*?picked_up/,
   'route batches must be recalculated after pickup changes the visible destination set');
 assert.ok(routeBatchSql.includes("status='completed'") && routeBatchSql.includes('not exists(') && routeBatchSql.includes("i.status='active'"),
   'route batches must complete only after every grouped delivery is completed');
-assert.match(courierPortal, /create_courier_route_batch[\\s\\S]*?p_stop_order[\\s\\S]*?p_idempotency_key/,
+assert.match(courierPortal, /create_courier_route_batch[\s\S]*?p_stop_order[\s\S]*?p_idempotency_key/,
   'courier portal must persist the optimized route using an idempotent batch RPC');
 assert.match(courierPortal, /get_platform_courier_delivery_route/,
   'single and multi-stop free-courier navigation must use the dedicated platform route RPC');
 
-assert.match(courierForecastSql, /lock_platform_courier_wallet_ledger[\\s\\S]*?pg_advisory_xact_lock/,
+assert.match(courierForecastSql, /lock_platform_courier_wallet_ledger[\s\S]*?pg_advisory_xact_lock/,
   'platform wallet ledger postings must serialize with platform payout reservations');
-assert.match(courierForecastSql, /lock_company_courier_wallet_ledger[\\s\\S]*?public\\.memberships[\\s\\S]*?for update/,
+assert.match(courierForecastSql, /lock_company_courier_wallet_ledger[\s\S]*?public\.memberships[\s\S]*?for update/,
   'company wallet ledger postings must serialize with company payout reservations');
 assert.doesNotMatch(courierPortal, /get_platform_courier_route/,
   'all free courier route reads must use the dedicated assignment-scoped RPC');
 
-assert.match(courierForecastSql, /filter\\(where status in \\('approved','paid'\\)\\)/,
+assert.match(courierForecastSql, /filter\(where status in \('approved','paid'\)\)/,
   'pending courier earnings must not be included in spendable wallet balance');
-assert.match(courierForecastSql, /pending_entries',v_pending[\\s\\S]*?available_balance/,
+assert.match(courierForecastSql, /pending_entries',v_pending[\s\S]*?available_balance/,
   'pending wallet activity must be reported separately from spendable balance');
 
-assert.match(courierSosSql, /create_courier_sos_alert[\\s\\S]*?exception when others then[\\s\\S]*?raise warning/,
+assert.match(courierSosSql, /create_courier_sos_alert[\s\S]*?exception when others then[\s\S]*?raise warning/,
   'SOS reports must persist even when admin notification enqueue fails');
-assert.match(courierSosSql, /admin_resolve_courier_sos_alert[\\s\\S]*?exception when others then[\\s\\S]*?raise warning/,
+assert.match(courierSosSql, /admin_resolve_courier_sos_alert[\s\S]*?exception when others then[\s\S]*?raise warning/,
   'SOS status transitions must persist even when courier notification enqueue fails');
 assert.match(courierForecastSql, /l\.status='posted' and l\.entry_type<>'payout'/,
   'cash withdrawals must not be treated as negative earned income in the courier forecast');
