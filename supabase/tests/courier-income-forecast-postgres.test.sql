@@ -82,7 +82,7 @@ values
 
 insert into public.courier_incentive_campaigns values
  ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',
-  'اختبار الحافز',now()-interval '1 day',now()+interval '1 day',10,50,true);
+  'اختبار الحافز',now()-interval '3 days',now()+interval '1 day',10,50,true);
 
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
