@@ -101,3 +101,21 @@ The latest commercial feature branch contains later edits to the two historical 
 The later branch-only visibility migration `20261223120000_commercial_public_menu_unit_visibility_fix.sql` depends on the hosted storefront and publication functions and remains a forward-migration candidate, not historical baseline.
 
 The release branch now contains the 33 hosted commercial migration sources, but overall production-history reconciliation and role-matrix release gates remain open.
+
+
+## 9. Full replay result and branch-permission correction
+Run `53119835965` completed with a failure in the new security contract step, not in migration replay:
+- Disposable Supabase startup: success.
+- Full replay from empty database: success.
+- Expected migration versions: 337.
+- Applied migration versions: 337.
+- Required Maaref core tables/RPCs: passed.
+- Security contract: correctly exposed that the historical production branch RPC lacked the later `tenant.manage_branches` delegated-permission check.
+
+Added a forward-only hardening migration:
+`supabase/migrations/20270101200000_commercial_require_branch_management_permission.sql`
+It replaces the tenant branch create/dashboard RPCs with the later scoped definitions, requiring both `tenant.manage_restaurants` and `tenant.manage_branches`, while retaining the tenant-row lock and authenticated-only execution.
+
+Also strengthened the security test to require at least 26 commercial tables, preventing an empty/missing commercial schema from passing vacuously, and fixed the workflow path filter so edits to this security test trigger a full replay.
+
+A follow-up full replay was started on commit `82ec00bafed994a0e28d76495a77e0d5bb947225` (run `53120091519`); it was still running at the time of this note. The latest test/workflow-trigger update is commit `37ee5b7b00a66d5214167d91f005642ecaf4c254`, with its replay queued separately.
