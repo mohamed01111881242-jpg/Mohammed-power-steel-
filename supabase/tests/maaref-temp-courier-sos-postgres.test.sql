@@ -35,6 +35,13 @@ create table public.maaref_temp_courier_bookings(
   updated_at timestamptz not null default now()
 );
 
+create table public.maaref_temp_courier_attendance(
+  booking_id uuid not null,
+  work_date date not null,
+  checked_in_at timestamptz,
+  checked_out_at timestamptz
+);
+
 create table public.maaref_temp_courier_settlements(
   id uuid primary key default gen_random_uuid(),
   booking_id uuid not null,
