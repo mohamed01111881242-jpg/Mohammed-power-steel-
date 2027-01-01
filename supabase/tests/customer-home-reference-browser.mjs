@@ -1,0 +1,39 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+const pageErrors = [];
+page.on('pageerror', error => pageErrors.push(error.message));
+
+try {
+  await page.goto('http://127.0.0.1:4173/customer.html', { waitUntil: 'domcontentloaded' });
+  await page.locator('#searchInput').waitFor();
+  assert.equal(await page.locator('#searchInput').count(), 1, 'single search field must exist');
+  assert.equal(await page.locator('#sectorButtons .sector').count(), 7, 'seven customer categories must be visible');
+  assert.equal(await page.locator('#sectorButtons [aria-disabled="true"]').count(), 2, 'future bookings and education must remain disabled');
+  assert.equal(await page.locator('#sectorButtons [data-sector="sports"]').count(), 0, 'sports must stay hidden until its acceptance gates pass');
+  assert.equal(await page.locator('.market-bottom-nav a, .market-bottom-nav button').count(), 5, 'bottom navigation must have five destinations');
+  assert.equal(await page.locator('#customerFoodHome').evaluate(el => el.open), true, 'restaurant discovery must be open on the home screen');
+
+  const gridDisplay = await page.locator('#sectorButtons').evaluate(el => getComputedStyle(el).display);
+  assert.equal(gridDisplay, 'grid', 'mobile categories must use a grid');
+  const columns = await page.locator('#sectorButtons').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  assert.equal(columns, 4, 'mobile category grid must use four columns');
+
+  const navDisplay = await page.locator('.market-bottom-nav').evaluate(el => getComputedStyle(el).display);
+  assert.equal(navDisplay, 'grid', 'mobile bottom navigation must be visible');
+  const restaurantColumns = await page.locator('#restaurantMenuList').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  assert.equal(restaurantColumns, 2, 'restaurant cards must use two columns on mobile');
+
+  await page.screenshot({ path: 'artifacts/maaref-customer-home-mobile.png', fullPage: true });
+  await page.goto('http://127.0.0.1:4173/app.html', { waitUntil: 'domcontentloaded' });
+  const frame = page.frameLocator('#maarefCustomer');
+  await frame.locator('#searchInput').waitFor();
+  assert.equal(await frame.locator('#sectorButtons .sector').count(), 7, 'Android app entry must open the refreshed customer storefront');
+
+  assert.deepEqual(pageErrors, [], 'browser must not report uncaught page errors');
+  console.log('PASS: official customer home layout, mobile navigation, gated categories, restaurant grid, and Android entry route.');
+} finally {
+  await browser.close();
+}
