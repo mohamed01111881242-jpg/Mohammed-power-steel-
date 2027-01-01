@@ -389,7 +389,7 @@ assert.match(platformRouteRpc, /case when v_status in \\('picked_up','heading_to
 assert.match(courierPortal, /get_platform_courier_delivery_route/,
   'free courier batch planning must call the dedicated scoped route RPC');
 
-const courierSosSql = readFileSync('supabase/migrations/20270101150000_harden_courier_sos_lifecycle.sql', 'utf8');
+const courierSosSql = readFileSync('supabase/migrations/20270101160000_harden_courier_sos_lifecycle.sql', 'utf8');
 assert.match(courierSosSql, /where id=p_alert_id[\\s\\S]*?for update/,
   'SOS lifecycle changes must lock the alert row');
 assert.match(courierSosSql, /لا يمكن إعادة فتح تنبيه طوارئ تم إغلاقه/,
