@@ -25,12 +25,12 @@ There were 86 production-missing versions for which a branch file with the same 
 
 - **28** candidates were byte-for-byte identical to the hosted SQL body.
 - **14** additional candidates differed only in leading/trailing whitespace; their internal SQL content matched exactly after trimming outer whitespace.
-- **24** same-name candidates were token-equivalent after conservative SQL normalization (comments and whitespace/case outside quoted literals; dollar-quoted function bodies preserved); the exact hosted bodies were restored.
-- **8** additional renamed-source candidates were token-equivalent and were restored under their original hosted version IDs.
+- **24** same-name candidates were token-equivalent after conservative SQL normalization (comments and whitespace/case outside quoted literals; dollar-quoted function bodies preserved); one was retained at its later branch timestamp for dependency order, and **23** hosted versions were restored.
+- **8** additional renamed-source candidates were token-equivalent; one was retained at its later branch timestamp for dependency order, and **7** hosted versions were restored under their original IDs.
 - **18** same-name candidates still contain actual SQL-token differences and were deliberately not substituted.
-- The 74 source-matched hosted versions (28 byte-exact + 14 outer-whitespace-only + 24 same-name token-equivalent + 8 renamed token-equivalent) replaced 73 shifted branch files because the production ledger contains two identical, idempotent `harden_timeline_insert_audit_triggers` entries at separate versions; both hosted entries were preserved.
+- The 72 source-matched hosted versions restored (28 byte-exact + 14 outer-whitespace-only + 23 same-name token-equivalent + 7 renamed token-equivalent) replaced 71 shifted branch files because the production ledger contains two identical, idempotent `harden_timeline_insert_audit_triggers` entries at separate versions; both hosted entries were preserved.
 - Three further production migrations were restored from the hosted ledger: `20261214145008_restaurant_pickup_location_and_delivery_status_v1`, `20261127174514_whatsapp_inbox_foundation`, and `20261127173746_cloud_marketplace_onboarding_and_matching`. The pickup migration restores `public.restaurant_pickup_locations`; the WhatsApp foundation must precede conversation history; the original marketplace migration creates `organizations.is_listed` before the public directory migration. The branch's later marketplace variant remains as a forward migration.
-- Two token-equivalent migrations were deliberately kept at later branch timestamps because the branch has prerequisite migrations absent from the production ledger: `harden_temp_courier_and_bus_wallet_rpc_search_path` stays after `restore_temp_courier_tracking_and_booking_actions`, and `allow_couriers_to_link_assigned_deliveries_to_support` stays after the branch's support-case RPC changes.
+- Two token-equivalent migrations were deliberately kept at later branch timestamps because the branch has prerequisite migrations absent from the production ledger: `harden_temp_courier_and_bus_wallet_rpc_search_path` (production version `20261213125007`) stays after `restore_temp_courier_tracking_and_booking_actions`; `allow_couriers_to_link_assigned_deliveries_to_support` (production version `20261213171451`, whose ledger name is timestamp-prefixed) stays after the branch's support-case RPC changes.
 
 Verified exact versions restored:
 
@@ -127,7 +127,7 @@ Additional renamed-source migrations restored:
 | 20261213151524 | secure_restaurant_food_delivery_request | 20261213151000_secure_restaurant_food_delivery_request.sql |
 | 20261213170113 | count_closed_cases_in_support_resolution_metrics | 20261213180500_count_closed_cases_in_support_resolution_metrics.sql |
 | 20261213170422 | fix_support_escalation_recipient_loop | 20261213181500_fix_support_escalation_recipient_loop.sql |
-| 20261213171451 | allow_couriers_to_link_assigned_deliveries_to_support | kept at branch timestamp 20261213183300 due support RPC ordering |
+
 
 The additional exact production dependencies restored:
 
@@ -152,7 +152,7 @@ The experience workflow then exposed stale static-test paths that still referenc
 ## Remaining reconciliation work
 
 1. Review the 18 same-name candidates whose SQL tokens differ from hosted production SQL. A filename match is not sufficient to rename or replay them.
-2. Recover or account for the 163 production versions that have no same-name source file in the release-work branch.
+2. Recover or account for the 163 production versions with no plausible branch source after excluding the timestamp-prefixed courier-support migration retained at its branch timestamp. The raw inventory shows 164 missing versions without an exact name match; one is that known retained-order exception.
 3. Review the 2 token-equivalent production versions intentionally retained at branch-specific timestamps and the 104 branch-only migration versions; distinguish true forward migrations, alternate histories, and superseded files.
 4. Extend runtime commercial authorization tests across tenant admin/member, reseller, platform owner, support L1/L2, unrelated authenticated user, and anon.
 5. Compare security-critical function bodies and grants after the canonical replay.
