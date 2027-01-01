@@ -32,7 +32,7 @@
   <div class="muted">المواعيد بتظهر حسب ساعات العمل والأسعار المسجلة لدى الملعب.</div>
   <div id="slotList" class="slots"><div class="empty">اختار ملعبًا فرعيًا وتاريخًا لعرض المواعيد.</div></div>
   <div class="field"><label for="customerFullName">الاسم الكامل للاعب</label><input id="customerFullName" type="text" maxlength="120" autocomplete="name" required placeholder="اكتب اسمك بالكامل"></div>
-  <div class="field"><label for="customerPhone">رقم هاتف للتواصل</label><input id="customerPhone" type="tel" maxlength="24" autocomplete="tel" inputmode="tel" required pattern="\\+?[0-9][0-9 ()-]{6,18}" placeholder="مثال: 01012345678"></div>
+  <div class="field"><label for="customerPhone">رقم هاتف للتواصل</label><input id="customerPhone" type="tel" maxlength="24" autocomplete="tel" inputmode="tel" required pattern="\+?[0-9][0-9 ()-]{6,18}" placeholder="مثال: 01012345678"></div>
   <div class="field"><label for="customerNote">ملاحظة للملعب (اختياري)</label><textarea id="customerNote" maxlength="500" placeholder="أي تفاصيل إضافية..."></textarea></div>
   <div class="actions"><button id="sendBooking" disabled>إرسال طلب الحجز</button></div>
   <div id="bookingMessage" class="muted" aria-live="polite"></div>
@@ -125,7 +125,7 @@ $('sendBooking').addEventListener('click',async()=>{
  $('sendBooking').disabled=true;$('bookingMessage').textContent='جاري إرسال طلب الحجز...';
  const customerName=$('customerFullName').value.trim();const customerPhone=$('customerPhone').value.trim();
   if(customerName.length<2||customerName.length>120){message('اكتب الاسم الكامل بشكل صحيح.','error');$('sendBooking').disabled=false;return;}
-  if(!/^\\+?[0-9][0-9 ()-]{6,18}$/.test(customerPhone)||customerPhone.replace(/[^0-9]/g,'').length<8||customerPhone.replace(/[^0-9]/g,'').length>15){message('اكتب رقم هاتف صحيحًا حتى يتمكن الدعم من التواصل معك.','error');$('sendBooking').disabled=false;return;}
+  if(!/^\+?[0-9][0-9 ()-]{6,18}$/.test(customerPhone)||customerPhone.replace(/[^0-9]/g,'').length<8||customerPhone.replace(/[^0-9]/g,'').length>15){message('اكتب رقم هاتف صحيحًا حتى يتمكن الدعم من التواصل معك.','error');$('sendBooking').disabled=false;return;}
   const {data,error}=await db.rpc('sports_create_booking',{p_court_id:selectedCourt.id,p_starts_at:selectedSlot.starts_at,p_ends_at:selectedSlot.ends_at,p_customer_name:customerName,p_customer_phone:customerPhone,p_customer_note:$('customerNote').value.trim()});
  if(error){$('bookingMessage').textContent='';message(error.message,'error');$('sendBooking').disabled=false;await loadAvailability();return;}
  $('bookingMessage').textContent='تم إرسال طلبك. دعم معارف سيتواصل معك لتأكيد البيانات والموعد قبل إرساله لمسؤول الملعب.';
