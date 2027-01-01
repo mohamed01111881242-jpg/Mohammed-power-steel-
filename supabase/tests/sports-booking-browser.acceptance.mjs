@@ -266,6 +266,8 @@ try{
  ownerPage.once('dialog',dialog=>dialog.accept());
  await cashButton.click();
  await ownerPage.getByText('تم تسجيل التحصيل النقدي',{exact:false}).waitFor({timeout:15000});
+ const duplicateCollection=await fetch(apiUrl+'/rest/v1/rpc/sports_owner_record_booking_collection',{method:'POST',headers:{apikey:anonKey,Authorization:'Bearer '+owner.token,'Content-Type':'application/json'},body:JSON.stringify({p_booking_id:(await request('/rest/v1/sports_bookings?customer_user_id=eq.'+customer.id+'&status=eq.completed&select=id&order=created_at.desc&limit=1',{token:serviceKey}))[0].id,p_note:'Duplicate test'})});
+ assert.ok(!duplicateCollection.ok,'duplicate cash collection for one booking must be rejected');
  const collectionRows=await request('/rest/v1/rpc/sports_admin_list_commission_accounts',{method:'POST',token:platformAdmin.token,body:{}});
  const account=collectionRows.find(x=>x.facility_id===facilityId);
  assert.equal(Number(account.commission_rate),10);
@@ -285,6 +287,10 @@ try{
  const settled=settledAccounts.find(x=>x.facility_id===facilityId);
  assert.equal(Number(settled.commission_received),5);
  assert.equal(Number(settled.outstanding),7.5);
+ const overSettlement=await fetch(apiUrl+'/rest/v1/rpc/sports_admin_record_commission_settlement',{method:'POST',headers:{apikey:anonKey,Authorization:'Bearer '+platformAdmin.token,'Content-Type':'application/json'},body:JSON.stringify({
+  p_facility_id:facilityId,p_amount:8,p_idempotency_key:randomUUID(),p_reference:'overdue-test',p_note:'Must be rejected'
+ })});
+ assert.ok(!overSettlement.ok,'settlement greater than the outstanding balance must be rejected');
  await adminPage.locator('#reloadAdminCommission').click();
  await adminPage.locator('#adminCommissionList').getByText('7.50',{exact:false}).waitFor({timeout:15000});
 
