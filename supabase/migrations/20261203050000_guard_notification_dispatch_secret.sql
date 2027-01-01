@@ -1,9 +1,10 @@
--- Keep the notification dispatcher scheduled, but do not send requests while
--- the Vault service-role key is still a setup placeholder. The job resumes
--- automatically as soon as the owner stores a valid key.
-select cron.alter_job(
-  job_id := 2,
-  command := $cron$
+-- Keep one named notification-dispatch job. Never depend on pg_cron's
+-- generated numeric job id: ids differ between hosted and disposable databases.
+-- The command is inert until both required Vault secrets are valid.
+do $migration$
+declare
+  v_job_id bigint;
+  v_command text := $command$
     select case
       when exists (
         select 1 from vault.decrypted_secrets
@@ -23,6 +24,10 @@ select cron.alter_job(
         ), '/') || '/functions/v1/maaref-notification-dispatcher',
         headers := jsonb_build_object(
           'Content-Type', 'application/json',
+          'apikey', (
+            select decrypted_secret from vault.decrypted_secrets
+            where name = 'maaref_service_role_key'
+          ),
           'Authorization', 'Bearer ' || (
             select decrypted_secret from vault.decrypted_secrets
             where name = 'maaref_service_role_key'
@@ -32,5 +37,28 @@ select cron.alter_job(
       )
       else null
     end;
-  $cron$
-);
+  $command$;
+begin
+  select jobid
+    into v_job_id
+  from cron.job
+  where jobname = 'maaref-notification-dispatch-every-minute'
+  order by jobid
+  limit 1;
+
+  if v_job_id is null then
+    perform cron.schedule(
+      'maaref-notification-dispatch-every-minute',
+      '* * * * *',
+      v_command
+    );
+  else
+    perform cron.alter_job(
+      job_id := v_job_id,
+      schedule := '* * * * *',
+      command := v_command,
+      active := true
+    );
+  end if;
+end
+$migration$;
