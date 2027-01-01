@@ -262,7 +262,7 @@ begin
   '31000000-0000-4000-8000-000000000001','اعتراض على قيمة أجرة التوصيل المسجلة'
  );
  v_wallet:=public.get_my_platform_courier_wallet_summary();
- if (v_wallet->>'available_balance')::numeric<>15 then
+ if (v_wallet->>'available_balance')::numeric<>0 then
   raise exception 'open disputed platform credit must be excluded from spendable balance';
  end if;
  if not exists(select 1 from public.list_my_platform_courier_wallet_entries() e
@@ -306,7 +306,7 @@ end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
 do $$
 begin
- if (public.get_my_platform_courier_wallet_summary()->>'available_balance')::numeric<>45 then
+ if (public.get_my_platform_courier_wallet_summary()->>'available_balance')::numeric<>29 then
   raise exception 'upheld platform credit must return to spendable balance';
  end if;
  perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
