@@ -62,9 +62,19 @@ BEGIN
   END IF;
 
   IF to_regclass('cron.job') IS NULL OR NOT EXISTS (
-    SELECT 1 FROM cron.job WHERE jobname='maaref-restaurant-partner-three-minute-sla' AND active
+    SELECT 1 FROM cron.job
+    WHERE jobname='maaref-restaurant-partner-three-minute-sla'
+      AND active
+      AND schedule='* * * * *'
+      AND command='select private.refresh_restaurant_delivery_partner_sla(null);'
   ) THEN
-    RAISE EXCEPTION 'Active three-minute SLA cron job is missing';
+    RAISE EXCEPTION 'Active one-minute three-minute-SLA cron job is missing or misconfigured';
+  END IF;
+  IF (
+    SELECT count(*) FROM cron.job
+    WHERE jobname='maaref-restaurant-partner-three-minute-sla'
+  ) <> 1 THEN
+    RAISE EXCEPTION 'Duplicate restaurant partner SLA cron jobs are registered';
   END IF;
 END
 $audit$;
