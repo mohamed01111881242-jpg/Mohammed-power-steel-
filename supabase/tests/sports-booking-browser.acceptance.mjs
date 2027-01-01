@@ -118,13 +118,14 @@ try{
  }
 
  // Facility edit and active/inactive lifecycle.
- await answerPrompts([tag+' Edited Sports Center','123 Updated Browser Test Street','Cairo','01000000000'],async()=>{
+ await answerPrompts([tag+' Edited Sports Center','123 Updated Browser Test Street',tag+' Cairo','01000000000'],async()=>{
   await ownerPage.locator('#sportsOpsFacilities [data-facility-edit="'+facilityId+'"]').click();
  });
  await ownerPage.locator('#message').getByText('تم تحديث بيانات المركز.',{exact:false}).waitFor({timeout:15000});
  let facilityState=await readOne('/rest/v1/sports_facilities?id=eq.'+facilityId+'&select=id,name,address,city,phone,is_active');
  assert.equal(facilityState.name,tag+' Edited Sports Center');
  assert.equal(facilityState.address,'123 Updated Browser Test Street');
+ assert.equal(facilityState.city,tag+' Cairo','edited facility city must retain the unique test filter value');
  await ownerPage.locator('#sportsOpsFacilities [data-facility-toggle="'+facilityId+'"]').click();
  await ownerPage.locator('#message').getByText('تم إيقاف المركز',{exact:false}).waitFor({timeout:15000});
  facilityState=await readOne('/rest/v1/sports_facilities?id=eq.'+facilityId+'&select=id,is_active');
