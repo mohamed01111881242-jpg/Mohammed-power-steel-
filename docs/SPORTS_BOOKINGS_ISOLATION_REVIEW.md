@@ -31,6 +31,16 @@
 14. Leagues/tournaments, fixtures, standings, results and referee operations.
 15. Player profiles, ratings, local groups and sports community.
 
+## Latest PR #137 changes — 2027-01-01
+
+- New booking requests enter `support_review`; support must contact and confirm the player before the venue receives the request.
+- Support queue now shows the player's submitted full name, email and phone. The booking RPC rejects missing or malformed player contact details, and support cannot forward an incomplete legacy request.
+- Court-time exclusion now covers `requested`, `support_review`, `owner_confirmation_pending` and `confirmed`, preventing overlapping requests while support or the venue reviews them.
+- The platform owner can set the free-cancellation window (default 24 hours, configurable from 0 to 720). The value is snapshotted when the venue confirms a booking; later policy edits do not rewrite already-confirmed bookings. Late cancellations are marked for operations only; no automatic fee or penalty is applied.
+- Admin booking monitoring now returns cash-collection and commission fields and provides date, city and status filters plus a live count/value/collection/commission summary.
+- Added disposable SQL/browser coverage for contact validation, support-first notifications, booking overlap protection, cancellation snapshots, late-cancellation marking, admin policy permissions, admin financial fields and filters.
+- These changes remain on the feature branch / Draft PR #137. They have not been merged, deployed, or applied to production. Latest CI must pass before release status changes.
+
 ## Implemented on this branch
 
 - Added an on-site cash collection record for each completed booking, recorded by the facility owner only after the customer has paid at the venue.
