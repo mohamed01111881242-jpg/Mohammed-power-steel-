@@ -5,6 +5,7 @@ on:
     branches:
       - promotion/restaurant-delivery-priority-sla-main-2026-12-26
       - integration/sports-bookings-main-20270101
+      - feature/sports-leagues-teams-20270101
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
