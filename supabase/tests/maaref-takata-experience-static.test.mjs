@@ -454,13 +454,13 @@ assert.match(provider, /list_company_courier_wallet_disputes[\s\S]*?data-review-
   'delivery company manager portal must list and resolve courier wallet disputes');
 
 const platformCourierWalletDisputesSql = readFileSync('supabase/migrations/20270101180000_platform_courier_wallet_disputes.sql', 'utf8');
-assert.match(platformCourierWalletDisputesSql, /create_my_platform_courier_wallet_dispute[\\s\\S]*?pg_advisory_xact_lock/,
+assert.match(platformCourierWalletDisputesSql, /create_my_platform_courier_wallet_dispute[\s\S]*?pg_advisory_xact_lock/,
   'free courier disputes must serialize with payout reservations and ledger postings');
-assert.match(platformCourierWalletDisputesSql, /status='open'[\\s\\S]*?available_balance/,
+assert.match(platformCourierWalletDisputesSql, /status='open'[\s\S]*?available_balance/,
   'open disputed platform credits must be excluded from spendable balance');
-assert.match(platformCourierWalletDisputesSql, /admin_review_platform_courier_wallet_dispute[\\s\\S]*?set status='reversed'/,
+assert.match(platformCourierWalletDisputesSql, /admin_review_platform_courier_wallet_dispute[\s\S]*?set status='reversed'/,
   'platform courier disputes must use the platform ledger supported reversal status');
-assert.match(courierPortal, /data-platform-wallet-dispute[\\s\\S]*?create_my_platform_courier_wallet_dispute/,
+assert.match(courierPortal, /data-platform-wallet-dispute[\s\S]*?create_my_platform_courier_wallet_dispute/,
   'free courier wallet must let the courier submit a scoped dispute');
-assert.match(admin, /admin_list_platform_courier_wallet_disputes[\\s\\S]*?data-free-wallet-dispute-review[\\s\\S]*?admin_review_platform_courier_wallet_dispute/,
+assert.match(admin, /admin_list_platform_courier_wallet_disputes[\s\S]*?data-free-wallet-dispute-review[\s\S]*?admin_review_platform_courier_wallet_dispute/,
   'platform admin must be able to review and resolve free courier wallet disputes');
