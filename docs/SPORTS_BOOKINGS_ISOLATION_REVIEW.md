@@ -49,7 +49,7 @@
 
 ## Implemented on this branch
 
-- Added an on-site cash collection record for each completed booking, recorded by the facility owner only after the customer has paid at the venue.
+- Added an on-site cash collection record, recorded by the facility owner only after the customer has paid at the venue and the confirmed booking has reached its scheduled start time.
 - Added platform-admin commission-rate controls per facility (default 0% until explicitly configured), with the rate snapshotted when cash collection is recorded.
 - Added an admin-only commission receivables view and settlement recording; duplicate booking collections, duplicate idempotency keys and settlements above the outstanding balance are rejected.
 - Updated the owner/admin UI to record venue cash received and monitor/settle Maaref commission.
@@ -61,4 +61,4 @@
 
 ## Release status
 
-**Not production-ready.** On-site collection recording and commission ledger, real push/WhatsApp delivery, Android device acceptance, field operation and production migration reconciliation remain blockers. The feature stays disabled until all P0 gates are completed and separately approved.
+**Not production-ready.** The collection and commission code is implemented on this branch, but real-world cash/commission acceptance, real push/WhatsApp delivery, Android device acceptance, field operation and production migration reconciliation remain blockers. The feature stays disabled until all P0 gates are completed and separately approved.
