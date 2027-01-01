@@ -92,7 +92,7 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
 select set_config('test.fail_sos_notifications','on',false);
-do $
+do $$
 declare v_id uuid;
 begin
  v_id:=public.create_courier_sos_alert('platform',null,30.15,31.25,'اختبار تعطل الإشعارات');
@@ -100,20 +100,20 @@ begin
   raise exception 'SOS report must persist even if admin notification enqueue fails';
  end if;
  perform set_config('test.sos_alert_id',v_id::text,false);
-end $;
+end $$;
 
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
-do $
+do $$
 begin
  if not public.admin_resolve_courier_sos_alert(current_setting('test.sos_alert_id')::uuid,'acknowledged','تم الاستلام') then
   raise exception 'SOS acknowledgement must persist despite notification queue failure';
  end if;
-end $;
+end $$;
 
 reset role;
-do $
+do $$
 begin
  if (select status from public.courier_sos_alerts where id=current_setting('test.sos_alert_id')::uuid)<>'acknowledged' then
   raise exception 'SOS state was rolled back when notification enqueue failed';
@@ -121,5 +121,5 @@ begin
  if (select count(*) from public.test_sos_notifications)<>2 then
   raise exception 'failed notification enqueue must not create partial duplicate notification rows';
  end if;
-end $;
+end $$;
 \echo 'Courier SOS lifecycle tests passed.'
