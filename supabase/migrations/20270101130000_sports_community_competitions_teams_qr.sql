@@ -265,3 +265,19 @@ grant execute on function public.sports_community_list_team(uuid) to authenticat
 grant execute on function public.sports_community_list_matches(uuid) to authenticated;
 grant execute on function public.sports_admin_create_match(uuid,uuid,uuid,timestamptz,text) to authenticated;
 grant execute on function public.sports_admin_set_competition_status(uuid,text) to authenticated;
+
+create or replace function public.sports_admin_list_competition_teams(p_competition_id uuid)
+returns table(id uuid,name text,captain_user_id uuid,member_count bigint)
+language plpgsql stable security definer set search_path=''
+as $$
+begin
+ perform public.sports_community_require_enabled();
+ if auth.uid() is null or not exists(select 1 from public.platform_admins a where a.user_id=auth.uid()) then
+  raise exception 'Platform administrator access required' using errcode='42501';
+ end if;
+ return query select t.id,t.name,t.captain_user_id,count(m.user_id)
+ from public.sports_teams t left join public.sports_team_members m on m.team_id=t.id
+ where t.competition_id=p_competition_id group by t.id,t.name,t.captain_user_id order by t.created_at;
+end $$;
+revoke all on function public.sports_admin_list_competition_teams(uuid) from public,anon,authenticated;
+grant execute on function public.sports_admin_list_competition_teams(uuid) to authenticated;
