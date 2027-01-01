@@ -147,7 +147,7 @@ end $$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
-do $
+do $$
 begin
  if not exists(
   select 1 from public.sports_support_list_booking_queue()
@@ -157,7 +157,7 @@ begin
  ) then
   raise exception 'Support queue must expose the player's full name and contact phone';
  end if;
-end $;
+end $$;
 select public.sports_support_confirm_customer_booking(current_setting('test.booking_id')::uuid,true,'support confirmed player');
 reset role;
 set local role authenticated;
@@ -243,12 +243,12 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
 select public.sports_admin_set_booking_cancellation_hours(36);
-do $
+do $$
 begin
  if (select cancellation_free_hours_snapshot from public.sports_bookings where id=current_setting('test.booking_id')::uuid) <> 24 then
   raise exception 'Changing the policy must not alter an already confirmed booking snapshot';
  end if;
-end $;
+end $$;
 select public.sports_admin_set_booking_cancellation_hours(24);
 reset role;
 insert into public.sports_bookings(
@@ -257,21 +257,21 @@ insert into public.sports_bookings(
 values(
  current_setting('test.court_id')::uuid,'00000000-0000-4000-8000-000000000003',
  now()+interval '23 hours',now()+interval '24 hours',100,'Late Test Player','01000000003','confirmed',24
-) returning id as late_booking_id \\gset
+) returning id as late_booking_id \gset
 select set_config('test.late_booking_id', :'late_booking_id', true);
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',true);
 select public.sports_customer_cancel_booking(current_setting('test.late_booking_id')::uuid,'late cancellation test');
 reset role;
-do $
+do $$
 begin
  if not (select cancellation_is_late from public.sports_bookings where id=current_setting('test.late_booking_id')::uuid) then
   raise exception 'Cancellation inside the free-cancellation window must be marked late';
  end if;
-end $;
+end $$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
-do $
+do $$
 begin
  if not exists(select 1 from public.sports_list_my_bookings()
    where id=current_setting('test.booking_id')::uuid and not is_customer) then
