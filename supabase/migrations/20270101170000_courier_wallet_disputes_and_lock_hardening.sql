@@ -320,6 +320,76 @@ begin
 end;
 $$;
 
+create or replace function public.review_courier_payout_request(
+ p_payout_request_id uuid,p_decision text,p_note text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path=''
+as $function$
+declare
+ v_request public.courier_payout_requests%rowtype;
+ v_posted_balance numeric(12,2);
+ v_reserved numeric(12,2);
+ v_actor uuid:=auth.uid();
+begin
+ select * into v_request
+ from public.courier_payout_requests r
+ where r.id=p_payout_request_id
+ for update;
+ if v_request.id is null or not private.has_org_role(v_request.organization_id,array['owner','admin','manager']) then
+  raise exception 'Company manager access required' using errcode='42501';
+ end if;
+ if p_decision is null or p_decision not in ('approved','rejected','paid') then
+  raise exception 'Invalid payout decision' using errcode='22023';
+ end if;
+ if p_decision='paid' and v_request.status='paid' then return; end if;
+ if p_decision='paid' and v_request.status<>'approved' then
+  raise exception 'Only an approved payout can be marked paid' using errcode='55000';
+ end if;
+ if p_decision in ('approved','rejected') and v_request.status<>'pending' then
+  raise exception 'Only pending payout requests can be reviewed' using errcode='55000';
+ end if;
+
+ if p_decision in ('approved','paid') then
+  -- Keep approval/payment serialized with company ledger postings and disputes.
+  perform 1 from public.memberships m
+  where m.organization_id=v_request.organization_id and m.user_id=v_request.courier_user_id
+  for update;
+  select coalesce(sum(l.amount_egp),0) into v_posted_balance
+  from public.courier_wallet_ledger l
+  where l.organization_id=v_request.organization_id
+   and l.courier_user_id=v_request.courier_user_id and l.status='posted';
+  select coalesce(sum(p.amount_egp),0) into v_reserved
+  from public.courier_payout_requests p
+  where p.organization_id=v_request.organization_id
+   and p.courier_user_id=v_request.courier_user_id
+   and p.status in ('pending','approved');
+  if v_posted_balance-v_reserved<0 then
+   raise exception 'لا يمكن اعتماد أو صرف السحب؛ الرصيد المرحّل غير كافٍ بعد الاعتراضات والحجوزات الحالية'
+    using errcode='23514';
+  end if;
+ end if;
+
+ update public.courier_payout_requests
+ set status=p_decision,reviewer_user_id=v_actor,reviewed_at=now(),
+  payout_note=coalesce(nullif(trim(p_note),''),payout_note)
+ where id=p_payout_request_id;
+
+ if p_decision='paid' then
+  insert into public.courier_wallet_ledger(
+   organization_id,courier_user_id,entry_type,amount_egp,status,description,
+   idempotency_key,created_by,reviewed_by,reviewed_at,payout_request_id
+  ) values(
+   v_request.organization_id,v_request.courier_user_id,'payout',-v_request.amount_egp,
+   'posted','صرف مستحقات مندوب','payout:'||v_request.id::text,
+   v_actor,v_actor,now(),v_request.id
+  ) on conflict do nothing;
+ end if;
+end;
+$function$;
+
 revoke all on function public.list_my_courier_wallet_entries(uuid) from public,anon;
 revoke all on function public.create_my_courier_wallet_dispute(uuid,uuid,text) from public,anon;
 revoke all on function public.list_my_courier_wallet_disputes() from public,anon;
