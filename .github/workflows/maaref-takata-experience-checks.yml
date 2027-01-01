@@ -23,6 +23,7 @@ on:
       - "supabase/tests/courier-income-forecast-postgres.test.sql"
       - "supabase/tests/platform-courier-route-access-postgres.test.sql"
       - "supabase/tests/courier-sos-lifecycle-postgres.test.sql"
+      - "supabase/tests/courier-route-batch-postgres.test.sql"
       - "supabase/tests/maaref-food-order-postgres.test.sql"
       - "supabase/tests/maaref-platform-deals-postgres.test.sql"
       - ".github/workflows/maaref-takata-experience-checks.yml"
@@ -46,6 +47,7 @@ on:
       - "supabase/tests/courier-income-forecast-postgres.test.sql"
       - "supabase/tests/platform-courier-route-access-postgres.test.sql"
       - "supabase/tests/courier-sos-lifecycle-postgres.test.sql"
+      - "supabase/tests/courier-route-batch-postgres.test.sql"
       - "supabase/tests/maaref-food-order-postgres.test.sql"
       - "supabase/tests/maaref-platform-deals-postgres.test.sql"
       - ".github/workflows/maaref-takata-experience-checks.yml"
@@ -96,6 +98,8 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d maaref_platform_route_test -v ON_ERROR_STOP=1 -f supabase/tests/platform-courier-route-access-postgres.test.sql
           createdb -h 127.0.0.1 -U postgres maaref_courier_sos_test
           psql -h 127.0.0.1 -U postgres -d maaref_courier_sos_test -v ON_ERROR_STOP=1 -f supabase/tests/courier-sos-lifecycle-postgres.test.sql
+          createdb -h 127.0.0.1 -U postgres maaref_courier_route_batch_test
+          psql -h 127.0.0.1 -U postgres -d maaref_courier_route_batch_test -v ON_ERROR_STOP=1 -f supabase/tests/courier-route-batch-postgres.test.sql
           createdb -h 127.0.0.1 -U postgres maaref_food_order_test
           psql -h 127.0.0.1 -U postgres -d maaref_food_order_test -v ON_ERROR_STOP=1 -f supabase/tests/maaref-food-order-postgres.test.sql
           createdb -h 127.0.0.1 -U postgres maaref_deals_test
