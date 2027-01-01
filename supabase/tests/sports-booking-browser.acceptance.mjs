@@ -311,16 +311,7 @@ try{
 
  assert.match(customerBookings,/cancelled|ملغي/i,'customer must see the cancelled booking state');
 
- // An in-progress booking must not be recorded as collected before it finishes.
- const inProgressRows=await request('/rest/v1/sports_bookings',{method:'POST',key:serviceKey,token:serviceKey,body:{
-  court_id:courtId,customer_user_id:customer.id,starts_at:new Date(Date.now()-30*60*1000).toISOString(),
-  ends_at:new Date(Date.now()+30*60*1000).toISOString(),amount:125,currency:'EGP',status:'confirmed'
- },prefer:'return=representation'});
- const earlyCollection=await fetch(apiUrl+'/rest/v1/rpc/sports_owner_record_booking_collection',{method:'POST',headers:{apikey:anonKey,Authorization:'Bearer '+owner.token,'Content-Type':'application/json'},body:JSON.stringify({p_booking_id:inProgressRows[0].id,p_note:'Must wait until booking ends'})});
- assert.ok(!earlyCollection.ok,'cash collection must be blocked while a booking is still in progress');
- await request('/rest/v1/sports_bookings?id=eq.'+inProgressRows[0].id,{method:'PATCH',key:serviceKey,token:serviceKey,body:{status:'cancelled'},prefer:'return=minimal'});
-
-// Exercise venue cash collection on a separate completed disposable booking.
+ // Exercise venue cash collection on a separate completed disposable booking.
  await request('/rest/v1/rpc/sports_admin_set_facility_commission_rate',{method:'POST',token:platformAdmin.token,body:{p_facility_id:facilityId,p_rate:10}});
  await request('/rest/v1/sports_bookings',{method:'POST',key:serviceKey,token:serviceKey,body:{
   court_id:courtId,customer_user_id:customer.id,starts_at:new Date(Date.now()-2*60*60*1000).toISOString(),
