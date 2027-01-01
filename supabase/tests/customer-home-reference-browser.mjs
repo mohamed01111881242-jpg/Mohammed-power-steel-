@@ -19,6 +19,19 @@ try {
   assert.ok(order.every(Number.isFinite), 'all primary home sections must exist');
   assert.ok(order[0] < order[1] && order[1] < order[2] && order[2] < order[3], 'home order must be categories, promotion banner, restaurants, then marketplace offers');
 
+  const headerBox = await page.locator('.maaref-market-header').boundingBox();
+  assert.ok(headerBox && headerBox.height >= 140, 'mobile header must have the full approved two-row hierarchy');
+  const firstTileBox = await page.locator('#sectorButtons .sector').first().boundingBox();
+  assert.ok(firstTileBox && firstTileBox.height >= 110, 'service tiles must be large enough to match the approved reference');
+  const heroStyle = await page.locator('.maaref-promo-banner').evaluate(el => ({ display: getComputedStyle(el).display, minHeight: parseFloat(getComputedStyle(el).minHeight) }));
+  assert.equal(heroStyle.display, 'flex', 'food promotion must use the two-column artwork layout');
+  assert.ok(heroStyle.minHeight >= 185, 'food promotion must have the reference banner height');
+  assert.equal(await page.locator('.maaref-promo-art').isVisible(), true, 'food artwork must be visible');
+  assert.match(await page.locator('#customerFoodHome > summary').innerText(), /المطاعم الأكثر طلبًا/, 'restaurant discovery must use the approved popular restaurants heading');
+  const navPosition = await page.locator('.market-bottom-nav').evaluate(el => getComputedStyle(el).position);
+  assert.equal(navPosition, 'fixed', 'five-item navigation must remain fixed to the bottom edge');
+  assert.equal(await page.locator('#maarefAiWidget').isVisible(), false, 'floating assistant must not cover the approved storefront');
+  
   const gridDisplay = await page.locator('#sectorButtons').evaluate(el => getComputedStyle(el).display);
   assert.equal(gridDisplay, 'grid', 'mobile categories must use a grid');
   const columns = await page.locator('#sectorButtons').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
