@@ -42,6 +42,9 @@ create table public.maaref_temp_courier_attendance(
   checked_out_at timestamptz
 );
 
+grant select on public.memberships to authenticated;
+grant select on public.maaref_temp_courier_bookings to authenticated;
+
 create table public.maaref_temp_courier_settlements(
   id uuid primary key default gen_random_uuid(),
   booking_id uuid not null,
