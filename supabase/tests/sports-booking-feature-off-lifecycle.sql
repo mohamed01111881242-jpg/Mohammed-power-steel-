@@ -129,7 +129,7 @@ begin
      and customer_name='Test Customer One'
      and customer_phone='01000000001'
  ) then
-  raise exception 'Booking did not persist the player's required contact details';
+  raise exception 'Booking did not persist the required player contact details';
  end if;
 end $$;
 do $$
