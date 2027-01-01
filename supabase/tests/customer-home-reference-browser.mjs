@@ -43,6 +43,9 @@ try {
   const navPosition = await page.locator('.market-bottom-nav').evaluate(el => getComputedStyle(el).position);
   assert.equal(navPosition, 'fixed', 'five-item navigation must remain fixed to the bottom edge');
   assert.equal(await page.locator('#maarefAiWidget').isVisible(), false, 'floating assistant must not cover the approved storefront');
+  await page.locator('#maarefSupportFab').waitFor({ state: 'attached' });
+  assert.equal(await page.locator('#maarefSupportFab').isVisible(), false, 'support shortcut must not float over the approved storefront');
+  assert.equal(await page.locator('#restaurantCartBar').evaluate(el => getComputedStyle(el).position), 'static', 'cart summary must stay in normal document flow and not cover content');
   const searchDirection = await page.locator('#searchInput').evaluate(el => ({ direction: getComputedStyle(el).direction, width: el.getBoundingClientRect().width, parentDisplay: getComputedStyle(el.parentElement).display, parentColumns: getComputedStyle(el.parentElement).gridTemplateColumns.split(' ').length }));
   assert.equal(searchDirection.direction, 'rtl', 'header search input must be right-to-left');
   assert.ok(searchDirection.width >= 180, 'header search must retain a usable input width on narrow phones');
