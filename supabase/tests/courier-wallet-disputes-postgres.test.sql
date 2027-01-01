@@ -75,7 +75,7 @@ begin
    '10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','اعتراض مكرر على نفس الحركة'
   );
   raise exception 'duplicate dispute was unexpectedly accepted';
- exception when unique_violation then null;
+ exception when sqlstate '55000' then null;
  end;
  if not exists(select 1 from public.list_my_courier_wallet_entries('10000000-0000-4000-8000-000000000001') e where e.id='20000000-0000-4000-8000-000000000001' and e.dispute_id=v_dispute and e.dispute_status='open') then
   raise exception 'courier dispute history was not returned';
