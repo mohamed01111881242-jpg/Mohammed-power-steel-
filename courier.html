@@ -1919,7 +1919,7 @@ async function updateCourierPrimaryMapInternal(force){
   if(batchTasks.length>1&&window.MaarefRouting?.getOptimizedMultiStopRoute){
    try{
     const isCompanyBatch=activeCompanyTasks.length>1;
-    const routeRpc=isCompanyBatch?'get_courier_delivery_route':'get_platform_courier_route';
+    const routeRpc=isCompanyBatch?'get_courier_delivery_route':'get_platform_courier_delivery_route';
     const stopGroups=await Promise.all(batchTasks.map(async(task,index)=>{
      const requestId=task.delivery_request_id||task.request_id;
      if(!requestId)throw new Error('رقم إحدى المهمتين غير متاح');
