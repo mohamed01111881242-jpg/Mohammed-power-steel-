@@ -1268,7 +1268,7 @@ async function loadCourierOrderEarnings(){
  const rows=data?.orders||[];
  host.innerHTML='<h4>صافي ربح كل طلب</h4>'+(rows.length?rows.map(x=>'<article class="task"><strong>'+esc(x.title||'طلب توصيل')+'</strong><p class="muted">'+esc(x.city||'منطقة غير محددة')+' · '+(x.last_entry_at?esc(new Date(x.last_entry_at).toLocaleDateString('ar-EG')):'')+'</p><div class="grid"><span>المستحق: '+Number(x.earned||0).toFixed(2)+' ج</span><span>الخصومات: '+Number(x.deductions||0).toFixed(2)+' ج</span><strong>الصافي: '+Number(x.net||0).toFixed(2)+' ج</strong><span>معلق للمراجعة: '+Number(x.pending||0).toFixed(2)+' ج</span></div></article>').join(''):'<p class="muted">لا توجد حركات مالية مرتبطة بطلبات مكتملة حتى الآن.</p>')+'<p class="muted">'+esc(data?.note||'الصافي محسوب من الحركات المسجلة فقط.')+'</p>';
 }
-async async function loadCourierDemandInsights(){
+async function loadCourierDemandInsights(){
  const host=$('#courierDemandInsights');if(!host||!user)return;
  host.innerHTML='<div class="empty">جارٍ تحليل الطلبات المسجلة...</div>';
  const {data,error}=await db.rpc('get_my_courier_demand_insights');
