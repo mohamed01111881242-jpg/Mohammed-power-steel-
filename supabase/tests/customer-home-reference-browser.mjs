@@ -109,6 +109,21 @@ try {
   await frame.locator('#searchInput').waitFor();
   assert.equal(await frame.locator('#sectorButtons .sector').count(), 7, 'Android app entry must open the refreshed customer storefront');
 
+  // Cross-role design tokens must never overwrite page-level semantic danger colors.
+  await page.setContent(`<!doctype html><html lang="ar" dir="rtl"><head>
+    <base href="http://127.0.0.1:4173/">
+    <style>:root{--red:#a43c35;--red2:#8f171e}</style>
+    <link rel="stylesheet" href="./maaref-design-system.css">
+  </head><body><main>Semantic color token regression</main></body></html>`);
+  const semanticColors = await page.evaluate(() => ({
+    red: getComputedStyle(document.documentElement).getPropertyValue('--red').trim(),
+    red2: getComputedStyle(document.documentElement).getPropertyValue('--red2').trim(),
+    danger: getComputedStyle(document.documentElement).getPropertyValue('--maaref-danger').trim()
+  }));
+  assert.equal(semanticColors.red, '#a43c35', 'global brand tokens must preserve page-level danger color');
+  assert.equal(semanticColors.red2, '#8f171e', 'global brand tokens must preserve page-level strong danger color');
+  assert.equal(semanticColors.danger, '#b4232a', 'design system must expose a dedicated danger token');
+
   assert.deepEqual(pageErrors, [], 'browser must not report uncaught page errors');
   console.log('PASS: official customer home layout, mobile navigation, gated categories, restaurant grid, and Android entry route.');
 } finally {
