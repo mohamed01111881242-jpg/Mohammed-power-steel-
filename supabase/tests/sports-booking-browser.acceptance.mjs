@@ -69,9 +69,9 @@ try{
  await ownerPage.locator('#adminPanel').waitFor({state:'hidden',timeout:10000});
 
  // Platform-admin approval UI: approve, revoke, and approve again. Facility owners must not see this panel.
- const adminContext=await browser.newContext({viewport:{width:390,height:844}});
+ let adminContext=await browser.newContext({viewport:{width:390,height:844}});
  await adminContext.addInitScript(config=>{window.MAAREF_SUPABASE_CONFIG=config;},{url:apiUrl,anonKey});
- const adminPage=await adminContext.newPage();
+ let adminPage=await adminContext.newPage();
  adminPage.on('pageerror',e=>errors.push('admin: '+e.message));
  const adminResponse=await adminPage.goto(base+'/sports-owner.html',{waitUntil:'domcontentloaded',timeout:30000});
  assert.equal(adminResponse?.status(),200,'sports admin page must load');
@@ -209,6 +209,17 @@ try{
  await ownerPage.locator('#facilityForm button[type="submit"]').click();
  await ownerPage.getByText('تم إرسال المركز للمراجعة',{exact:false}).waitFor({timeout:15000});
  await ownerPage.locator('#reloadBookings').click();
+ // Recreate the administrator session after the long owner-management sequence so
+ // the cross-facility audit assertions do not depend on a stale browser context.
+ await adminContext.close();
+ adminContext=await browser.newContext({viewport:{width:390,height:844}});
+ await adminContext.addInitScript(config=>{window.MAAREF_SUPABASE_CONFIG=config;},{url:apiUrl,anonKey});
+ adminPage=await adminContext.newPage();
+ adminPage.on('pageerror',e=>errors.push('admin-reopened: '+e.message));
+ const reopenedAdminResponse=await adminPage.goto(base+'/sports-owner.html',{waitUntil:'domcontentloaded',timeout:30000});
+ assert.equal(reopenedAdminResponse?.status(),200,'sports admin operations page must load');
+ await signIn(adminPage,platformAdmin);
+ await adminPage.locator('#adminPanel').waitFor({state:'visible',timeout:15000});
  // The platform admin gets a read-only cross-facility booking view; an ordinary owner must not.
  const forbiddenAdminRead=await fetch(apiUrl+'/rest/v1/rpc/sports_admin_list_bookings',{method:'POST',headers:{apikey:anonKey,Authorization:'Bearer '+owner.token,'Content-Type':'application/json'},body:'{}'});
  assert.ok([401,403].includes(forbiddenAdminRead.status),'non-admin owner must not read the platform-wide booking queue');
