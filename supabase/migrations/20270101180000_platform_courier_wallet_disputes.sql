@@ -165,18 +165,18 @@ begin
   raise exception 'اكتب سبب الاعتراض بوضوح (من 10 إلى 1000 حرف)' using errcode='22023';
  end if;
 
- -- Use the same per-courier lock as payout reservations and ledger postings.
- perform pg_advisory_xact_lock(hashtextextended(v_user::text,0));
  if not exists(select 1 from public.platform_courier_profiles p
   where p.user_id=v_user and p.approval_status='approved') then
   raise exception 'حساب مندوب معارف الحر غير معتمد' using errcode='42501';
  end if;
 
+ -- Match the ledger trigger's lock order: row lock first, then account advisory lock.
  select * into v_entry
  from public.platform_courier_wallet_ledger l
  where l.id=p_ledger_entry_id and l.courier_user_id=v_user
  for update;
  if not found then raise exception 'الحركة المالية غير موجودة أو لا تخص حسابك' using errcode='42501'; end if;
+ perform pg_advisory_xact_lock(hashtextextended(v_user::text,0));
  if v_entry.status not in ('pending','approved','paid') then
   raise exception 'لا يمكن الاعتراض على هذه الحركة في حالتها الحالية' using errcode='55000';
  end if;
@@ -267,11 +267,15 @@ begin
   raise exception 'تمت معالجة هذا الاعتراض من قبل' using errcode='55000';
  end if;
 
- perform pg_advisory_xact_lock(hashtextextended(v_dispute.courier_user_id::text,0));
  select * into v_entry from public.platform_courier_wallet_ledger l
  where l.id=v_dispute.ledger_entry_id and l.courier_user_id=v_dispute.courier_user_id
  for update;
- if not found or v_entry.status<>v_dispute.previous_entry_status then
+ if not found then
+  raise exception 'الحركة المالية غير موجودة؛ يلزم فحص الاعتراض' using errcode='55000';
+ end if;
+ -- Keep the same row-then-advisory lock order as the platform ledger trigger.
+ perform pg_advisory_xact_lock(hashtextextended(v_dispute.courier_user_id::text,0));
+ if v_entry.status<>v_dispute.previous_entry_status then
   raise exception 'حالة الحركة المالية تغيرت؛ يلزم فحصها قبل اعتماد الاعتراض' using errcode='55000';
  end if;
 
