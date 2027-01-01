@@ -8,7 +8,7 @@ language plpgsql
 stable
 security definer
 set search_path=''
-as $
+as $$
 declare
  v_user uuid:=auth.uid();
  v_credit numeric(12,2);
@@ -37,7 +37,7 @@ begin
   'available_balance',greatest(0,v_credit-v_debit-v_reserved)
  );
 end;
-$;
+$$;
 revoke all on function public.get_my_platform_courier_wallet_summary() from public,anon;
 grant execute on function public.get_my_platform_courier_wallet_summary() to authenticated;
 
@@ -86,7 +86,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path=''
-as $
+as $$
 declare v_user uuid;
 begin
  if tg_op='DELETE' then
@@ -100,7 +100,7 @@ begin
  if tg_op='DELETE' then return old; end if;
  return new;
 end;
-$;
+$$;
 
 drop trigger if exists platform_courier_wallet_ledger_lock on public.platform_courier_wallet_ledger;
 create trigger platform_courier_wallet_ledger_lock
@@ -112,7 +112,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path=''
-as $
+as $$
 declare v_org uuid;v_user uuid;
 begin
  if tg_op='DELETE' then
@@ -128,7 +128,7 @@ begin
  if tg_op='DELETE' then return old; end if;
  return new;
 end;
-$;
+$$;
 
 drop trigger if exists company_courier_wallet_ledger_lock on public.courier_wallet_ledger;
 create trigger company_courier_wallet_ledger_lock
