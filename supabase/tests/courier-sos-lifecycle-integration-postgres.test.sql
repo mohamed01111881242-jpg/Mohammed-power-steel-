@@ -98,15 +98,15 @@ begin
  v_id:=public.create_courier_sos_alert('platform',null,30.15,31.25,'اختبار تعطل الإشعارات');
  if v_id is null then raise exception 'SOS report did not return an id'; end if;
  perform set_config('test.sos_alert_id',v_id::text,false);
-end $;
+end $$;
 
 reset role;
-do $
+do $$
 begin
  if (select status from public.courier_sos_alerts where id=current_setting('test.sos_alert_id')::uuid)<>'open' then
   raise exception 'SOS report must persist even if admin notification enqueue fails';
  end if;
-end $;
+end $$;
 
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
