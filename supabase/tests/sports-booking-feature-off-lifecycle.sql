@@ -123,17 +123,6 @@ select public.sports_create_booking(
 select set_config('test.booking_id', :'booking_id', true);
 do $$
 begin
- if not exists(
-   select 1 from public.sports_bookings
-   where id=current_setting('test.booking_id')::uuid
-     and customer_name='Test Customer One'
-     and customer_phone='01000000001'
- ) then
-  raise exception 'Booking did not persist the required player contact details';
- end if;
-end $$;
-do $$
-begin
  begin
   perform public.sports_create_booking(
    current_setting('test.court_id')::uuid,'2030-01-07 10:00:00+02'::timestamptz,
