@@ -56,10 +56,14 @@ insert into auth.users(id) values
  ('10000000-0000-4000-8000-000000000002'),
  ('10000000-0000-4000-8000-000000000003');
 insert into public.organizations(id,name,account_type,city) values
- ('20000000-0000-4000-8000-000000000001','مطعم مشتري','restaurant','العبور'),
- ('20000000-0000-4000-8000-000000000002','عميل تجريبي','customer','العبور');
+ ('20000000-0000-4000-8000-000000000001','مطعم مشتري معتمد','restaurant','العبور'),
+ ('20000000-0000-4000-8000-000000000002','عميل تجريبي','customer','العبور'),
+ ('20000000-0000-4000-8000-000000000003','مطعم غير معتمد','restaurant','العبور');
 insert into public.memberships(organization_id,user_id,member_role) values
- ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','owner');
+ ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','owner'),
+ ('20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000002','owner');
+insert into public.platform_wholesale_buyers(organization_id,is_approved,approved_by,approved_at)
+ values('20000000-0000-4000-8000-000000000001',true,'10000000-0000-4000-8000-000000000003',now());
 
 insert into public.platform_deals(
  id,title,description,deal_type,components,customer_price_egp,original_price_egp,
@@ -157,6 +161,31 @@ begin
   raise exception 'Maaref stock was not reserved atomically for both buyer paths';
  end if;
 end $wholesale$;
+
+-- A restaurant with a valid owner role but no Maaref buyer approval cannot bypass the catalog gate.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+do $unapproved_restaurant$
+begin
+ begin
+  perform public.create_maaref_deal_order_atomic_v2(
+   '30000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000006',
+   'restaurant','20000000-0000-4000-8000-000000000003',1,'مطعم غير معتمد','01000000009',
+   'عنوان المطعم','العبور',null,null,'محاولة شراء قبل الاعتماد');
+  raise exception 'unapproved restaurant obtained wholesale access';
+ exception when others then
+  if sqlerrm='unapproved restaurant obtained wholesale access' then raise; end if;
+  if sqlerrm not like 'Restaurant wholesale purchasing is not approved%' then raise; end if;
+ end;
+ begin
+  perform * from public.list_my_maaref_wholesale_deals_v1('20000000-0000-4000-8000-000000000003');
+  raise exception 'unapproved restaurant read wholesale catalog';
+ exception when others then
+  if sqlerrm='unapproved restaurant read wholesale catalog' then raise; end if;
+  if sqlerrm not like 'Restaurant buyer permission required%' then raise; end if;
+ end;
+end $unapproved_restaurant$;
+reset role;
 
 -- Idempotent retry returns the same order and cannot reserve stock twice.
 set role authenticated;
