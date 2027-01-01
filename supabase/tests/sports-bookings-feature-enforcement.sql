@@ -54,6 +54,27 @@ begin
 end;
 $disabled_insert$;
 
+-- A disabled sector must hide public discovery from anonymous visitors.
+set local role anon;
+select set_config('request.jwt.claim.sub','',true);
+do $public_hidden$
+declare v_facilities integer; v_courts integer; v_hours integer; v_prices integer;
+begin
+  select count(*) into v_facilities from public.sports_facilities
+    where id='a2000000-0000-4000-8000-000000000001';
+  select count(*) into v_courts from public.sports_courts
+    where id='a3000000-0000-4000-8000-000000000001';
+  select count(*) into v_hours from public.sports_court_hours
+    where court_id='a3000000-0000-4000-8000-000000000001';
+  select count(*) into v_prices from public.sports_court_pricing
+    where court_id='a3000000-0000-4000-8000-000000000001';
+  if v_facilities<>0 or v_courts<>0 or v_hours<>0 or v_prices<>0 then
+    raise exception 'TEST_FAILURE: disabled sports sector leaked public facility, court, hours, or pricing discovery';
+  end if;
+end;
+$public_hidden$;
+reset role;
+
 -- Enabling the feature allows a booking to be created; the booking trigger is
 -- the final server-side guard, independent of the caller's RPC path.
 update public.platform_feature_controls set enabled=true where feature_key='sports_bookings';
@@ -67,6 +88,28 @@ begin
   end if;
 end;
 $enabled_availability$;
+
+-- Public discovery becomes visible only after the explicit feature enable.
+set local role anon;
+select set_config('request.jwt.claim.sub','',true);
+do $public_visible$
+declare v_facilities integer; v_courts integer; v_hours integer; v_prices integer;
+begin
+  select count(*) into v_facilities from public.sports_facilities
+    where id='a2000000-0000-4000-8000-000000000001';
+  select count(*) into v_courts from public.sports_courts
+    where id='a3000000-0000-4000-8000-000000000001';
+  select count(*) into v_hours from public.sports_court_hours
+    where court_id='a3000000-0000-4000-8000-000000000001';
+  select count(*) into v_prices from public.sports_court_pricing
+    where court_id='a3000000-0000-4000-8000-000000000001';
+  if v_facilities<>1 or v_courts<>1 or v_hours<>1 or v_prices<>1 then
+    raise exception 'TEST_FAILURE: enabled sports sector did not expose the approved facility discovery data';
+  end if;
+end;
+$public_visible$;
+reset role;
+
 insert into public.sports_bookings(id,court_id,customer_user_id,starts_at,ends_at,amount,customer_name,customer_phone,status)
 values
  ('a4000000-0000-4000-8000-000000000002','a3000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000002',now()+interval '3 days',now()+interval '3 days 1 hour',100,'Feature Test Player','01012345678','support_review'),
