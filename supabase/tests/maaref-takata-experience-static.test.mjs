@@ -61,6 +61,7 @@ assert.match(marketplaceFavoritesMigration, /p\.status = 'active'[\s\S]*?p\.is_a
 assert.match(customer, /customer_marketplace_product_favorites/, 'signed-in customer favorites must synchronize with the account database');
 assert.match(customer, /save_customer_marketplace_product_favorite/, 'saving a favorite must use the server-owned RPC');
 assert.match(customer, /delete_customer_marketplace_product_favorite/, 'removing a favorite must use the server-owned RPC');
+assert.match(customer, /marketplaceFavoritesStorageKey\(\).*user\?\.id\|\|'guest'/, 'cached marketplace favorites must be isolated by signed-in account or guest scope');
 
 assert.match(customer, /id="restaurantCatalog"/, 'customer restaurant catalog section must remain present');
 assert.match(courier, /maaref-courier-mobile-bottom-navigation-v1/, 'courier mobile navigation styling and dock script must remain present');
