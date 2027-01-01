@@ -192,7 +192,7 @@ begin
    and a.delivered_at>=now()-interval '30 days';
 
   select
-   coalesce(sum(case when l.status='posted' then l.amount_egp else 0 end),0),
+   coalesce(sum(case when l.status='posted' and l.entry_type<>'payout' then l.amount_egp else 0 end),0),
    coalesce(sum(case when l.status='pending_review' then l.amount_egp else 0 end),0)
   into v_net,v_pending
   from public.courier_wallet_ledger l
