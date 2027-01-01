@@ -31,6 +31,10 @@ try {
   const heroStyle = await page.locator('.maaref-promo-banner').evaluate(el => ({ display: getComputedStyle(el).display, height: el.getBoundingClientRect().height, columns: getComputedStyle(el).gridTemplateColumns.split(' ').length }));
   assert.equal(heroStyle.display, 'grid', 'food promotion must use a structured artwork layout');
   assert.equal(heroStyle.columns, 2, 'food promotion must balance copy and artwork in two columns');
+  const heroActions = await page.locator('.hero-actions').evaluate(el => ({ columns: getComputedStyle(el).gridTemplateColumns.split(' ').length, height: el.getBoundingClientRect().height }));
+  assert.equal(heroActions.columns, 2, 'mobile food banner actions must sit side by side like the approved reference');
+  const heroAndNav = await page.evaluate(() => ({ heroBottom: document.querySelector('.maaref-promo-banner').getBoundingClientRect().bottom, navTop: document.querySelector('.market-bottom-nav').getBoundingClientRect().top }));
+  assert.ok(heroAndNav.heroBottom <= heroAndNav.navTop + 1, 'first-screen promotion banner must not be covered by the fixed bottom navigation');
   assert.ok(heroStyle.height >= 185, 'food promotion must have enough real height for copy and actions');
   const mobileLayout = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   assert.ok(mobileLayout.content <= mobileLayout.viewport + 1, 'mobile storefront must not overflow horizontally');
