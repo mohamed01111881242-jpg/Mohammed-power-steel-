@@ -34,7 +34,7 @@ try {
   assert.equal(await page.locator('.maaref-burger-chip').isVisible(), true, 'food artwork must include its compact offer label');
   const categoryGeometry = await page.locator('#sectorButtons .sector').evaluateAll(nodes => nodes.map(el => ({ width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height })));
   assert.ok(categoryGeometry.every(x => x.width > 65 && x.height >= 95), 'all category tiles must have consistent, comfortable mobile touch targets');
-  assert.match(await page.locator('#customerFoodHome > summary').innerText(), /المطاعم الأكثر طلبًا/, 'restaurant discovery must use the approved popular restaurants heading');
+  assert.match(await page.locator('#customerFoodHome > summary').innerText(), /المطاعم والوجبات الأكثر طلبًا/, 'restaurant discovery must use the approved popular restaurants heading');
   const navPosition = await page.locator('.market-bottom-nav').evaluate(el => getComputedStyle(el).position);
   assert.equal(navPosition, 'fixed', 'five-item navigation must remain fixed to the bottom edge');
   assert.equal(await page.locator('#maarefAiWidget').isVisible(), false, 'floating assistant must not cover the approved storefront');
