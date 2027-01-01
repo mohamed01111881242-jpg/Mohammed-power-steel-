@@ -232,7 +232,7 @@ end $$;
 -- A disputed posted deduction stays charged while open; reversal appends the opposite amount without double-crediting.
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
-do $
+do $$
 declare v_dispute uuid;
 begin
  v_dispute:=public.create_my_courier_wallet_dispute(
@@ -244,9 +244,9 @@ begin
  end if;
  perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
  perform public.review_company_courier_wallet_dispute(v_dispute,'reverse','تم إلغاء الخصم بعد المراجعة');
-end $;
+end $$;
 reset role;
-do $
+do $$
 begin
  if (select status from public.courier_wallet_ledger where id='20000000-0000-4000-8000-000000000002')<>'posted' then
   raise exception 'posted deduction must remain in the ledger after an append-only reversal';
@@ -257,7 +257,7 @@ begin
  if (select count(*) from public.courier_wallet_ledger where reversal_of='20000000-0000-4000-8000-000000000002')<>1 then
   raise exception 'deduction reversal must be appended exactly once';
  end if;
-end $;
+end $$;
 
 -- Reversing a pending_review amount must not create a posted debit because it never entered the posted balance.
 set role authenticated;
