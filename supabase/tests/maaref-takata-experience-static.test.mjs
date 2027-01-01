@@ -394,7 +394,7 @@ assert.match(courierSosSql, /where id=p_alert_id[\s\S]*?for update/,
   'SOS lifecycle changes must lock the alert row');
 assert.match(courierSosSql, /لا يمكن إعادة فتح تنبيه طوارئ تم إغلاقه/,
   'resolved SOS alerts must be terminal');
-assert.match(courierSosSql, /courier_sos_status:[^']*[\s\S]*?queue_maaref_notification/,
+assert.match(courierSosSql, /queue_maaref_notification[\s\S]*?courier_sos_status:/,
   'courier SOS status changes must notify the reporting courier');
 
 const routeBatchSql = readFileSync('supabase/migrations/20270101140000_courier_route_batch_lifecycle.sql', 'utf8');
