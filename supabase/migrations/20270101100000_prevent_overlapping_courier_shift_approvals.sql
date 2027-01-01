@@ -102,25 +102,33 @@ begin
   updated_at=now()
  where id=p_request_id;
 
- perform private.queue_maaref_notification(
-  v_request.requester_user_id,
-  'courier_shift_decision:'||p_request_id::text,
-  'courier_shift',
-  case when p_decision='approved' then 'تمت الموافقة على طلب الوردية' else 'تم رفض طلب الوردية' end,
-  coalesce(nullif(trim(p_note),''),'تم تحديث حالة طلب الوردية.'),
-  'courier.html',
-  jsonb_build_object('shift_request_id',p_request_id,'status',p_decision)
- );
- if v_request.counterpart_user_id is not null then
+ begin
   perform private.queue_maaref_notification(
-   v_request.counterpart_user_id,
-   'courier_shift_decision_other:'||p_request_id::text,
+   v_request.requester_user_id,
+   'courier_shift_decision:'||p_request_id::text,
    'courier_shift',
-   'تحديث طلب تبديل الوردية',
-   'تم تحديث حالة طلب تبديل الوردية.',
+   case when p_decision='approved' then 'تمت الموافقة على طلب الوردية' else 'تم رفض طلب الوردية' end,
+   coalesce(nullif(trim(p_note),''),'تم تحديث حالة طلب الوردية.'),
    'courier.html',
    jsonb_build_object('shift_request_id',p_request_id,'status',p_decision)
   );
+ exception when others then
+  raise warning 'Courier shift decision saved but requester notification failed: %',sqlerrm;
+ end;
+ if v_request.counterpart_user_id is not null then
+  begin
+   perform private.queue_maaref_notification(
+    v_request.counterpart_user_id,
+    'courier_shift_decision_other:'||p_request_id::text,
+    'courier_shift',
+    'تحديث طلب تبديل الوردية',
+    'تم تحديث حالة طلب تبديل الوردية.',
+    'courier.html',
+    jsonb_build_object('shift_request_id',p_request_id,'status',p_decision)
+   );
+  exception when others then
+   raise warning 'Courier shift decision saved but counterpart notification failed: %',sqlerrm;
+  end;
  end if;
  return true;
 end;
