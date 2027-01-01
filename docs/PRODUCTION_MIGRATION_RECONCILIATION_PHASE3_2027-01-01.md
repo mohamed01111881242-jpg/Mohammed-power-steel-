@@ -133,6 +133,8 @@ The additional exact production dependencies restored:
 
 | Production version | Migration |
 |---|---|
+| 20261127173746 | cloud_marketplace_onboarding_and_matching |
+| 20261127174514 | whatsapp_inbox_foundation |
 | 20261214145008 | restaurant_pickup_location_and_delivery_status_v1 |
 
 ## Disposable validation
