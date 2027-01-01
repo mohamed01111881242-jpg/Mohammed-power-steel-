@@ -104,7 +104,7 @@ values
  ('20000000-0000-4000-8000-000000000002','pending'),
  ('20000000-0000-4000-8000-000000000003','pending');
 
-do $
+do $grant$
 begin
   if not has_function_privilege('authenticated','public.trigger_temp_courier_sos(uuid,double precision,double precision,text)'::regprocedure,'EXECUTE')
      or not has_function_privilege('authenticated','public.cancel_temp_courier_booking(uuid,text)'::regprocedure,'EXECUTE')
@@ -114,7 +114,7 @@ begin
     raise exception 'Temporary courier RPC grants are incomplete';
   end if;
 end
-$;
+$grant$;
 
 -- An unassigned user and invalid GPS coordinates must not create an SOS record.
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',false);
