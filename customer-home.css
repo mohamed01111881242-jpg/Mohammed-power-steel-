@@ -200,6 +200,7 @@ a{color:var(--m-green)}
 .market-bottom-nav.maaref-reference-nav a.active,.market-bottom-nav.maaref-reference-nav a[aria-current=page]{background:#edf8f1;color:var(--m-green)}
 .market-bottom-nav.maaref-reference-nav .maaref-nav-cart{min-height:60px;margin-top:-12px;border-radius:18px;background:linear-gradient(145deg,#07804c,#086b45);color:#fff;box-shadow:0 6px 15px #087b4b32}
 .market-bottom-nav.maaref-reference-nav .maaref-nav-cart b{font-size:25px}
+#maarefAiWidget{display:none!important}
 .maaref-ai-widget{position:fixed;z-index:900;bottom:calc(82px + var(--m-safe-bottom));left:12px}
 .maaref-ai-toggle{display:flex;align-items:center;gap:6px;padding:10px 14px;border-radius:24px;box-shadow:var(--m-shadow);font-size:12px}
 .maaref-ai-panel{display:flex;width:min(360px,calc(100vw - 24px));height:min(500px,65vh);flex-direction:column;margin-bottom:8px;border:1px solid var(--m-line);border-radius:17px;background:#fff;box-shadow:0 10px 35px #0003;overflow:hidden}
