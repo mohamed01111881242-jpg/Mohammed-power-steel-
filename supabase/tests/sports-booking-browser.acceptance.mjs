@@ -252,6 +252,22 @@ try{
  await adminPage.locator('#adminBookingsList').getByText(tag+' Edited Court',{exact:false}).waitFor({timeout:15000});
 
  await ownerPage.locator('#reloadBookings').click();
+ const supportPending=(await request('/rest/v1/sports_bookings?customer_user_id=eq.'+customer.id+'&select=id,status&order=created_at.desc&limit=1',{token:serviceKey}))[0];
+ assert.equal(supportPending.status,'support_review','new customer booking must enter support review first');
+ assert.equal(await ownerPage.locator('#bookingList [data-decision]').count(),0,'venue owner must not receive an unconfirmed customer request');
+ const prematureOwnerDecision=await fetch(apiUrl+'/rest/v1/rpc/sports_owner_update_booking',{method:'POST',headers:{apikey:anonKey,Authorization:'Bearer '+owner.token,'Content-Type':'application/json'},body:JSON.stringify({p_booking_id:supportPending.id,p_status:'confirmed',p_note:'Must be blocked'})});
+ assert.ok(!prematureOwnerDecision.ok,'venue owner must not confirm before support has confirmed the player');
+ await adminPage.locator('#reloadSupportQueue').click();
+ await adminPage.locator('[data-support-confirm="'+supportPending.id+'"]').waitFor({timeout:15000});
+ const supportDialogHandler=async dialog=>{if(dialog.type()==='prompt')await dialog.accept('Support confirmed customer details and time');else await dialog.accept();};
+ adminPage.on('dialog',supportDialogHandler);
+ await adminPage.locator('[data-support-confirm="'+supportPending.id+'"]').click();
+ await adminPage.getByText('تم تأكيد اللاعب وتحويل الطلب لمسؤول الملعب',{exact:false}).waitFor({timeout:15000});
+ adminPage.off('dialog',supportDialogHandler);
+ const forwarded=(await request('/rest/v1/sports_bookings?id=eq.'+supportPending.id+'&select=status,support_confirmed_by',{token:serviceKey}))[0];
+ assert.equal(forwarded.status,'owner_confirmation_pending','support confirmation must forward booking to venue');
+ assert.equal(forwarded.support_confirmed_by,platformAdmin.id,'support confirmation actor must be audited');
+ await ownerPage.locator('#reloadBookings').click();
  await ownerPage.locator('[data-decision="confirmed"]').first().waitFor({timeout:15000});
  await ownerPage.locator('[data-decision="confirmed"]').first().click();
  await ownerPage.getByText('تم تحديث حالة الحجز',{exact:false}).waitFor({timeout:15000});
