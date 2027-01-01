@@ -229,3 +229,146 @@ begin
  return new;
 end $$;
 revoke all on function private.notify_sports_booking() from public,anon,authenticated;
+
+
+-- Platform-owner cancellation window: 24 hours free by default.
+-- Late cancellation is recorded for operations only; no fee or penalty is charged.
+create table if not exists public.sports_booking_cancellation_policy (
+ policy_id boolean primary key default true check (policy_id=true),
+ free_cancel_hours integer not null default 24 check (free_cancel_hours between 0 and 720),
+ updated_by uuid references auth.users(id) on delete restrict,
+ updated_at timestamptz not null default now()
+);
+insert into public.sports_booking_cancellation_policy(policy_id,free_cancel_hours)
+values(true,24) on conflict(policy_id) do nothing;
+alter table public.sports_booking_cancellation_policy enable row level security;
+revoke all on public.sports_booking_cancellation_policy from public,anon,authenticated;
+alter table public.sports_bookings
+ add column if not exists cancellation_free_hours_snapshot integer,
+ add column if not exists cancellation_is_late boolean not null default false,
+ add column if not exists cancelled_at timestamptz;
+update public.sports_bookings
+ set cancellation_free_hours_snapshot=24
+ where status='confirmed' and cancellation_free_hours_snapshot is null;
+
+create or replace function public.sports_admin_get_booking_cancellation_policy()
+returns table(free_cancel_hours integer,updated_at timestamptz)
+language plpgsql stable security definer set search_path=''
+as $$
+begin
+ if auth.uid() is null or not exists(select 1 from public.platform_admins a where a.user_id=auth.uid()) then
+  raise exception 'Platform administrator access required' using errcode='42501';
+ end if;
+ return query select p.free_cancel_hours,p.updated_at
+ from public.sports_booking_cancellation_policy p where p.policy_id=true;
+end $$;
+
+create or replace function public.sports_admin_set_booking_cancellation_hours(p_hours integer)
+returns void language plpgsql security definer set search_path=''
+as $$
+begin
+ if auth.uid() is null or not exists(select 1 from public.platform_admins a where a.user_id=auth.uid()) then
+  raise exception 'Platform administrator access required' using errcode='42501';
+ end if;
+ if p_hours is null or p_hours<0 or p_hours>720 then
+  raise exception 'Free cancellation window must be between 0 and 720 hours';
+ end if;
+ insert into public.sports_booking_cancellation_policy(policy_id,free_cancel_hours,updated_by,updated_at)
+ values(true,p_hours,auth.uid(),now())
+ on conflict(policy_id) do update
+ set free_cancel_hours=excluded.free_cancel_hours,updated_by=excluded.updated_by,updated_at=now();
+end $$;
+
+-- Snapshot the current policy when the venue confirms the booking. Later policy
+-- edits apply to new confirmations, not bookings already confirmed.
+create or replace function public.sports_owner_update_booking(p_booking_id uuid,p_status text,p_note text default '')
+returns void language plpgsql security definer set search_path=''
+as $$
+declare v_current text;v_starts_at timestamptz;v_ends_at timestamptz;v_free_hours integer;
+begin
+ if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
+ if p_status not in ('confirmed','rejected','completed') then raise exception 'Unsupported owner status'; end if;
+ select b.status,b.starts_at,b.ends_at into v_current,v_starts_at,v_ends_at
+ from public.sports_bookings b
+ join public.sports_courts c on c.id=b.court_id
+ join public.sports_facilities f on f.id=c.facility_id
+ where b.id=p_booking_id and f.owner_user_id=auth.uid()
+ for update of b;
+ if not found then raise exception 'Booking not found or not owned by you' using errcode='42501'; end if;
+ if (v_current='owner_confirmation_pending' and p_status not in ('confirmed','rejected'))
+   or (v_current='confirmed' and p_status<>'completed') then
+  raise exception 'Invalid booking status transition';
+ end if;
+ if v_current not in ('owner_confirmation_pending','confirmed') then
+  raise exception 'Booking must be confirmed by Maaref support before venue review';
+ end if;
+ if p_status='confirmed' and v_starts_at<=now() then raise exception 'A booking cannot be confirmed after its start time'; end if;
+ if p_status='completed' and v_ends_at>now() then raise exception 'A future booking cannot be completed'; end if;
+ if p_status='confirmed' then
+  select p.free_cancel_hours into v_free_hours from public.sports_booking_cancellation_policy p where p.policy_id=true;
+  update public.sports_bookings set status=p_status,
+   cancellation_free_hours_snapshot=coalesce(cancellation_free_hours_snapshot,v_free_hours,24),
+   owner_note=left(trim(coalesce(p_note,'')),500),updated_at=now() where id=p_booking_id;
+ else
+  update public.sports_bookings set status=p_status,
+   owner_note=left(trim(coalesce(p_note,'')),500),updated_at=now() where id=p_booking_id;
+ end if;
+end $$;
+
+create or replace function public.sports_customer_cancel_booking(p_booking_id uuid,p_note text default '')
+returns void language plpgsql security definer set search_path=''
+as $$
+declare v_status text;v_starts_at timestamptz;v_free_hours integer;
+begin
+ if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
+ select status,starts_at,cancellation_free_hours_snapshot
+ into v_status,v_starts_at,v_free_hours
+ from public.sports_bookings
+ where id=p_booking_id and customer_user_id=auth.uid()
+ for update;
+ if not found then raise exception 'Booking not found' using errcode='42501'; end if;
+ if v_status not in ('requested','support_review','owner_confirmation_pending','confirmed') or v_starts_at<=now() then
+  raise exception 'This booking can no longer be cancelled';
+ end if;
+ if v_free_hours is null then
+  select p.free_cancel_hours into v_free_hours from public.sports_booking_cancellation_policy p where p.policy_id=true;
+ end if;
+ update public.sports_bookings
+ set status='cancelled',
+     cancellation_is_late=(v_starts_at-now())<make_interval(hours=>coalesce(v_free_hours,24)),
+     cancelled_at=now(),
+     customer_note=left(trim(coalesce(p_note,'')),500),
+     updated_at=now()
+ where id=p_booking_id;
+end $$;
+
+drop function if exists public.sports_list_my_bookings();
+create function public.sports_list_my_bookings()
+returns table(
+ id uuid,court_id uuid,facility_name text,court_name text,starts_at timestamptz,ends_at timestamptz,
+ amount numeric,currency text,status text,customer_note text,owner_note text,is_customer boolean,
+ cash_collected boolean,collected_at timestamptz,cancellation_is_late boolean,cancelled_at timestamptz
+)
+language sql stable security definer set search_path=''
+as $$
+ select b.id,b.court_id,f.name,c.name,b.starts_at,b.ends_at,b.amount,b.currency,b.status,
+  b.customer_note,b.owner_note,(b.customer_user_id=auth.uid()),
+  (bc.booking_id is not null),bc.collected_at,b.cancellation_is_late,b.cancelled_at
+ from public.sports_bookings b
+ join public.sports_courts c on c.id=b.court_id
+ join public.sports_facilities f on f.id=c.facility_id
+ left join public.sports_booking_collections bc on bc.booking_id=b.id
+ where auth.uid() is not null and (b.customer_user_id=auth.uid() or f.owner_user_id=auth.uid())
+ order by b.starts_at desc
+$$;
+
+revoke all on function public.sports_admin_get_booking_cancellation_policy() from public,anon,authenticated;
+revoke all on function public.sports_admin_set_booking_cancellation_hours(integer) from public,anon,authenticated;
+revoke all on function public.sports_owner_update_booking(uuid,text,text) from public,anon,authenticated;
+revoke all on function public.sports_customer_cancel_booking(uuid,text) from public,anon,authenticated;
+revoke all on function public.sports_list_my_bookings() from public,anon,authenticated;
+grant execute on function public.sports_admin_get_booking_cancellation_policy() to authenticated;
+grant execute on function public.sports_admin_set_booking_cancellation_hours(integer) to authenticated;
+grant execute on function public.sports_owner_update_booking(uuid,text,text) to authenticated;
+grant execute on function public.sports_customer_cancel_booking(uuid,text) to authenticated;
+grant execute on function public.sports_list_my_bookings() to authenticated;
