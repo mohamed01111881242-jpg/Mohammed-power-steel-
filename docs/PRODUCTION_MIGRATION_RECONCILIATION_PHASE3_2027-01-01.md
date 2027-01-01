@@ -12,10 +12,10 @@ Release-work branch: `feature/maaref-takata-experience-20261231`.
 After exact source reconciliation:
 
 - Production migration ledger: **420** versions.
-- Release-work branch: **340** SQL migration files.
-- Exact version overlap: **230**.
-- Production versions still absent from the branch: **190**.
-- Branch versions not present in production: **110**.
+- Release-work branch: **341** SQL migration files.
+- Exact version overlap: **237**.
+- Production versions still absent from the branch: **183**.
+- Branch versions not present in production: **104**.
 
 The branch initially had 338 files and 162 exact version overlaps after the prior commercial source recovery.
 
@@ -25,10 +25,12 @@ There were 86 production-missing versions for which a branch file with the same 
 
 - **28** candidates were byte-for-byte identical to the hosted SQL body.
 - **14** additional candidates differed only in leading/trailing whitespace; their internal SQL content matched exactly after trimming outer whitespace.
-- **24** additional candidates were token-equivalent after conservative SQL normalization (comments and whitespace/case outside quoted literals; dollar-quoted function bodies preserved); the exact hosted bodies were restored.
-- **19** candidates contain actual SQL-token differences and were deliberately not renamed or substituted.
-- The 66 same-name hosted versions (28 byte-exact + 14 outer-whitespace-only + 24 token-equivalent) were restored using the exact production version IDs and hosted SQL bodies. They replaced 65 shifted branch files because the production ledger contains two identical, idempotent `harden_timeline_insert_audit_triggers` entries at separate versions; both hosted entries were preserved.
-- Two additional production migrations with no same-name branch source were recovered byte-for-byte from the production ledger: `20261214145008_restaurant_pickup_location_and_delivery_status_v1` and `20261127174514_whatsapp_inbox_foundation`. The pickup migration restores `public.restaurant_pickup_locations`; the WhatsApp foundation must precede the conversation-history migration.
+- **24** same-name candidates were token-equivalent after conservative SQL normalization (comments and whitespace/case outside quoted literals; dollar-quoted function bodies preserved); the exact hosted bodies were restored.
+- **8** additional renamed-source candidates were token-equivalent and were restored under their original hosted version IDs.
+- **18** same-name candidates still contain actual SQL-token differences and were deliberately not substituted.
+- The 74 source-matched hosted versions (28 byte-exact + 14 outer-whitespace-only + 24 same-name token-equivalent + 8 renamed token-equivalent) replaced 73 shifted branch files because the production ledger contains two identical, idempotent `harden_timeline_insert_audit_triggers` entries at separate versions; both hosted entries were preserved.
+- Three further production migrations were restored from the hosted ledger: `20261214145008_restaurant_pickup_location_and_delivery_status_v1`, `20261127174514_whatsapp_inbox_foundation`, and `20261127173746_cloud_marketplace_onboarding_and_matching`. The pickup migration restores `public.restaurant_pickup_locations`; the WhatsApp foundation must precede conversation history; the original marketplace migration creates `organizations.is_listed` before the public directory migration. The branch's later marketplace variant remains as a forward migration.
+- Two token-equivalent migrations were deliberately kept at later branch timestamps because the branch has prerequisite migrations absent from the production ledger: `harden_temp_courier_and_bus_wallet_rpc_search_path` stays after `restore_temp_courier_tracking_and_booking_actions`, and `allow_couriers_to_link_assigned_deliveries_to_support` stays after the branch's support-case RPC changes.
 
 Verified exact versions restored:
 
@@ -113,6 +115,20 @@ Additional token-equivalent hosted migrations restored:
 | 20261213162141 | remove_legacy_restaurant_delivery_rpc_overload |
 | 20261213173201 | fix_platform_courier_dispatch_acceptance_sequence |
 
+
+Additional renamed-source migrations restored:
+
+| Production version | Migration | Previous branch filename |
+|---|---|---|
+| 20261127174113 | authenticated_business_directory | 20261127191500_authenticated_business_directory.sql |
+| 20261202235730 | secure_delivery_pickup_status_and_dispatch_guard | 20261203060000_secure_delivery_pickup_status_and_dispatch_guard.sql |
+| 20261213150924 | move_courier_shift_review_to_private | 20261213150700_move_courier_shift_review_to_private.sql |
+| 20261213151352 | move_courier_shift_list_to_private | 20261213150800_move_courier_shift_list_to_private.sql |
+| 20261213151524 | secure_restaurant_food_delivery_request | 20261213151000_secure_restaurant_food_delivery_request.sql |
+| 20261213170113 | count_closed_cases_in_support_resolution_metrics | 20261213180500_count_closed_cases_in_support_resolution_metrics.sql |
+| 20261213170422 | fix_support_escalation_recipient_loop | 20261213181500_fix_support_escalation_recipient_loop.sql |
+| 20261213171451 | allow_couriers_to_link_assigned_deliveries_to_support | kept at branch timestamp 20261213183300 due support RPC ordering |
+
 The additional exact production dependencies restored:
 
 | Production version | Migration |
@@ -135,10 +151,10 @@ The experience workflow then exposed stale static-test paths that still referenc
 
 ## Remaining reconciliation work
 
-1. Review the 19 same-name candidates whose SQL tokens differ from hosted production SQL. A filename match is not sufficient to rename or replay them.
-2. Recover or account for the 171 production versions that have no same-name source file in the release-work branch.
-3. Review the 110 branch-only migration versions and determine which are true forward migrations, alternate histories, or superseded files.
-4. Extend runtime commercial authorization tests across tenant owner/admin/member, reseller, platform owner, support L1/L2, unrelated authenticated user, and anon.
+1. Review the 18 same-name candidates whose SQL tokens differ from hosted production SQL. A filename match is not sufficient to rename or replay them.
+2. Recover or account for the 163 production versions that have no same-name source file in the release-work branch.
+3. Review the 2 token-equivalent production versions intentionally retained at branch-specific timestamps and the 104 branch-only migration versions; distinguish true forward migrations, alternate histories, and superseded files.
+4. Extend runtime commercial authorization tests across tenant admin/member, reseller, platform owner, support L1/L2, unrelated authenticated user, and anon.
 5. Compare security-critical function bodies and grants after the canonical replay.
 6. Review PR #131 base-branch relationship and release promotion plan.
 
@@ -150,7 +166,7 @@ Added `supabase/tests/commercial-tenant-role-matrix.test.sql` and wired it into 
 - an owner in tenant A cannot read tenant B's branch dashboard;
 - a tenant owner with `tenant.manage_restaurants` but without `tenant.manage_branches` cannot read the branch dashboard or create a branch.
 
-The role-matrix run exposed two missing hosted dependencies: `restaurant_pickup_locations` and `whatsapp_inbox`. Both exact production migrations have now been restored in their correct historical order. The role-matrix test passed on run [53122709258](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/53122709258). A fresh full replay including the further 24 token-equivalent migrations is queued/running; its result must be checked before treating the latest migration inventory as validated.
+The role-matrix run exposed missing dependencies `restaurant_pickup_locations` and `whatsapp_inbox`, plus the missing `organizations.is_listed` prerequisite. Their hosted migrations were restored in historical order. The current full replay [53123938992](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/53123938992) passed with **341 expected / 341 applied** migrations, core objects, the commercial security contract, and the tenant branch role-matrix test. The customer/courier experience workflow [53123939048](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/53123939048) also passed.
 
 ## Release gate
 
