@@ -5,7 +5,7 @@
  --maaref-line:#e3ebe6;--maaref-surface:#fff;--maaref-bg:#f5f8f7;
  --green:var(--maaref-green);--g:var(--maaref-green);--dark:var(--maaref-green-deep);
  --d:var(--maaref-green-deep);--bg:var(--maaref-bg);--ink:var(--maaref-ink);
- --muted:var(--maaref-muted);--line:var(--maaref-line);
+ --muted:var(--maaref-muted);--line:var(--maaref-line);--red:var(--maaref-green);--red2:var(--maaref-green-deep);--gold:var(--maaref-gold);
 }
 html{scroll-behavior:smooth}
 body{background:var(--maaref-bg)}
@@ -26,3 +26,7 @@ input,select,textarea{border-color:var(--maaref-line);border-radius:11px}
  .wrap{max-width:100%}
  .card,.task,.task-card{border-radius:16px}
 }
+
+/* Upcoming tiles are informative only and never submit unsupported requests. */
+.sector-coming-soon{cursor:default;opacity:.78}
+.sector-coming-soon small{color:#7b8c82;font-size:10px}
