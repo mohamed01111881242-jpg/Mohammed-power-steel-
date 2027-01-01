@@ -77,6 +77,19 @@ try{
  assert.equal(adminResponse?.status(),200,'sports admin page must load');
  await signIn(adminPage,platformAdmin);
  await adminPage.locator('#adminPanel').waitFor({state:'visible',timeout:15000});
+ await adminPage.locator('#freeCancelHours').waitFor({timeout:15000});
+ await adminPage.locator('#freeCancelHours').fill('36');
+ await adminPage.locator('#saveCancelPolicy').click();
+ await adminPage.locator('#message').getByText('تم حفظ مهلة الإلغاء',{exact:false}).waitFor({timeout:15000});
+ let cancellationPolicy=await request('/rest/v1/rpc/sports_admin_get_booking_cancellation_policy',{method:'POST',token:platformAdmin.token,body:{}});
+ assert.equal(Number(cancellationPolicy[0].free_cancel_hours),36,'platform admin should update the free cancellation window');
+ const deniedCancellationPolicy=await fetch(apiUrl+'/rest/v1/rpc/sports_admin_set_booking_cancellation_hours',{method:'POST',headers:{apikey:anonKey,Authorization:'Bearer '+owner.token,'Content-Type':'application/json'},body:JSON.stringify({p_hours:48})});
+ assert.ok([401,403].includes(deniedCancellationPolicy.status),'facility owner must not change platform cancellation policy');
+ await adminPage.locator('#freeCancelHours').fill('24');
+ await adminPage.locator('#saveCancelPolicy').click();
+ await adminPage.locator('#message').getByText('تم حفظ مهلة الإلغاء',{exact:false}).waitFor({timeout:15000});
+ cancellationPolicy=await request('/rest/v1/rpc/sports_admin_get_booking_cancellation_policy',{method:'POST',token:platformAdmin.token,body:{}});
+ assert.equal(Number(cancellationPolicy[0].free_cancel_hours),24,'test must restore the default cancellation policy');
  await adminPage.locator('#adminList [data-approve="'+facilityId+'"]').waitFor({timeout:15000});
  await adminPage.locator('#adminList [data-approve="'+facilityId+'"]').click();
  await adminPage.locator('#message').getByText('تم اعتماد المركز.',{exact:false}).waitFor({timeout:15000});
@@ -254,12 +267,16 @@ try{
  await adminPage.locator('#adminBookingsList').getByText(tag+' Edited Court',{exact:false}).waitFor({timeout:15000});
 
  await ownerPage.locator('#reloadBookings').click();
- const supportPending=(await request('/rest/v1/sports_bookings?customer_user_id=eq.'+customer.id+'&select=id,status&order=created_at.desc&limit=1',{token:serviceKey}))[0];
+ const supportPending=(await request('/rest/v1/sports_bookings?customer_user_id=eq.'+customer.id+'&select=id,status,customer_name,customer_phone&order=created_at.desc&limit=1',{token:serviceKey}))[0];
  assert.equal(supportPending.status,'support_review','new customer booking must enter support review first');
+ assert.equal(supportPending.customer_name,'Browser Test Player','booking must store the player's full name');
+ assert.equal(supportPending.customer_phone,'01012345678','booking must store the player's contact phone');
  assert.equal(await ownerPage.locator('#bookingList [data-decision]').count(),0,'venue owner must not receive an unconfirmed customer request');
  const prematureOwnerDecision=await fetch(apiUrl+'/rest/v1/rpc/sports_owner_update_booking',{method:'POST',headers:{apikey:anonKey,Authorization:'Bearer '+owner.token,'Content-Type':'application/json'},body:JSON.stringify({p_booking_id:supportPending.id,p_status:'confirmed',p_note:'Must be blocked'})});
  assert.ok(!prematureOwnerDecision.ok,'venue owner must not confirm before support has confirmed the player');
  await adminPage.locator('#reloadSupportQueue').click();
+ await adminPage.locator('#supportBookingQueue').getByText('Browser Test Player',{exact:false}).waitFor({timeout:15000});
+ await adminPage.locator('#supportBookingQueue').getByText('01012345678',{exact:false}).waitFor({timeout:15000});
  await adminPage.locator('[data-support-confirm="'+supportPending.id+'"]').waitFor({timeout:15000});
  const supportDialogHandler=async dialog=>{if(dialog.type()==='prompt')await dialog.accept('Support confirmed customer details and time');else await dialog.accept();};
  adminPage.on('dialog',supportDialogHandler);
