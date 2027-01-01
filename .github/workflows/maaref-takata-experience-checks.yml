@@ -8,6 +8,7 @@ on:
     paths:
       - "customer.html"
       - "courier.html"
+      - "provider.html"
       - "restaurant.html"
       - "restaurant-checkout.html"
       - "maaref-restaurant-kitchen-queue.js"
@@ -33,6 +34,7 @@ on:
     paths:
       - "customer.html"
       - "courier.html"
+      - "provider.html"
       - "restaurant.html"
       - "restaurant-checkout.html"
       - "maaref-restaurant-kitchen-queue.js"
