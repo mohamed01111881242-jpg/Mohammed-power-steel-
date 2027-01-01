@@ -91,7 +91,7 @@ $$;
 
 -- A tenant member cannot manage branches even when tenant-wide branch permissions exist.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
-do $
+do $$
 begin
   begin
     perform public.commercial_tenant_branch_dashboard(
@@ -140,7 +140,7 @@ begin
   exception when insufficient_privilege then null;
   end;
 end;
-$;
+$$;
 
 reset role;
 rollback;
