@@ -1,3 +1,4 @@
+
 drop policy if exists platform_courier_payouts_self_read on public.platform_courier_payout_requests;
 create policy platform_courier_payouts_self_read
 on public.platform_courier_payout_requests

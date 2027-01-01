@@ -1,3 +1,4 @@
+
 drop policy if exists courier_support_tickets_self_read on public.courier_support_tickets;
 create policy courier_support_tickets_self_read
 on public.courier_support_tickets

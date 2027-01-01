@@ -1,3 +1,4 @@
+
 drop policy if exists courier_shift_requests_participant_read on public.courier_shift_requests;
 create policy courier_shift_requests_participant_read
 on public.courier_shift_requests

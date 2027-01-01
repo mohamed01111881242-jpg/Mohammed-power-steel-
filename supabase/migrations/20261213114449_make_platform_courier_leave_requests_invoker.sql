@@ -1,3 +1,4 @@
+
 drop policy if exists platform_courier_leave_self_read on public.platform_courier_leave_requests;
 create policy platform_courier_leave_self_read
 on public.platform_courier_leave_requests
