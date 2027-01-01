@@ -39,6 +39,10 @@ create or replace function private.queue_maaref_notification(
  uuid,text,text,text,text,text,jsonb
 ) returns void language plpgsql as $notify$ begin return; end; $notify$;
 
+create or replace function public.test_shift_status(p_id uuid)
+returns text language sql security definer set search_path=''
+as $test$ select s.status from public.courier_shift_requests s where s.id=p_id $test$;
+
 \i supabase/migrations/20270101100000_prevent_overlapping_courier_shift_approvals.sql
 
 insert into auth.users(id) values
@@ -87,7 +91,7 @@ begin
   raise exception 'overlapping approved courier shift was unexpectedly accepted';
  exception when sqlstate '23P01' then null;
  end;
- if (select status from public.courier_shift_requests where id='10000000-0000-4000-8000-000000000002')<>'pending_admin' then
+ if public.test_shift_status('10000000-0000-4000-8000-000000000002')<>'pending_admin' then
   raise exception 'conflicting shift request should remain pending for admin review';
  end if;
 
