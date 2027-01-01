@@ -47,10 +47,11 @@ permissions:
   contents: read
 
 concurrency:
-  # Keep only the newest commit's disposable replay; stale PR runs must not
-  # exercise outdated test harnesses or delay current safety verification.
-  group: maaref-sports-bookings-isolated-replay-${{ github.event_name }}
-  cancel-in-progress: true
+  # Share one lock with the full production-migration replay: both workflows
+  # start the same disposable Supabase project and must never bind its ports
+  # concurrently. Queue runs rather than cancelling an active database replay.
+  group: maaref-main-delivery-promotion
+  cancel-in-progress: false
 
 jobs:
   replay-all-production-migrations:
