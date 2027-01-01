@@ -7,6 +7,7 @@ on:
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/commercial-production-security-contract.test.sql"
+      - "supabase/tests/commercial-tenant-role-matrix.test.sql"
       - ".github/workflows/maaref-full-migration-replay.yml"
   workflow_dispatch:
 
@@ -101,6 +102,7 @@ jobs:
       - name: Run commercial schema and RPC security contract regression checks
         run: |
           docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/commercial-production-security-contract.test.sql
+          docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/commercial-tenant-role-matrix.test.sql
 
       - name: Stop disposable local Supabase stack
         if: always()
