@@ -93,7 +93,7 @@ begin
 
   -- Reseller onboarding must serialize quotas and must not fall back to an older
   -- grant after the latest applicable grant has been revoked.
-  select lower(pg_get_functiondef('public.commercial_reseller_create_tenant_with_license(uuid,uuid,uuid,uuid,numeric,text,text,text,timestamp with time zone,timestamp with time zone,timestamp with time zone)'::regprocedure))
+  select lower(pg_get_functiondef('public.commercial_reseller_create_tenant_with_license(text,uuid,uuid,uuid,numeric,text,text,text,timestamp with time zone,timestamp with time zone,timestamp with time zone)'::regprocedure))
     into v_def;
   if position('pg_advisory_xact_lock' in v_def)=0
      or position('v_grant_revoked_at is not null' in v_def)=0 then
