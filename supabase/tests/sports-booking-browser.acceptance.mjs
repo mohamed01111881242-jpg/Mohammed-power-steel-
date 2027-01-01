@@ -41,7 +41,7 @@ await request('/rest/v1/platform_admins',{method:'POST',key:serviceKey,token:ser
 await request('/rest/v1/platform_feature_controls?feature_key=eq.sports_bookings',{method:'PATCH',key:serviceKey,token:serviceKey,body:{enabled:true},prefer:'return=minimal'});
 
 const ownerFacility=await request('/rest/v1/sports_facilities',{method:'POST',token:owner.token,body:{
- owner_user_id:owner.id,name:tag+' Test Sports Center',address:'123 Browser Test Street',city:'Cairo',description:'Disposable browser acceptance fixture'
+ owner_user_id:owner.id,name:tag+' Test Sports Center',address:'123 Browser Test Street',city:tag+' Cairo',description:'Disposable browser acceptance fixture'
 },prefer:'return=representation'});
 const facilityId=ownerFacility[0].id;
 const courtRows=await request('/rest/v1/sports_courts',{method:'POST',token:owner.token,body:{
@@ -265,6 +265,7 @@ try{
  await adminPage.locator('#reloadAdminBookings').click();
  await adminPage.locator('#adminBookingsList').getByText(tag+' Edited Sports Center',{exact:false}).waitFor({timeout:15000});
  await adminPage.locator('#adminBookingsList').getByText(tag+' Edited Court',{exact:false}).waitFor({timeout:15000});
+ await adminPage.locator('#adminBookingCity').fill(tag);
  await adminPage.locator('#adminBookingStatus').selectOption('support_review');
  await adminPage.locator('#applyAdminBookingFilters').click();
  await adminPage.locator('#adminBookingSummary').getByText('عدد الحجوزات: 1',{exact:false}).waitFor({timeout:15000});
