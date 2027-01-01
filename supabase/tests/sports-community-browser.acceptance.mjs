@@ -82,8 +82,9 @@ try {
  await playerPage.locator('#message').getByText('تم انضمامك للفريق بنجاح',{exact:false}).waitFor({timeout:15000});
  await playerPage.locator('#teamPanel').getByText('قائمة الفريق').waitFor({timeout:15000});
 
- const teamRows=await req('/rest/v1/sports_teams?competition_id=eq.'+competition+'&select=id,name,captain_user_id',{key:serviceKey,token:serviceKey});
- assert.equal(teamRows.length,1,'captain should create exactly one team');
+ const teamRows=await req('/rest/v1/sports_teams?competition_id=eq.'+encodeURIComponent(competition)+'&select=id,name,captain_user_id,competition_id,invite_code',{key:serviceKey,token:serviceKey});
+ console.log(JSON.stringify({communityDebug:{competition,competitionType:typeof competition,inviteCode,teamRows}},null,2));
+ assert.equal(teamRows.length,1,'captain should create exactly one team for competition '+String(competition));
  const teamId=teamRows[0].id;
  const members=await req('/rest/v1/sports_team_members?team_id=eq.'+teamId+'&select=user_id,role',{key:serviceKey,token:serviceKey});
  assert.equal(members.length,2,'captain and invited player should be team members');
