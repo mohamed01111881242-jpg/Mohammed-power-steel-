@@ -170,9 +170,11 @@ begin
   p_organization_id,auth.uid(),p_ledger_entry_id,auth.uid(),v_reason,v_entry.status
  ) returning id into v_dispute;
 
- update public.courier_wallet_ledger
- set status='disputed'
- where id=p_ledger_entry_id;
+ -- Freeze a positive posted credit, but keep posted deductions charged.
+ -- Pending entries remain pending; the dispute record carries their review state.
+ if v_entry.status='posted' and v_entry.amount_egp>0 then
+  update public.courier_wallet_ledger set status='disputed' where id=p_ledger_entry_id;
+ end if;
 
  return v_dispute;
 exception
@@ -263,7 +265,13 @@ begin
  from public.courier_wallet_ledger l
  where l.id=v_dispute.ledger_entry_id
  for update;
- if not found or v_entry.status<>'disputed' then
+ if not found or not (
+  (v_dispute.previous_entry_status='posted' and (
+    (v_entry.amount_egp>0 and v_entry.status='disputed')
+    or (v_entry.amount_egp<0 and v_entry.status='posted')
+  ))
+  or (v_dispute.previous_entry_status='pending_review' and v_entry.status='pending_review')
+ ) then
   raise exception 'حالة الحركة المالية لا تطابق سجل الاعتراض' using errcode='55000';
  end if;
 
@@ -294,9 +302,19 @@ begin
     auth.uid(),auth.uid(),now(),v_entry.id
    );
   end if;
-  update public.courier_wallet_ledger
-  set status='reversed',reviewed_by=auth.uid(),reviewed_at=now()
-  where id=v_entry.id;
+  if v_dispute.previous_entry_status='posted' then
+   -- Keep the original posted row and append the exact offset; changing the
+   -- original to reversed as well would double-count the reversal.
+   update public.courier_wallet_ledger
+   set status='posted',reviewed_by=auth.uid(),reviewed_at=now()
+   where id=v_entry.id;
+  else
+   -- A pending_review entry never affected the posted balance: cancel it
+   -- without adding a posted reversal row.
+   update public.courier_wallet_ledger
+   set status='reversed',reviewed_by=auth.uid(),reviewed_at=now()
+   where id=v_entry.id;
+  end if;
   update public.courier_wallet_disputes
   set status='resolved_reversed',resolution_note=v_note,
    reviewed_by=auth.uid(),reviewed_at=now()
