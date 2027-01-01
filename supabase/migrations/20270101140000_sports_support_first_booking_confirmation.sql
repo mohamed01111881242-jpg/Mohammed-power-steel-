@@ -7,6 +7,18 @@ alter table public.sports_bookings
   add constraint sports_bookings_status_check
   check (status in ('requested','support_review','owner_confirmation_pending','confirmed','rejected','cancelled','completed'));
 
+-- Keep the court time reserved through every review state. Without this,
+-- two customers could submit overlapping requests while support is reviewing.
+alter table public.sports_bookings
+  drop constraint if exists sports_bookings_no_active_overlap;
+alter table public.sports_bookings
+  add constraint sports_bookings_no_active_overlap
+  exclude using gist (
+    court_id with =,
+    tstzrange(starts_at,ends_at,'[)') with &&
+  )
+  where (status in ('requested','support_review','owner_confirmation_pending','confirmed'));
+
 alter table public.sports_bookings
   add column if not exists support_confirmed_at timestamptz,
   add column if not exists support_confirmed_by uuid references auth.users(id) on delete restrict,
