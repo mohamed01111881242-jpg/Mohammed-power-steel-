@@ -378,7 +378,7 @@ assert.match(courierForecastSql, /v_deliveries>=20[\s\S]*?v_deliveries>=5/,
   'forecast confidence must depend on the observed completed-delivery sample size');
 assert.match(courierPortal, /get_my_courier_income_forecast[\s\S]*?estimated_next_7_days_egp/,
   'courier portal must display the data-backed seven-day income projection');
-assert.match(courierPortal, /ownerUserId:user\.id[\s\S]*?courierOfflineQueue/,
+assert.match(courierPortal, /rows\.push\(\{ownerUserId:user\.id[\s\S]*?writeCourierOfflineQueue\(rows\)/,
   'offline courier actions must be scoped to the signed-in courier account');
 
 const platformRouteRpc = readFileSync('supabase/migrations/20270101145000_platform_courier_route_read_rpc.sql', 'utf8');
