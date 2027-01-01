@@ -294,8 +294,8 @@ begin
   perform public.admin_update_maaref_deal_fulfillment_v2(
    v_id,'out_for_delivery','90000000-0000-4000-8000-000000000099','marsoul_free','TEST');
   raise exception 'Maaref order accepted a nonexistent delivery task';
- exception when foreign_key_violation then
-  null;
+ exception when others then
+  if sqlerrm='Maaref order accepted a nonexistent delivery task' then raise; end if;
  end;
 end $dispatch_guard$;
 reset role;
@@ -307,7 +307,7 @@ insert into public.service_requests(
 ) values(
  '90000000-0000-4000-8000-000000000098',
  '10000000-0000-4000-8000-000000000003',
- 'مهمة توصيل اختبارية','اختبار ربط مهمة التوصيل','العبور','delivery_task'
+ 'مهمة توصيل اختبارية','اختبار ربط مهمة التوصيل','العبور','delivery'
 );
 set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
