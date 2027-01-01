@@ -245,6 +245,8 @@ try{
  await customerPage.locator('#bookingDate').fill(date);
  await customerPage.locator('[data-slot]').first().waitFor({timeout:15000});
  await customerPage.locator('[data-slot]').first().click();
+ await customerPage.locator('#customerFullName').fill('Browser Test Player');
+ await customerPage.locator('#customerPhone').fill('01012345678');
  await customerPage.locator('#sendBooking').click();
  await customerPage.getByText('تم إرسال طلبك',{exact:false}).waitFor({timeout:15000});
  await adminPage.locator('#reloadAdminBookings').click();
