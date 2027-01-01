@@ -8,6 +8,7 @@ on:
     paths:
       - "customer.html"
       - "courier.html"
+      - "admin.html"
       - "provider.html"
       - "restaurant.html"
       - "restaurant-checkout.html"
@@ -36,6 +37,7 @@ on:
     paths:
       - "customer.html"
       - "courier.html"
+      - "admin.html"
       - "provider.html"
       - "restaurant.html"
       - "restaurant-checkout.html"
