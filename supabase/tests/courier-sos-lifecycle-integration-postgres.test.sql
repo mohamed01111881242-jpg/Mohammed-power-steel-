@@ -29,7 +29,7 @@ end;
 $$;
 alter table public.test_sos_notifications add constraint test_sos_notification_key_uq unique(idempotency_key);
 
-\i supabase/migrations/20270101130000_harden_courier_sos_lifecycle.sql
+\i supabase/migrations/20270101150000_harden_courier_sos_lifecycle.sql
 
 insert into auth.users values
  ('00000000-0000-4000-8000-000000000001'),
