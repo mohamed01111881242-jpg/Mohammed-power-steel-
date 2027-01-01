@@ -103,7 +103,7 @@ select public.admin_resolve_courier_sos_alert('10000000-0000-4000-8000-000000000
 select public.admin_resolve_courier_sos_alert('10000000-0000-4000-8000-000000000001','resolved','تم التواصل');
 select public.admin_resolve_courier_sos_alert('10000000-0000-4000-8000-000000000001','resolved','تكرار');
 select public.admin_resolve_courier_sos_alert('10000000-0000-4000-8000-000000000002','false_alarm','تمت المراجعة');
-do $
+do $sos_test$
 begin
  begin
   perform public.admin_resolve_courier_sos_alert('10000000-0000-4000-8000-000000000001',null,'حالة فارغة');
@@ -120,7 +120,7 @@ begin
   raise exception 'false alarm was unexpectedly reopened';
  exception when sqlstate '55000' then null;
  end;
-end $$;
+end $sos_test$;
 reset role;
 
 select set_config('test.sos_admin','false',false);
