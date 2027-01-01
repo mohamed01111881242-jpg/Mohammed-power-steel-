@@ -123,6 +123,8 @@ begin
  if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
  select c.team_size,c.status,c.max_teams into v_size,v_status,v_count from public.sports_competitions c where c.id=p_competition_id for update;
  if not found or v_status<>'open' then raise exception 'Competition is not open for registration' using errcode='55000'; end if;
+ perform pg_advisory_xact_lock(hashtextextended(p_competition_id::text||':'||auth.uid()::text,0));
+ if exists(select 1 from public.sports_team_members m join public.sports_teams t on t.id=m.team_id where t.competition_id=p_competition_id and m.user_id=auth.uid()) then raise exception 'You already belong to a team in this competition' using errcode='23505'; end if;
  if (select count(*) from public.sports_teams t where t.competition_id=p_competition_id)>=v_count then
   raise exception 'Competition team limit reached' using errcode='23514';
  end if;
@@ -143,6 +145,7 @@ begin
  if not found then raise exception 'Invalid team invitation' using errcode='22023'; end if;
  select c.status,c.team_size into v_status,v_size from public.sports_competitions c where c.id=v_team.competition_id;
  if v_status<>'open' then raise exception 'Competition registration is closed' using errcode='55000'; end if;
+ perform pg_advisory_xact_lock(hashtextextended(v_team.competition_id::text||':'||auth.uid()::text,0));
  if exists(select 1 from public.sports_team_members m join public.sports_teams t on t.id=m.team_id where t.competition_id=v_team.competition_id and m.user_id=auth.uid()) then
   raise exception 'You already belong to a team in this competition' using errcode='23505';
  end if;
@@ -191,3 +194,74 @@ grant execute on function public.sports_team_create(uuid,text) to authenticated;
 grant execute on function public.sports_team_join_by_qr(uuid) to authenticated;
 grant execute on function public.sports_team_remove_member(uuid,uuid) to authenticated;
 grant execute on function public.sports_admin_set_match_result(uuid,text,integer,integer) to authenticated;
+
+create or replace function public.sports_community_list_team(p_team_id uuid)
+returns table(team_id uuid,team_name text,captain_user_id uuid,member_user_id uuid,member_role text,joined_at timestamptz)
+language plpgsql stable security definer set search_path=''
+as $$
+begin
+ perform public.sports_community_require_enabled();
+ if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
+ if not exists(select 1 from public.sports_team_members m where m.team_id=p_team_id and m.user_id=auth.uid())
+  and not exists(select 1 from public.platform_admins a where a.user_id=auth.uid()) then
+  raise exception 'Team membership required' using errcode='42501';
+ end if;
+ return query select t.id,t.name,t.captain_user_id,m.user_id,m.role,m.joined_at
+ from public.sports_teams t join public.sports_team_members m on m.team_id=t.id
+ where t.id=p_team_id order by (m.role='captain') desc,m.joined_at;
+end $$;
+
+create or replace function public.sports_community_list_matches(p_competition_id uuid)
+returns table(id uuid,home_team text,away_team text,starts_at timestamptz,venue_name text,status text,home_score integer,away_score integer)
+language plpgsql stable security definer set search_path=''
+as $$
+begin
+ perform public.sports_community_require_enabled();
+ return query select m.id,h.name,a.name,m.starts_at,m.venue_name,m.status,m.home_score,m.away_score
+ from public.sports_matches m
+ join public.sports_teams h on h.id=m.home_team_id
+ join public.sports_teams a on a.id=m.away_team_id
+ where m.competition_id=p_competition_id order by m.starts_at,m.id;
+end $$;
+
+create or replace function public.sports_admin_create_match(
+ p_competition_id uuid,p_home_team_id uuid,p_away_team_id uuid,p_starts_at timestamptz,p_venue_name text default ''
+) returns uuid language plpgsql security definer set search_path=''
+as $$
+declare v_id uuid;
+begin
+ perform public.sports_community_require_enabled();
+ if auth.uid() is null or not exists(select 1 from public.platform_admins a where a.user_id=auth.uid()) then
+  raise exception 'Platform administrator access required' using errcode='42501';
+ end if;
+ if p_home_team_id=p_away_team_id then raise exception 'Teams must be different' using errcode='22023'; end if;
+ if not exists(select 1 from public.sports_teams t where t.id=p_home_team_id and t.competition_id=p_competition_id)
+ or not exists(select 1 from public.sports_teams t where t.id=p_away_team_id and t.competition_id=p_competition_id) then
+  raise exception 'Both teams must belong to this competition' using errcode='23503';
+ end if;
+ insert into public.sports_matches(competition_id,home_team_id,away_team_id,starts_at,venue_name)
+ values(p_competition_id,p_home_team_id,p_away_team_id,p_starts_at,coalesce(p_venue_name,'')) returning id into v_id;
+ return v_id;
+end $$;
+
+create or replace function public.sports_admin_set_competition_status(p_competition_id uuid,p_status text)
+returns void language plpgsql security definer set search_path=''
+as $$
+begin
+ perform public.sports_community_require_enabled();
+ if auth.uid() is null or not exists(select 1 from public.platform_admins a where a.user_id=auth.uid()) then
+  raise exception 'Platform administrator access required' using errcode='42501';
+ end if;
+ if p_status not in ('draft','open','locked','completed','cancelled') then raise exception 'Invalid competition status' using errcode='22023'; end if;
+ update public.sports_competitions set status=p_status,updated_at=now() where id=p_competition_id;
+ if not found then raise exception 'Competition not found' using errcode='P0002'; end if;
+end $$;
+
+revoke all on function public.sports_community_list_team(uuid) from public,anon;
+revoke all on function public.sports_community_list_matches(uuid) from public,anon;
+revoke all on function public.sports_admin_create_match(uuid,uuid,uuid,timestamptz,text) from public,anon,authenticated;
+revoke all on function public.sports_admin_set_competition_status(uuid,text) from public,anon,authenticated;
+grant execute on function public.sports_community_list_team(uuid) to authenticated;
+grant execute on function public.sports_community_list_matches(uuid) to authenticated;
+grant execute on function public.sports_admin_create_match(uuid,uuid,uuid,timestamptz,text) to authenticated;
+grant execute on function public.sports_admin_set_competition_status(uuid,text) to authenticated;
