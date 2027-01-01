@@ -6,6 +6,7 @@ on:
       - feature/maaref-takata-experience-20261231
     paths:
       - "supabase/migrations/**"
+      - "supabase/tests/fixtures/main-replay-bootstrap/20261127172531_initial_maaref_platform_schema.sql"
       - ".github/workflows/maaref-full-migration-replay.yml"
   workflow_dispatch:
 
@@ -35,6 +36,13 @@ jobs:
           sed -i 's/^project_id = .*/project_id = "maarefledger"/' supabase/config.toml
           grep '^project_id' supabase/config.toml
 
+      - name: Restore exact original Maaref base schema as CI-only bootstrap
+        run: |
+          # The first legacy migration assumes the original schema.sql was already
+          # applied manually in hosted Supabase. Reuse the exact archived source,
+          # with an earlier CI-only version, so a fresh local database starts honestly.
+          cp supabase/tests/fixtures/main-replay-bootstrap/20261127172531_initial_maaref_platform_schema.sql supabase/migrations/20261126000000_ci_bootstrap_initial_maaref_platform_schema.sql
+
       - name: Start disposable local Supabase stack
         run: supabase start --debug
 
@@ -47,7 +55,7 @@ jobs:
           set -euo pipefail
           expected="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
           applied="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc 'select count(*) from supabase_migrations.schema_migrations')"
-          echo "Committed migration files: $expected"
+          echo "Migration files including one CI-only exact baseline: $expected"
           echo "Applied migration records: $applied"
           test "$applied" = "$expected"
 
