@@ -1557,7 +1557,7 @@ async function loadFreeCourierTasks(){
  for(const task of freeCourierTasks.filter(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status))){
   const info=document.getElementById('free-courier-route-info-'+task.delivery_request_id);if(!info)continue;
   try{
-   const {data:route,error:routeError}=await db.rpc('get_platform_courier_route',{p_delivery_request_id:task.delivery_request_id});
+   const {data:route,error:routeError}=await db.rpc('get_platform_courier_delivery_route',{p_delivery_request_id:task.delivery_request_id});
    if(routeError||!route?.length||route[0].pickup_latitude==null){info.textContent='موقع الاستلام غير متاح لهذه المهمة حاليًا.';continue;}
    const row=route[0],pickup={lat:Number(row.pickup_latitude),lng:Number(row.pickup_longitude)};
    const drop=row.destination_visible&&row.dropoff_latitude!=null?{lat:Number(row.dropoff_latitude),lng:Number(row.dropoff_longitude)}:null;
