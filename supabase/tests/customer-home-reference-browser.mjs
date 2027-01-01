@@ -31,6 +31,16 @@ try {
   const navPosition = await page.locator('.market-bottom-nav').evaluate(el => getComputedStyle(el).position);
   assert.equal(navPosition, 'fixed', 'five-item navigation must remain fixed to the bottom edge');
   assert.equal(await page.locator('#maarefAiWidget').isVisible(), false, 'floating assistant must not cover the approved storefront');
+  assert.equal(await page.locator('#customerRequestFold').evaluate(el => el.open), false, 'long request form must stay collapsed on the discovery home');
+  assert.equal(await page.locator('#customerCommunicationFold').evaluate(el => el.open), false, 'negotiation tools must stay collapsed until requested');
+  const serviceOrder = await page.locator('#sectorButtons .sector').evaluateAll(nodes => nodes.slice(0, 4).map(n => n.innerText.trim()));
+  assert.match(serviceOrder[0], /توصيل طلبات/, 'delivery must be the first service tile');
+  assert.match(serviceOrder[1], /مطاعم ومطابخ/, 'restaurants must be the second service tile');
+  assert.match(serviceOrder[2], /الباص/, 'bus must be the third service tile');
+  assert.equal(await page.locator('body').innerText().then(t => t.includes('Customer mobile shopping flow v4')), false, 'stylesheet comments must not leak into the visible page');
+  await page.locator('#customerRequestFold > summary').click();
+  assert.equal(await page.locator('#customerRequestFold').evaluate(el => el.open), true, 'customer must still be able to expand the full request form');
+  await page.locator('#customerRequestFold > summary').click();
   
   const gridDisplay = await page.locator('#sectorButtons').evaluate(el => getComputedStyle(el).display);
   assert.equal(gridDisplay, 'grid', 'mobile categories must use a grid');
