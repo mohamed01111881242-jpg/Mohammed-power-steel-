@@ -19,6 +19,7 @@ const weeklyCourierScheduleMigration = readFileSync('supabase/migrations/2026123
 const originalWeeklyCourierScheduleMigration = readFileSync('supabase/migrations/20261229232140_add_platform_courier_weekly_schedules.sql', 'utf8');
 const weeklyCourierSchedulePostgresTest = readFileSync('supabase/tests/maaref-courier-weekly-schedule-postgres.test.sql', 'utf8');
 const foodOrderPostgresTest = readFileSync('supabase/tests/maaref-food-order-postgres.test.sql', 'utf8');
+const marketplaceFavoritesMigration = readFileSync('supabase/migrations/20270101150000_customer_marketplace_product_favorites.sql', 'utf8');
 function assertInlineScriptsParse(filename, html) {
   const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
   let parsed = 0;
@@ -52,6 +53,15 @@ assert.match(customer, /p\.placement==='featured'/, 'featured partner deals must
 assert.match(customer, /data-maaref-deal-checkout-form/, 'customer must have a direct Maaref deal checkout form');
 assert.match(theme, /\.maaref-deal-note/, 'partner deals must have a clear terms and price disclosure style');
 assert.match(admin, /platformWholesaleBuyerAdmin/, 'owner dashboard must qualify restaurant wholesale buyers without making them deal partners');
+assert.match(marketplaceFavoritesMigration, /customer_marketplace_product_favorites/, 'customer marketplace favorites must be persisted per account');
+assert.match(marketplaceFavoritesMigration, /user_id = \(select auth\.uid\(\)\)/, 'customers may read only their own marketplace favorites');
+assert.match(marketplaceFavoritesMigration, /save_customer_marketplace_product_favorite/, 'favorite creation must use an authenticated server RPC');
+assert.match(marketplaceFavoritesMigration, /delete_customer_marketplace_product_favorite/, 'favorite removal must use an authenticated server RPC');
+assert.match(marketplaceFavoritesMigration, /p\.status = 'active'[\s\S]*?p\.is_available = true/, 'customers may only favorite active available products');
+assert.match(customer, /customer_marketplace_product_favorites/, 'signed-in customer favorites must synchronize with the account database');
+assert.match(customer, /save_customer_marketplace_product_favorite/, 'saving a favorite must use the server-owned RPC');
+assert.match(customer, /delete_customer_marketplace_product_favorite/, 'removing a favorite must use the server-owned RPC');
+
 assert.match(customer, /id="restaurantCatalog"/, 'customer restaurant catalog section must remain present');
 assert.match(courier, /maaref-courier-mobile-bottom-navigation-v1/, 'courier mobile navigation styling and dock script must remain present');
 assert.match(courier, /id="courierOperations"/, 'courier operational workspace must remain present');
