@@ -69,8 +69,13 @@ end;
 $enabled_availability$;
 insert into public.sports_bookings(id,court_id,customer_user_id,starts_at,ends_at,amount,status)
 values
- ('a4000000-0000-4000-8000-000000000002','a3000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000002',now()+interval '3 days',now()+interval '3 days 1 hour',100,'requested'),
- ('a4000000-0000-4000-8000-000000000003','a3000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000002',now()+interval '4 days',now()+interval '4 days 1 hour',100,'requested');
+ ('a4000000-0000-4000-8000-000000000002','a3000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000002',now()+interval '3 days',now()+interval '3 days 1 hour',100,'support_review'),
+ ('a4000000-0000-4000-8000-000000000003','a3000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000002',now()+interval '4 days',now()+interval '4 days 1 hour',100,'support_review');
+
+-- Support must confirm the player before the facility owner can decide.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000003',true);
+select public.sports_support_confirm_customer_booking('a4000000-0000-4000-8000-000000000003',true,'support confirmed player');
 
 -- Turn the sector off again. Existing customer cancellation and owner review
 -- must continue to work for already-created bookings.
