@@ -90,7 +90,6 @@ try{
  await adminPage.locator('#message').getByText('تم اعتماد المركز.',{exact:false}).waitFor({timeout:15000});
  approvalRows=await request('/rest/v1/sports_facilities?id=eq.'+facilityId+'&select=id,is_approved',{token:platformAdmin.token});
  assert.equal(approvalRows[0].is_approved,true,'platform admin should be able to re-approve the facility');
- await adminContext.close();
 
  async function answerPrompts(answers, action) {
   let index=0;
