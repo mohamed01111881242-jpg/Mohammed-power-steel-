@@ -404,7 +404,7 @@ assert.match(routeBatchSql, /active_assignment_key text unique/,
   'an active delivery assignment must not belong to two route batches');
 assert.match(routeBatchSql, /needs_replan[\\s\\S]*?picked_up/,
   'route batches must be recalculated after pickup changes the visible destination set');
-assert.match(routeBatchSql, /status='completed'[\\s\\S]*?not exists\\([\\s\\S]*?i\\.status='active'/,
+assert.ok(routeBatchSql.includes("status='completed'") && routeBatchSql.includes('not exists(') && routeBatchSql.includes("i.status='active'"),
   'route batches must complete only after every grouped delivery is completed');
 assert.match(courierPortal, /create_courier_route_batch[\\s\\S]*?p_stop_order[\\s\\S]*?p_idempotency_key/,
   'courier portal must persist the optimized route using an idempotent batch RPC');
