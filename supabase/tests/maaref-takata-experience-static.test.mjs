@@ -336,3 +336,33 @@ assert.match(courierPortal, /activeCompanyTasks[\\s\\S]*?activeFreeTasks[\\s\\S]
   'courier portal must build a route only from already accepted tasks and use the optimizer');
 assert.match(courierPortal, /عنوان التسليم لم يُكشف بعد من الخادم/,
   'multi-stop planner must refuse to reveal a delivery destination before server authorization');
+
+const courierSosMigration = readFileSync('supabase/migrations/20261206020000_courier_sos_alerts.sql', 'utf8');
+const courierFinanceMigration = readFileSync('supabase/migrations/20261201270000_delivery_finance_ledger_review.sql', 'utf8');
+const courierWalletMigration = readFileSync('supabase/migrations/20261201240000_courier_leave_wallet_incentives.sql', 'utf8');
+assert.match(courierSosMigration, /create_courier_sos_alert[\\s\\S]*?p_latitude not between -90 and 90[\\s\\S]*?p_longitude not between -180 and 180/,
+  'SOS creation must validate GPS coordinates server-side');
+assert.match(courierSosMigration, /admin_list_courier_sos_alerts[\\s\\S]*?private\\.is_platform_admin/,
+  'SOS location history must be restricted to platform administrators');
+assert.match(courierSosMigration, /admin_resolve_courier_sos_alert[\\s\\S]*?private\\.is_platform_admin/,
+  'only platform administrators may acknowledge or resolve SOS alerts');
+assert.match(courierPortal, /COURIER_OFFLINE_QUEUE_KEY[\\s\\S]*?readCourierOfflineQueue[\\s\\S]*?localStorage/,
+  'courier status updates must have a bounded local offline queue');
+assert.match(courierPortal, /if\\(!user\\|\\|!navigator\\.onLine\\|\\|courierOfflineFlushBusy\\)return/,
+  'offline queue synchronization must wait for an authenticated online session and prevent concurrent flushes');
+assert.match(courierPortal, /window\\.addEventListener\\('online',flushCourierOfflineQueue\\)/,
+  'offline courier status changes must retry when connectivity returns');
+assert.match(courierPortal, /تأكيد الاستلام يحتاج اتصالًا مباشرًا وفحص GPS/,
+  'pickup confirmation must not be queued offline without live GPS verification');
+assert.match(courierFinanceMigration, /unique\\(delivery_request_id,party_type\\)/,
+  'delivery settlement finance entries must be unique per order and party');
+assert.match(courierFinanceMigration, /on conflict\\(delivery_request_id,party_type\\) do nothing/,
+  'settlement retries must not duplicate company or platform finance entries');
+assert.match(courierFinanceMigration, /where id=p_settlement_id for update/,
+  'settlement review must lock the settlement row before changing ledger state');
+assert.match(courierWalletMigration, /unique\\(organization_id,idempotency_key\\)/,
+  'courier wallet ledger must enforce idempotent financial entries');
+assert.match(courierWalletMigration, /courier_wallet_payout_once_idx[\\s\\S]*?unique index/,
+  'a payout request must be posted to the courier wallet at most once');
+assert.match(courierWalletMigration, /where id=p_payout_request_id for update[\\s\\S]*?on conflict do nothing/,
+  'payout settlement must lock the payout request and prevent duplicate debit entries');
