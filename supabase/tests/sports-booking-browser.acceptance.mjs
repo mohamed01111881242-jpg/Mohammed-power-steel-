@@ -305,6 +305,35 @@ try{
  await adminPage.locator('#reloadAdminCommission').click();
  await adminPage.locator('#adminCommissionList').getByText('7.50',{exact:false}).waitFor({timeout:15000});
 
+ // Separate fail-closed sports community: competition, captain, QR join, roster and results.
+ await request('/rest/v1/platform_feature_controls?feature_key=eq.sports_community',{method:'PATCH',key:serviceKey,token:serviceKey,body:{enabled:true},prefer:'return=minimal'});
+ const competitionId=await request('/rest/v1/rpc/sports_admin_create_competition',{method:'POST',token:platformAdmin.token,body:{
+  p_title:tag+' Community Cup',p_description:'Disposable browser acceptance',p_sport_type:'football',p_format:'league',
+  p_city:'Cairo',p_venue_name:'Test venue',p_starts_at:new Date(Date.now()+48*60*60*1000).toISOString(),
+  p_ends_at:new Date(Date.now()+7*24*60*60*1000).toISOString(),p_team_size:2,p_max_teams:8,p_open:true
+ }});
+ const teamA=await request('/rest/v1/rpc/sports_team_create',{method:'POST',token:owner.token,body:{p_competition_id:competitionId,p_team_name:tag+' Team A'}});
+ assert.equal(teamA.length,1,'captain should create a team and receive a QR invitation token');
+ await request('/rest/v1/rpc/sports_team_join_by_qr',{method:'POST',token:customer.token,body:{p_invite_code:teamA[0].invite_code}});
+ const roster=await request('/rest/v1/rpc/sports_community_list_team',{method:'POST',token:owner.token,body:{p_team_id:teamA[0].team_id}});
+ assert.equal(roster.length,2,'captain should see both roster members');
+ const duplicateJoin=await fetch(apiUrl+'/rest/v1/rpc/sports_team_join_by_qr',{method:'POST',headers:{apikey:anonKey,Authorization:'Bearer '+customer.token,'Content-Type':'application/json'},body:JSON.stringify({p_invite_code:teamA[0].invite_code})});
+ assert.ok(!duplicateJoin.ok,'duplicate QR join must be rejected');
+ const teamB=await request('/rest/v1/rpc/sports_team_create',{method:'POST',token:platformAdmin.token,body:{p_competition_id:competitionId,p_team_name:tag+' Team B'}});
+ const matchId=await request('/rest/v1/rpc/sports_admin_create_match',{method:'POST',token:platformAdmin.token,body:{
+  p_competition_id:competitionId,p_home_team_id:teamA[0].team_id,p_away_team_id:teamB[0].team_id,
+  p_starts_at:new Date(Date.now()+72*60*60*1000).toISOString(),p_venue_name:'Test venue'
+ }});
+ await request('/rest/v1/rpc/sports_admin_set_match_result',{method:'POST',token:platformAdmin.token,body:{p_match_id:matchId,p_status:'completed',p_home_score:2,p_away_score:1}});
+ const matches=await request('/rest/v1/rpc/sports_community_list_matches',{method:'POST',token:owner.token,body:{p_competition_id:competitionId}});
+ assert.equal(matches[0].status,'completed');
+ assert.equal(matches[0].home_score,2);
+ const nonAdminCompetition=await fetch(apiUrl+'/rest/v1/rpc/sports_admin_create_competition',{method:'POST',headers:{apikey:anonKey,Authorization:'Bearer '+owner.token,'Content-Type':'application/json'},body:JSON.stringify({
+  p_title:'Forbidden competition',p_description:'',p_sport_type:'football',p_format:'league',p_city:'Cairo',p_venue_name:'',
+  p_starts_at:new Date(Date.now()+48*60*60*1000).toISOString(),p_ends_at:null,p_team_size:5,p_max_teams:8,p_open:true
+ })});
+ assert.ok([401,403].includes(nonAdminCompetition.status),'facility owner must not create platform competitions');
+
  assert.deepEqual(errors,[],`sports browser runtime errors: ${errors.join('; ')}`);
  await ownerPage.screenshot({path:'artifacts/sports-owner-browser.png',fullPage:true});
  await customerPage.screenshot({path:'artifacts/sports-customer-browser.png',fullPage:true});
@@ -313,4 +342,5 @@ try{
 }finally{
  await browser.close();
  await request('/rest/v1/platform_feature_controls?feature_key=eq.sports_bookings',{method:'PATCH',key:serviceKey,token:serviceKey,body:{enabled:false},prefer:'return=minimal'});
+ await request('/rest/v1/platform_feature_controls?feature_key=eq.sports_community',{method:'PATCH',key:serviceKey,token:serviceKey,body:{enabled:false},prefer:'return=minimal'});
 }
