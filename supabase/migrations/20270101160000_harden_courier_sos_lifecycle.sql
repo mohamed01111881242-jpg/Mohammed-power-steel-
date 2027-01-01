@@ -7,7 +7,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path=''
-as $
+as $$
 declare
  v_alert uuid;
  v_org uuid;
@@ -63,7 +63,7 @@ begin
  end;
  return v_alert;
 end;
-$;
+$$;
 revoke all on function public.create_courier_sos_alert(text,uuid,double precision,double precision,text) from public,anon;
 grant execute on function public.create_courier_sos_alert(text,uuid,double precision,double precision,text) to authenticated;
 
