@@ -255,7 +255,9 @@ assert.match(weeklyCourierSchedulePostgresTest, /resubmission did not reset prio
 const platformDealsMigration = readFileSync('supabase/migrations/20270101120000_maaref_platform_deals_and_restaurant_participation.sql', 'utf8');
 const wholesaleDealsMigration = readFileSync('supabase/migrations/20270101133000_maaref_wholesale_deal_direct_sales.sql', 'utf8');
 assert.match(platformDealsMigration, /create table if not exists public\.platform_deals/, 'Maaref owns the deal catalog');
-assert.match(wholesaleDealsMigration, /drop table if exists public\.platform_deal_participations cascade/, 'restaurant participation and execution model must be retired');
+assert.match(wholesaleDealsMigration, /do \$legacy_data_guard\$[\s\S]*?platform_deal_participations contains records[\s\S]*?\$legacy_data_guard\$;/, 'legacy deal data must block destructive model replacement until reconciled');
+assert.match(wholesaleDealsMigration, /drop table if exists public\.platform_deal_participations;/, 'legacy restaurant participation table must be retired without cascading into dependent objects');
+assert.doesNotMatch(wholesaleDealsMigration, /drop table if exists public\.platform_deal_participations cascade/i, 'deal migration must never cascade-delete dependent database objects');
 assert.match(wholesaleDealsMigration, /add column if not exists wholesale_price_egp/, 'Maaref must maintain a separate wholesale price');
 assert.match(wholesaleDealsMigration, /add column if not exists stock_quantity/, 'Maaref must own and control deal stock');
 assert.match(wholesaleDealsMigration, /create table if not exists public\.platform_wholesale_buyers/, 'restaurant wholesale eligibility must be a buyer qualification');
