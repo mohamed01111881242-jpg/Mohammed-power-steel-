@@ -98,7 +98,7 @@ async function activateSession(session){
  user=session.user;
  $('signedIn').textContent='تم تسجيل الدخول: '+user.email;$('signedIn').classList.remove('hidden');
  $('loginForm').classList.add('hidden');$('logout').classList.remove('hidden');
- try{isAdmin=(await call('sports_is_platform_admin'))===true;if(isAdmin){$('adminArea').classList.remove('hidden');await refreshCommunityState()}}catch{}
+ try{isAdmin=(await call('sports_community_is_admin'))===true;if(isAdmin){$('adminArea').classList.remove('hidden');await refreshCommunityState()}}catch{}
  await load();await joinFromLink();
 }
 $('loginForm').onsubmit=async e=>{e.preventDefault();const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){say(error.message,'error');return}await activateSession(data.session)};
