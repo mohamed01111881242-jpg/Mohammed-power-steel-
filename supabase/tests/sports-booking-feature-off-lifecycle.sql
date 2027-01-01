@@ -192,7 +192,7 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004'
 select public.sports_create_booking(
  current_setting('test.court_id')::uuid,'2030-01-07 13:00:00+02'::timestamptz,
  '2030-01-07 14:00:00+02'::timestamptz,'Cash Test Player','01000000004','cash at arrival'
-) as cash_booking_id \\gset
+) as cash_booking_id \gset
 select set_config('test.cash_booking_id', :'cash_booking_id', true);
 reset role;
 set local role authenticated;
