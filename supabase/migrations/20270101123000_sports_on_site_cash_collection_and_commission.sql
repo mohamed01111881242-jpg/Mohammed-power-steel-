@@ -62,6 +62,8 @@ begin
   if v_status<>'completed' or v_ends>now() then
     raise exception 'Record cash collection only after the completed booking' using errcode='55000';
   end if;
+  -- Serialize collection accruals with admin settlements for this facility.
+  perform 1 from public.sports_facilities f where f.id=v_facility for update;
   select coalesce(s.commission_rate,0) into v_rate
     from (select 1) seed
     left join public.sports_facility_commission_settings s on s.facility_id=v_facility;
