@@ -29,6 +29,8 @@ on:
       - "supabase/tests/account-auth-isolation.integration.mjs"
       - "supabase/tests/provider-authenticated-isolation.browser.mjs"
       - "supabase/tests/sports-booking-browser.acceptance.mjs"
+      - "supabase/tests/sports-community-feature-control.sql"
+      - "supabase/tests/sports-community-browser.acceptance.mjs"
       - "sports.html"
       - "sports-owner.html"
       - "sports-community.html"
@@ -739,6 +741,12 @@ jobs:
 
       - name: Verify fail-closed platform feature controls on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/platform-feature-controls-fail-closed.sql
+
+      - name: Verify sports community feature gate and admin-only toggle
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/sports-community-feature-control.sql
+
+      - name: Verify sports community QR, team, match, and standings browser acceptance
+        run: node supabase/tests/sports-community-browser.acceptance.mjs
 
       - name: Verify sports bookings feature gate and lifecycle preservation
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/sports-bookings-feature-enforcement.sql
