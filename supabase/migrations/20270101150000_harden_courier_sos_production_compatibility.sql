@@ -16,7 +16,7 @@ begin
  if auth.uid() is null or not public.admin_check_platform_permission('safety.manage') then
   raise exception 'صلاحية إدارة تنبيهات السلامة مطلوبة' using errcode='42501';
  end if;
- if p_status not in ('acknowledged','resolved','false_alarm') then
+ if p_status is null or p_status not in ('acknowledged','resolved','false_alarm') then
   raise exception 'حالة التنبيه غير صالحة' using errcode='22023';
  end if;
  if length(coalesce(p_note,''))>1000 then
