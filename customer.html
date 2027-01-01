@@ -1080,7 +1080,14 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-platform-a
 
 let marketplaceProductsCache=[],marketplaceProductView='all';
 function getMarketplaceFavorites(){try{return JSON.parse(localStorage.getItem('maaref_product_favorites')||'[]').filter(x=>typeof x==='string');}catch(_){return [];}}
-function setMarketplaceFavorite(id,on){const ids=getMarketplaceFavorites().filter(x=>x!==id);if(on)ids.push(id);try{localStorage.setItem('maaref_product_favorites',JSON.stringify(ids));}catch(_){}}
+function setMarketplaceFavorite(id,on){const ids=getMarketplaceFavorites().filter(x=>x!==id);if(on)ids.push(id);try{localStorage.setItem('maaref_product_favorites',JSON.stringify(ids));}catch(_){}} 
+async function toggleMarketplaceFavorite(id,on){
+ if(user?.id&&db){
+  const {error}=await db.rpc(on?'save_customer_marketplace_product_favorite':'delete_customer_marketplace_product_favorite',{p_product_id:id});
+  if(error)throw error;
+ }
+ setMarketplaceFavorite(id,on);
+}
 function drawMarketplaceProducts(){
  const host=$('#marketplaceProductList');if(!host)return;
  const q=($('#marketplaceProductSearch')?.value||'').trim().toLowerCase(),favorites=getMarketplaceFavorites(),sort=$('#marketplaceProductSort')?.value||'newest';
@@ -1092,12 +1099,17 @@ async function loadMarketplaceProducts(){
  const host=$('#marketplaceProductList');if(!host||!db)return;
  const {data,error}=await db.from('marketplace_products').select('id,title,description,category,price_egp,compare_at_price_egp,image_url,stock_quantity,created_at,organizations(name,city)').eq('status','active').eq('is_available',true).order('created_at',{ascending:false}).limit(60);
  if(error){host.innerHTML='<div class="empty">تعذر تحميل كتالوج المنتجات الآن. حاول مرة أخرى لاحقًا.</div>';return;}
- marketplaceProductsCache=data||[];drawMarketplaceProducts();
+ marketplaceProductsCache=data||[];
+ if(user?.id){
+  const {data:favorites,error:favoriteError}=await db.from('customer_marketplace_product_favorites').select('product_id').eq('user_id',user.id);
+  if(!favoriteError){try{localStorage.setItem('maaref_product_favorites',JSON.stringify((favorites||[]).map(row=>row.product_id)));}catch(_){}}
+ }
+ drawMarketplaceProducts();
 }
 $('#marketplaceProductSearch')?.addEventListener('input',drawMarketplaceProducts);
 $('#marketplaceProductSort')?.addEventListener('change',drawMarketplaceProducts);
 $('#marketplaceProductControls')?.addEventListener('click',e=>{const b=e.target.closest('[data-product-view]');if(!b)return;marketplaceProductView=b.dataset.productView;$('#marketplaceProductControls').querySelectorAll('[data-product-view]').forEach(x=>x.classList.toggle('active',x===b));drawMarketplaceProducts();});
-$('#marketplaceProductList')?.addEventListener('click',e=>{const fav=e.target.closest('[data-favorite-product]');if(fav){const id=fav.dataset.favoriteProduct,on=!getMarketplaceFavorites().includes(id);setMarketplaceFavorite(id,on);drawMarketplaceProducts();return;}const b=e.target.closest('[data-market-product]');if(!b)return;const p=marketplaceProductsCache.find(x=>x.id===b.dataset.marketProduct);if(!p)return;$('#requestKind').value='product';$('#requestDetails').value='أرغب في طلب المنتج التالي: '+p.title+'\nالنشاط: '+(p.organizations?.name||'')+'\nالسعر المعروض: '+Number(p.price_egp||0).toLocaleString('ar-EG')+' جنيه\nيرجى تأكيد التوفر والتفاصيل وموعد التسليم.';if(p.organizations?.city)$('#requestCity').value=p.organizations.city;$('#request').scrollIntoView({behavior:'smooth'});});
+$('#marketplaceProductList')?.addEventListener('click',async e=>{const fav=e.target.closest('[data-favorite-product]');if(fav){const id=fav.dataset.favoriteProduct,on=!getMarketplaceFavorites().includes(id);fav.disabled=true;try{await toggleMarketplaceFavorite(id,on);drawMarketplaceProducts();}catch(err){console.warn('Marketplace favorite was not saved:',err);fav.disabled=false;fav.textContent='تعذر حفظ المفضلة — حاول مجددًا';}return;}const b=e.target.closest('[data-market-product]');if(!b)return;const p=marketplaceProductsCache.find(x=>x.id===b.dataset.marketProduct);if(!p)return;$('#requestKind').value='product';$('#requestDetails').value='أرغب في طلب المنتج التالي: '+p.title+'\nالنشاط: '+(p.organizations?.name||'')+'\nالسعر المعروض: '+Number(p.price_egp||0).toLocaleString('ar-EG')+' جنيه\nيرجى تأكيد التوفر والتفاصيل وموعد التسليم.';if(p.organizations?.city)$('#requestCity').value=p.organizations.city;$('#request').scrollIntoView({behavior:'smooth'});});
 
 const labels={company:'شركة',contractor:'مقاول',workshop:'ورشة',factory:'مصنع',professional:'مهني / صنايعي',supplier:'مورد',restaurant:'مطعم',delivery_company:'شركة توصيل'};
 const customerSectionParam=new URLSearchParams(location.search).get('section');let user=null,providers=[],sector=customerSectionParam||'all',customerOrgId=null,customerOrgUserId=null,customerOrgPromise=null,customerRequestSubmitting=false;
