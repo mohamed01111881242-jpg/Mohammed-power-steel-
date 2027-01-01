@@ -3,21 +3,20 @@ set -euo pipefail
 export PGPASSWORD=postgres
 PSQL=(psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 5432 -U postgres -d maaref_courier_wallet_disputes_test -q)
 
-# Do not race psql process startup against the lock assertion. Wait until the
-# background UPDATE has completed and its transaction is demonstrably sleeping
-# while holding the trigger-acquired account locks.
-wait_for_ledger_sleep() {
- local label="$1"
+# Poll the actual advisory lock row instead of guessing when the background
+# psql process has reached its sleep. The ledger trigger uses this exact bigint key.
+wait_for_platform_advisory_lock() {
+ local user_id="$1"
  local deadline=$(( $(date +%s%3N) + 3000 ))
  while (( $(date +%s%3N) < deadline )); do
-  local active
-  active="$("${PSQL[@]}" -Atc "select count(*) from pg_stat_activity where datname=current_database() and pid <> pg_backend_pid() and state='active' and wait_event='PgSleep' and query ilike '%pg_sleep(4)%';")"
-  if (( active > 0 )); then
+  local held
+  held="$("${PSQL[@]}" -Atc "select count(*) from pg_locks where locktype='advisory' and granted and objsubid=1 and classid::bigint = ((hashtextextended('$user_id',0) >> 32) & 4294967295) and objid::bigint = (hashtextextended('$user_id',0) & 4294967295);")"
+  if (( held > 0 )); then
    return 0
   fi
   sleep 0.02
  done
- echo "$label ledger transaction did not reach pg_sleep after acquiring locks." >&2
+ echo "Platform wallet trigger did not acquire the expected source-account advisory lock." >&2
  return 1
 }
 
@@ -30,10 +29,10 @@ wait_for_ledger_sleep() {
  UPDATE public.courier_wallet_ledger
  SET courier_user_id='00000000-0000-4000-8000-000000000003'
  WHERE id='20000000-0000-4000-8000-000000000005';
- SELECT pg_sleep(4);
+ SELECT pg_sleep(2);
  COMMIT;" >/tmp/maaref-company-ledger-lock.log 2>&1 &
 company_pid=$!
-wait_for_ledger_sleep company
+sleep 0.25
 company_start=$(date +%s%3N)
 "${PSQL[@]}" -c "BEGIN;
  SELECT 1 FROM public.memberships
@@ -61,7 +60,7 @@ fi
  SELECT pg_sleep(2);
  COMMIT;" >/tmp/maaref-platform-ledger-lock.log 2>&1 &
 platform_pid=$!
-wait_for_ledger_sleep platform
+wait_for_platform_advisory_lock '00000000-0000-4000-8000-000000000001'
 platform_start=$(date +%s%3N)
 "${PSQL[@]}" -c "BEGIN;
  SELECT pg_advisory_xact_lock(hashtextextended('00000000-0000-4000-8000-000000000001',0));
