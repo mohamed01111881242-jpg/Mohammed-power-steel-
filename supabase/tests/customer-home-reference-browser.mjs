@@ -38,10 +38,11 @@ try {
   const navPosition = await page.locator('.market-bottom-nav').evaluate(el => getComputedStyle(el).position);
   assert.equal(navPosition, 'fixed', 'five-item navigation must remain fixed to the bottom edge');
   assert.equal(await page.locator('#maarefAiWidget').isVisible(), false, 'floating assistant must not cover the approved storefront');
-  const searchDirection = await page.locator('#searchInput').evaluate(el => ({ direction: getComputedStyle(el).direction, width: el.getBoundingClientRect().width, parentDirection: getComputedStyle(el.parentElement).flexDirection }));
+  const searchDirection = await page.locator('#searchInput').evaluate(el => ({ direction: getComputedStyle(el).direction, width: el.getBoundingClientRect().width, parentDisplay: getComputedStyle(el.parentElement).display, parentColumns: getComputedStyle(el.parentElement).gridTemplateColumns.split(' ').length }));
   assert.equal(searchDirection.direction, 'rtl', 'header search input must be right-to-left');
   assert.ok(searchDirection.width >= 180, 'header search must retain a usable input width on narrow phones');
-  assert.equal(searchDirection.parentDirection, 'row', 'header search must remain a single horizontal row');
+  assert.equal(searchDirection.parentDisplay, 'grid', 'header search must use the compact aligned grid layout');
+  assert.equal(searchDirection.parentColumns, 3, 'header search must reserve aligned icon, input, and action columns');
   const offerFilter = await page.locator('#marketPromotionFilters button.active').evaluate(el => ({ bg: getComputedStyle(el).backgroundColor, color: getComputedStyle(el).color }));
   assert.notEqual(offerFilter.bg, offerFilter.color, 'active offer filter must have readable contrast');
   const promoBox = await page.locator('.maaref-promo-banner').evaluate(el => {
