@@ -1,0 +1,34 @@
+name: Courier SOS production-compatible hardening regression
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/migrations/20270101150000_harden_courier_sos_production_compatibility.sql"
+      - "supabase/tests/courier-sos-production-hardening-regression.sql"
+      - ".github/workflows/courier-sos-hardening-regression.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start disposable PostgreSQL
+        run: |
+          docker run --name maaref-sos-test -e POSTGRES_PASSWORD=postgres -p 5432:5432 -d postgres:16
+          for attempt in $(seq 1 30); do
+            if docker exec maaref-sos-test pg_isready -U postgres; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Copy migration and regression test into disposable database container
+        run: |
+          docker cp supabase/migrations/20270101150000_harden_courier_sos_production_compatibility.sql maaref-sos-test:/tmp/courier-sos-production-hardening.sql
+          docker cp supabase/tests/courier-sos-production-hardening-regression.sql maaref-sos-test:/tmp/courier-sos-production-hardening-regression.sql
+      - name: Run authorization, terminal-state, audit, and notification regression
+        run: docker exec -i maaref-sos-test psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/courier-sos-production-hardening-regression.sql
