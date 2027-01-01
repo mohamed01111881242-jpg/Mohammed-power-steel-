@@ -1,5 +1,6 @@
 -- Maaref Sports community competitions, teams, captaincy and QR invitations.
 -- This is a separate fail-closed feature from sports facility bookings.
+-- Migration version 20270101130100 is intentionally unique across the migration chain.
 insert into public.platform_feature_controls(feature_key,enabled,message)
 values ('sports_community',false,'الدوريات والبطولات الرياضية قيد الاختبار')
 on conflict(feature_key) do nothing;
