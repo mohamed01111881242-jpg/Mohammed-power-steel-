@@ -328,6 +328,12 @@ try{
  const matches=await request('/rest/v1/rpc/sports_community_list_matches',{method:'POST',token:owner.token,body:{p_competition_id:competitionId}});
  assert.equal(matches[0].status,'completed');
  assert.equal(matches[0].home_score,2);
+ const standings=await request('/rest/v1/rpc/sports_community_standings',{method:'POST',token:owner.token,body:{p_competition_id:competitionId}});
+ assert.equal(standings[0].team_id,teamA[0].team_id,'winner should lead the league table');
+ assert.equal(Number(standings[0].points),3,'win should award three points');
+ await request('/rest/v1/rpc/sports_team_remove_member',{method:'POST',token:owner.token,body:{p_team_id:teamA[0].team_id,p_user_id:customer.id}});
+ const updatedRoster=await request('/rest/v1/rpc/sports_community_list_team',{method:'POST',token:owner.token,body:{p_team_id:teamA[0].team_id}});
+ assert.equal(updatedRoster.length,1,'captain should be able to remove a player from the roster');
  const nonAdminCompetition=await fetch(apiUrl+'/rest/v1/rpc/sports_admin_create_competition',{method:'POST',headers:{apikey:anonKey,Authorization:'Bearer '+owner.token,'Content-Type':'application/json'},body:JSON.stringify({
   p_title:'Forbidden competition',p_description:'',p_sport_type:'football',p_format:'league',p_city:'Cairo',p_venue_name:'',
   p_starts_at:new Date(Date.now()+48*60*60*1000).toISOString(),p_ends_at:null,p_team_size:5,p_max_teams:8,p_open:true
