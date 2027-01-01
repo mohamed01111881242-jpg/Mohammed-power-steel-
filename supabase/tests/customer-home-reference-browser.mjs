@@ -30,6 +30,10 @@ try {
   const mobileLayout = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   assert.ok(mobileLayout.content <= mobileLayout.viewport + 1, 'mobile storefront must not overflow horizontally');
   assert.equal(await page.locator('.maaref-promo-art').isVisible(), true, 'food artwork must be visible');
+  assert.equal(await page.locator('.maaref-burger-illustration i').count(), 5, 'food banner must render the layered burger artwork, not a placeholder emoji');
+  assert.equal(await page.locator('.maaref-burger-chip').isVisible(), true, 'food artwork must include its compact offer label');
+  const categoryGeometry = await page.locator('#sectorButtons .sector').evaluateAll(nodes => nodes.map(el => ({ width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height })));
+  assert.ok(categoryGeometry.every(x => x.width > 65 && x.height >= 95), 'all category tiles must have consistent, comfortable mobile touch targets');
   assert.match(await page.locator('#customerFoodHome > summary').innerText(), /المطاعم الأكثر طلبًا/, 'restaurant discovery must use the approved popular restaurants heading');
   const navPosition = await page.locator('.market-bottom-nav').evaluate(el => getComputedStyle(el).position);
   assert.equal(navPosition, 'fixed', 'five-item navigation must remain fixed to the bottom edge');
