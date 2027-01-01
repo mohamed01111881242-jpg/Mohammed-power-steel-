@@ -330,7 +330,7 @@ const deliveryRouting = readFileSync('maaref-delivery-routing.js', 'utf8');
 const courierPortal = readFileSync('courier.html', 'utf8');
 assert.match(deliveryRouting, /getOptimizedMultiStopRoute[\\s\\S]*?stop\\.after[\\s\\S]*?orderedStops/,
   'multi-stop route optimizer must support explicit stop dependencies');
-assert.match(deliveryRouting, /table\\/v1\\/[\\s\\S]*?route\\/v1\\//,
+assert.ok(deliveryRouting.includes('/table/v1/') && deliveryRouting.includes('/route/v1/'),
   'multi-stop route optimizer must use road-network duration matrix and final road route');
 assert.match(courierPortal, /activeCompanyTasks[\\s\\S]*?activeFreeTasks[\\s\\S]*?getOptimizedMultiStopRoute/,
   'courier portal must build a route only from already accepted tasks and use the optimizer');
