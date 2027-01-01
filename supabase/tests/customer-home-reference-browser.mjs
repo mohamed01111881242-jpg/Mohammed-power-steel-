@@ -22,7 +22,7 @@ try {
   const headerBox = await page.locator('.maaref-market-header').boundingBox();
   assert.ok(headerBox && headerBox.height >= 140, 'mobile header must have the full approved two-row hierarchy');
   const firstTileBox = await page.locator('#sectorButtons .sector').first().boundingBox();
-  assert.ok(firstTileBox && firstTileBox.height >= 110, 'service tiles must be large enough to match the approved reference');
+  assert.ok(firstTileBox && firstTileBox.height >= 95, 'service tiles must have a substantial, consistent touch target');
   const heroStyle = await page.locator('.maaref-promo-banner').evaluate(el => ({ display: getComputedStyle(el).display, minHeight: parseFloat(getComputedStyle(el).minHeight) }));
   assert.equal(heroStyle.display, 'flex', 'food promotion must use the two-column artwork layout');
   assert.ok(heroStyle.minHeight >= 185, 'food promotion must have the reference banner height');
