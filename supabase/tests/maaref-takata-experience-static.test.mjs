@@ -381,7 +381,7 @@ assert.match(courierPortal, /get_my_courier_income_forecast[\\s\\S]*?estimated_n
 assert.match(courierPortal, /ownerUserId:user\\.id[\\s\\S]*?courierOfflineQueue/,
   'offline courier actions must be scoped to the signed-in courier account');
 
-const platformRouteRpc = readFileSync('supabase/migrations/20270101120000_platform_courier_route_read_rpc.sql', 'utf8');
+const platformRouteRpc = readFileSync('supabase/migrations/20270101145000_platform_courier_route_read_rpc.sql', 'utf8');
 assert.match(platformRouteRpc, /a\\.courier_user_id=auth\\.uid\\(\\)/,
   'free courier route access must be restricted to the assigned courier');
 assert.match(platformRouteRpc, /case when v_status in \\('picked_up','heading_to_customer','delivered'\\)/,
