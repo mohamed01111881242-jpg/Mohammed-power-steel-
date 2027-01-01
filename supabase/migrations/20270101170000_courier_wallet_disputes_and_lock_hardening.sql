@@ -277,19 +277,23 @@ begin
    reviewed_by=auth.uid(),reviewed_at=now()
   where id=p_dispute_id;
  else
-  if exists(select 1 from public.courier_wallet_ledger l where l.reversal_of=v_entry.id) then
-   raise exception 'توجد حركة عكس مسجلة بالفعل لهذه الحركة؛ يلزم فحصها يدويًا' using errcode='23505';
+  -- A pending_review entry has never affected the posted balance, so reversing
+  -- it must not create a posted debit. Only posted entries need an offsetting row.
+  if v_dispute.previous_entry_status='posted' then
+   if exists(select 1 from public.courier_wallet_ledger l where l.reversal_of=v_entry.id) then
+    raise exception 'توجد حركة عكس مسجلة بالفعل لهذه الحركة؛ يلزم فحصها يدويًا' using errcode='23505';
+   end if;
+   insert into public.courier_wallet_ledger(
+    organization_id,courier_user_id,delivery_request_id,entry_type,amount_egp,
+    status,description,idempotency_key,created_by,reviewed_by,reviewed_at,reversal_of
+   ) values(
+    v_entry.organization_id,v_entry.courier_user_id,v_entry.delivery_request_id,
+    'reversal',-v_entry.amount_egp,'posted',
+    'عكس حركة مالية بعد اعتماد الاعتراض: '||v_dispute.id::text,
+    'wallet-dispute-reversal:'||v_dispute.id::text,
+    auth.uid(),auth.uid(),now(),v_entry.id
+   );
   end if;
-  insert into public.courier_wallet_ledger(
-   organization_id,courier_user_id,delivery_request_id,entry_type,amount_egp,
-   status,description,idempotency_key,created_by,reviewed_by,reviewed_at,reversal_of
-  ) values(
-   v_entry.organization_id,v_entry.courier_user_id,v_entry.delivery_request_id,
-   'reversal',-v_entry.amount_egp,'posted',
-   'عكس حركة مالية بعد اعتماد الاعتراض: '||v_dispute.id::text,
-   'wallet-dispute-reversal:'||v_dispute.id::text,
-   auth.uid(),auth.uid(),now(),v_entry.id
-  );
   update public.courier_wallet_ledger
   set status='reversed',reviewed_by=auth.uid(),reviewed_at=now()
   where id=v_entry.id;
