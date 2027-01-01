@@ -121,7 +121,7 @@ select public.sports_create_booking(
  '2030-01-07 11:00:00+02'::timestamptz,'Test Customer One','01000000001','first customer'
 ) as booking_id \gset
 select set_config('test.booking_id', :'booking_id', true);
-do $
+do $$
 begin
  if not exists(
    select 1 from public.sports_bookings
@@ -131,8 +131,8 @@ begin
  ) then
   raise exception 'Booking did not persist the player's required contact details';
  end if;
-end $;
-do $
+end $$;
+do $$
 begin
  begin
   perform public.sports_create_booking(
@@ -143,7 +143,7 @@ begin
  exception when sqlstate '23P01' then
   null;
  end;
-end $;
+end $$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
@@ -151,7 +151,7 @@ select public.sports_support_confirm_customer_booking(current_setting('test.book
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',true);
-do $
+do $$
 begin
  if not exists(select 1 from public.sports_list_my_bookings()
    where id=current_setting('test.booking_id')::uuid and is_customer) then
