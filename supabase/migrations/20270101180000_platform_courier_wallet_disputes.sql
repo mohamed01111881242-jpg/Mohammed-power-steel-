@@ -24,6 +24,12 @@ create index if not exists platform_courier_wallet_disputes_status_idx
  on public.platform_courier_wallet_disputes(status,created_at desc);
 alter table public.platform_courier_wallet_disputes enable row level security;
 revoke all on public.platform_courier_wallet_disputes from public,anon,authenticated;
+grant select on public.platform_courier_wallet_disputes to authenticated;
+drop policy if exists platform_courier_wallet_disputes_select_own on public.platform_courier_wallet_disputes;
+create policy platform_courier_wallet_disputes_select_own
+ on public.platform_courier_wallet_disputes
+ for select to authenticated
+ using ((select auth.uid())=courier_user_id);
 
 -- A disputed credit is excluded from spendable balance while the dispute is
 -- open. A disputed deduction remains charged until upheld or reversed; this is
