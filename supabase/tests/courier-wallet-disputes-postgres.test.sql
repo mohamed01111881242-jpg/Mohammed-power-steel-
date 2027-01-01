@@ -34,9 +34,34 @@ create table public.courier_wallet_ledger(
  unique(organization_id,idempotency_key)
 );
 create table public.platform_courier_wallet_ledger(
- id uuid primary key default gen_random_uuid(),courier_user_id uuid,entry_type text,
- amount_egp numeric(12,2),status text,created_at timestamptz default now()
+ id uuid primary key default gen_random_uuid(),courier_user_id uuid not null references auth.users(id),
+ delivery_request_id uuid,entry_type text not null check(entry_type in ('earning','bonus','adjustment','deduction')),
+ amount_egp numeric(12,2) not null check(amount_egp>0),
+ status text not null default 'pending' check(status in ('pending','approved','paid','reversed')),
+ description text not null default '',created_at timestamptz default now()
 );
+alter table public.platform_courier_wallet_ledger enable row level security;
+grant select on public.platform_courier_wallet_ledger to authenticated;
+create policy platform_wallet_select_own on public.platform_courier_wallet_ledger
+ for select to authenticated using(courier_user_id=auth.uid());
+create table public.platform_courier_profiles(
+ user_id uuid primary key references auth.users(id),display_name text,phone text,approval_status text
+);
+create table public.platform_courier_payout_requests(
+ id uuid primary key default gen_random_uuid(),courier_user_id uuid not null references auth.users(id),
+ amount_egp numeric(12,2) not null check(amount_egp>0),note text not null default '',
+ status text not null default 'pending' check(status in ('pending','approved','rejected','paid')),
+ reviewed_by uuid references auth.users(id),reviewed_at timestamptz,review_note text not null default '',
+ paid_at timestamptz,created_at timestamptz not null default now()
+);
+alter table public.platform_courier_payout_requests enable row level security;
+grant select on public.platform_courier_payout_requests to authenticated;
+create policy platform_payout_select_own on public.platform_courier_payout_requests
+ for select to authenticated using(courier_user_id=auth.uid());
+create or replace function public.admin_check_platform_permission(p_permission text)
+returns boolean language sql stable as $$
+ select auth.uid()='00000000-0000-4000-8000-000000000001'::uuid
+$$;
 
 \i supabase/migrations/20270101170000_courier_wallet_disputes_and_lock_hardening.sql
 
@@ -44,6 +69,14 @@ insert into auth.users values
  ('00000000-0000-4000-8000-000000000001'),
  ('00000000-0000-4000-8000-000000000002'),
  ('00000000-0000-4000-8000-000000000003');
+insert into public.platform_courier_profiles(user_id,display_name,phone,approval_status)
+values('00000000-0000-4000-8000-000000000002','مندوب حر للاختبار','01000000002','approved');
+insert into public.platform_courier_wallet_ledger(id,courier_user_id,entry_type,amount_egp,status,description)
+values
+ ('31000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','earning',30,'approved','أجرة توصيل'),
+ ('31000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000002','deduction',5,'approved','خصم'),
+ ('31000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000002','bonus',10,'pending','مكافأة معلقة');
+\i supabase/migrations/20270101180000_platform_courier_wallet_disputes.sql
 insert into public.organizations values
  ('10000000-0000-4000-8000-000000000001','delivery_company'),
  ('10000000-0000-4000-8000-000000000002','delivery_company');
