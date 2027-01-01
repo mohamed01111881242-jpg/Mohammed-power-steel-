@@ -56,7 +56,8 @@ insert into public.courier_wallet_ledger(id,organization_id,courier_user_id,entr
 values
  ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','earning',25,'posted','أجرة توصيل','earning-1'),
  ('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','deduction',-5,'posted','خصم','deduction-1'),
- ('20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','bonus',8,'pending_review','مكافأة معلقة','bonus-1');
+ ('20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','bonus',8,'pending_review','مكافأة معلقة','bonus-1'),
+ ('20000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000002','bonus',12,'pending_review','مكافأة معلقة أخرى','bonus-2');
 
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
@@ -159,6 +160,29 @@ begin
   raise exception 'upholding dispute did not restore the original pending state';
  end if;
 end $$;
+
+-- Reversing a pending_review amount must not create a posted debit because it never entered the posted balance.
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+do $
+declare v_dispute uuid;
+begin
+ v_dispute:=public.create_my_courier_wallet_dispute(
+  '10000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000004','قيمة المكافأة المعلقة غير مستحقة وفق شروط الحملة'
+ );
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+ perform public.review_company_courier_wallet_dispute(v_dispute,'reverse','تم رفض المكافأة قبل ترحيلها');
+end $;
+reset role;
+do $
+begin
+ if (select status from public.courier_wallet_ledger where id='20000000-0000-4000-8000-000000000004')<>'reversed' then
+  raise exception 'pending entry should be marked reversed';
+ end if;
+ if exists(select 1 from public.courier_wallet_ledger where reversal_of='20000000-0000-4000-8000-000000000004') then
+  raise exception 'a pending, never-posted entry must not create a posted reversal debit';
+ end if;
+end $;
 
 -- The symmetric account-lock triggers must remain attached to both ledger sources.
 reset role;
