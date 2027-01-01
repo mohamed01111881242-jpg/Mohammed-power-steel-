@@ -184,6 +184,52 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
 select public.sports_support_confirm_customer_booking(current_setting('test.adjacent_booking_id')::uuid,true,'support confirmed second player');
+
+-- Verify on-arrival cash collection, rate snapshot, and commission settlement.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',true);
+select public.sports_create_booking(
+ current_setting('test.court_id')::uuid,'2030-01-07 13:00:00+02'::timestamptz,
+ '2030-01-07 14:00:00+02'::timestamptz,'Cash Test Player','01000000004','cash at arrival'
+) as cash_booking_id \\gset
+select set_config('test.cash_booking_id', :'cash_booking_id', true);
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+select public.sports_support_confirm_customer_booking(current_setting('test.cash_booking_id')::uuid,true,'cash test player confirmed');
+select public.sports_admin_set_facility_commission_rate(current_setting('test.facility_id')::uuid,10);
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
+select public.sports_owner_update_booking(current_setting('test.cash_booking_id')::uuid,'confirmed','venue accepted');
+reset role;
+update public.sports_bookings set starts_at=now()-interval '1 minute',ends_at=now()+interval '59 minutes'
+where id=current_setting('test.cash_booking_id')::uuid;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
+select * from public.sports_owner_record_booking_collection(current_setting('test.cash_booking_id')::uuid,'cash received at arrival');
+do $cash_duplicate$
+begin
+ begin
+  perform public.sports_owner_record_booking_collection(current_setting('test.cash_booking_id')::uuid,'duplicate attempt');
+  raise exception 'Duplicate cash collection unexpectedly succeeded';
+ exception when sqlstate '23505' then null;
+ end;
+end $cash_duplicate$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+select public.sports_admin_record_commission_settlement(
+ current_setting('test.facility_id')::uuid,10,'c1000000-0000-4000-8000-000000000001'::uuid,'cash-test','settlement test'
+);
+do $commission_balance$
+begin
+ if not exists(select 1 from public.sports_admin_list_commission_accounts()
+   where facility_id=current_setting('test.facility_id')::uuid and commission_due=10 and commission_received=10 and outstanding=0) then
+  raise exception 'Commission receivable and settlement ledger do not reconcile';
+ end if;
+end $commission_balance$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',true);
