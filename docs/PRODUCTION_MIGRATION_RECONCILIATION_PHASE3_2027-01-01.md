@@ -168,6 +168,10 @@ Added `supabase/tests/commercial-tenant-role-matrix.test.sql` and wired it into 
 
 The role-matrix run exposed missing dependencies `restaurant_pickup_locations` and `whatsapp_inbox`, plus the missing `organizations.is_listed` prerequisite. Their hosted migrations were restored in historical order. The current full replay [53123938992](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/53123938992) passed with **341 expected / 341 applied** migrations, core objects, the commercial security contract, and the tenant branch role-matrix test. The customer/courier experience workflow [53123939048](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/53123939048) also passed.
 
+## Live production permission gap
+
+Read-only inspection of the live production definitions for `public.commercial_tenant_create_branch` and `public.commercial_tenant_branch_dashboard` confirmed that neither currently checks `tenant.manage_branches` independently. The release branch contains the forward migration `20270101200000_commercial_require_branch_management_permission.sql`, which adds that delegated permission check while preserving tenant-row quota serialization. It has **not** been applied to production. Do not enable delegated branch-management access in production until the full migration reconciliation is complete and the forward migration is safely deployed.
+
 ## Release gate
 
 The production migration-history mismatch is **reduced but not resolved**. The branch is not approved for production migration push, PR merge, or deployment. The food-order release flag remains disabled. Continue only after the remaining source provenance and role-matrix gates pass.
