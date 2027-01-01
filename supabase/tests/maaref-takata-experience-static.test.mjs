@@ -415,3 +415,5 @@ assert.match(courierForecastSql, /lock_platform_courier_wallet_ledger[\\s\\S]*?p
   'platform wallet ledger postings must serialize with platform payout reservations');
 assert.match(courierForecastSql, /lock_company_courier_wallet_ledger[\\s\\S]*?public\\.memberships[\\s\\S]*?for update/,
   'company wallet ledger postings must serialize with company payout reservations');
+assert.doesNotMatch(courierPortal, /get_platform_courier_route/,
+  'all free courier route reads must use the dedicated assignment-scoped RPC');
