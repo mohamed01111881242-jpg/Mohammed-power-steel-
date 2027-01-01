@@ -422,3 +422,8 @@ assert.match(courierForecastSql, /filter\\(where status in \\('approved','paid'\
   'pending courier earnings must not be included in spendable wallet balance');
 assert.match(courierForecastSql, /pending_entries',v_pending[\\s\\S]*?available_balance/,
   'pending wallet activity must be reported separately from spendable balance');
+
+assert.match(courierSosSql, /create_courier_sos_alert[\\s\\S]*?exception when others then[\\s\\S]*?raise warning/,
+  'SOS reports must persist even when admin notification enqueue fails');
+assert.match(courierSosSql, /admin_resolve_courier_sos_alert[\\s\\S]*?exception when others then[\\s\\S]*?raise warning/,
+  'SOS status transitions must persist even when courier notification enqueue fails');
