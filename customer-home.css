@@ -286,7 +286,7 @@ a{color:var(--m-green)}
  .discovery-grid .sector{min-height:96px;gap:3px;padding:6px 2px;border-radius:14px}
  .discovery-grid .sector>span{width:39px;height:39px;border-radius:12px;font-size:25px}
  .discovery-grid .sector strong{font-size:10px}
- .hero.maaref-hero.maaref-promo-banner{margin:10px 0 14px;padding:13px 12px;gap:7px}
+ .hero.maaref-hero.maaref-promo-banner{min-height:210px;margin:10px 0 14px;padding:13px 12px;gap:7px}
  .hero h1{margin:4px 0;font-size:20px;line-height:1.25}
  .hero p{margin:2px 0 5px;font-size:9px;line-height:1.5}
  .hero-actions{gap:5px;margin-top:5px}
