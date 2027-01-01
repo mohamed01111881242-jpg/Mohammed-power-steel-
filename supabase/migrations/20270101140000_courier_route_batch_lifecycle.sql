@@ -282,7 +282,7 @@ begin
   for v_batch_id in
    select distinct i.batch_id from public.courier_route_batch_items i
    join public.courier_route_batches b on b.id=i.batch_id
-   where i.courier_source=v_source and i.assignment_id=new.id and b.status='active'
+   where i.courier_source=v_source and i.assignment_id=new.id and b.status in ('active','needs_replan')
   loop
    update public.courier_route_batch_items set status='cancelled',active_assignment_key=null
    where batch_id=v_batch_id and status='active';
