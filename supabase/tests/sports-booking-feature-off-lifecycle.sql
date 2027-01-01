@@ -121,6 +121,18 @@ select public.sports_create_booking(
  '2030-01-07 11:00:00+02'::timestamptz,'first customer'
 ) as booking_id \gset
 select set_config('test.booking_id', :'booking_id', true);
+do $
+begin
+ begin
+  perform public.sports_create_booking(
+   current_setting('test.court_id')::uuid,'2030-01-07 10:00:00+02'::timestamptz,
+   '2030-01-07 11:00:00+02'::timestamptz,'overlap while support review'
+  );
+  raise exception 'Overlapping support-review booking unexpectedly succeeded';
+ exception when sqlstate '23P01' then
+  null;
+ end;
+end $;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
