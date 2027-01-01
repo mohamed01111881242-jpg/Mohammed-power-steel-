@@ -46,7 +46,7 @@
   <button id="signOut" class="light hidden" style="margin-top:9px">تسجيل الخروج</button>
  </div>
  <div class="card"><h2>حجوزاتي</h2><div id="myBookings" class="list"><div class="empty">سجّل الدخول لعرض حجوزاتك.</div></div></div>
- <div class="notice">طلب الحجز يظل «بانتظار موافقة الملعب» إلى أن يقبله صاحب الملعب. العميل يدفع قيمة الحجز مباشرةً لمسؤول الملعب عند الحضور، ولا يوجد دفع إلكتروني مسبق.</div>
+ <div class="notice">طلب الحجز يمر أولًا على دعم معارف للتواصل معك وتأكيد البيانات والموعد، وبعد تأكيدك يُرسل لمسؤول الملعب للتحقق من التوافر. العميل يدفع قيمة الحجز مباشرةً لمسؤول الملعب عند الحضور، ولا يوجد دفع إلكتروني مسبق.</div>
 </aside>
 </div>
 </main>
@@ -109,7 +109,7 @@ async function refreshBookings(){
  if(error){$('myBookings').innerHTML='<div class="empty">تعذر تحميل الحجوزات.</div>';return;}
  const mine=(data||[]).filter(x=>x.is_customer===true);
  if(!mine.length){$('myBookings').innerHTML='<div class="empty">لسه مفيش حجوزات مسجلة.</div>';return;}
- $('myBookings').innerHTML=mine.map(b=>'<article class="booking"><strong>'+esc(b.facility_name)+' · '+esc(b.court_name)+'</strong><div class="muted">'+formatDate(b.starts_at)+' · '+formatTime(b.starts_at)+' – '+formatTime(b.ends_at)+'</div><div><b>'+Number(b.amount).toFixed(2)+' جنيه</b> · '+esc(b.status)+'</div><div class="muted">'+(b.cash_collected?'تم تسجيل استلام المبلغ لدى الملعب':(b.status==='requested'||b.status==='confirmed'?'الدفع مباشرة لمسؤول الملعب عند الحضور':b.status==='completed'?'بانتظار تسجيل التحصيل من مسؤول الملعب':''))+'</div>'+(b.status==='requested'||b.status==='confirmed'?'<div class="actions"><button class="light" data-cancel="'+esc(b.id)+'">إلغاء الحجز</button></div>':'')+'</article>').join('');
+ $('myBookings').innerHTML=mine.map(b=>'<article class="booking"><strong>'+esc(b.facility_name)+' · '+esc(b.court_name)+'</strong><div class="muted">'+formatDate(b.starts_at)+' · '+formatTime(b.starts_at)+' – '+formatTime(b.ends_at)+'</div><div><b>'+Number(b.amount).toFixed(2)+' جنيه</b> · '+esc(b.status)+'</div><div class="muted">'+(b.cash_collected?'تم تسجيل استلام المبلغ لدى الملعب':(['requested','support_review','owner_confirmation_pending','confirmed'].includes(b.status)?'الدفع مباشرة لمسؤول الملعب عند الحضور':b.status==='completed'?'بانتظار تسجيل التحصيل من مسؤول الملعب':''))+'</div>'+(['requested','support_review','owner_confirmation_pending','confirmed'].includes(b.status)?'<div class="actions"><button class="light" data-cancel="'+esc(b.id)+'">إلغاء الحجز</button></div>':'')+'</article>').join('');
  $('myBookings').querySelectorAll('[data-cancel]').forEach(b=>b.addEventListener('click',()=>cancelBooking(b.dataset.cancel)));
 }
 async function cancelBooking(id){
@@ -123,8 +123,8 @@ $('sendBooking').addEventListener('click',async()=>{
  $('sendBooking').disabled=true;$('bookingMessage').textContent='جاري إرسال طلب الحجز...';
  const {data,error}=await db.rpc('sports_create_booking',{p_court_id:selectedCourt.id,p_starts_at:selectedSlot.starts_at,p_ends_at:selectedSlot.ends_at,p_customer_note:$('customerNote').value.trim()});
  if(error){$('bookingMessage').textContent='';message(error.message,'error');$('sendBooking').disabled=false;await loadAvailability();return;}
- $('bookingMessage').textContent='تم إرسال طلبك. الحجز في انتظار موافقة الملعب.';
- message('تم إرسال طلب الحجز بنجاح. تابع حالته من «حجوزاتي».','ok');selectedSlot=null;$('slotList').innerHTML='<div class="empty">تم إرسال الطلب. اختر موعدًا آخر إذا احتجت.</div>';await refreshBookings();$('sendBooking').disabled=true;
+ $('bookingMessage').textContent='تم إرسال طلبك. دعم معارف سيتواصل معك لتأكيد البيانات والموعد قبل إرساله لمسؤول الملعب.';
+ message('تم إرسال طلبك إلى دعم معارف. سنتواصل معك لتأكيد البيانات والموعد قبل عرضه على مسؤول الملعب.','ok');selectedSlot=null;$('slotList').innerHTML='<div class="empty">تم إرسال الطلب. اختر موعدًا آخر إذا احتجت.</div>';await refreshBookings();$('sendBooking').disabled=true;
 });
 $('bookingDate').addEventListener('change',loadAvailability);$('durationHint').addEventListener('change',loadAvailability);
 $('searchFacilities').addEventListener('click',loadFacilities);$('clearFilters').addEventListener('click',()=>{$('cityFilter').value='';$('sportFilter').value='';loadFacilities();});
