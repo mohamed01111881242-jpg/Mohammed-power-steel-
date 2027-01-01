@@ -33,7 +33,8 @@ permissions:
   contents: read
 
 concurrency:
-  # Serialize push and PR replays into one disposable PostgreSQL runner.
+  # Keep production-migration replay independent from the sports replay.
+  # Each workflow uses a dedicated high-port range for disposable Supabase.
   group: maaref-main-delivery-promotion
   cancel-in-progress: false
 
