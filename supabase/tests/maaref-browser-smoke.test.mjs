@@ -65,7 +65,11 @@ window.supabase = {
         signOut: async () => ({ error: null })
       },
       from: (table) => query(table),
-      rpc: async () => ({ data: null, error: null }),
+      rpc: async (name, args) => {
+        window.__MAAREF_RPC_CALLS = window.__MAAREF_RPC_CALLS || [];
+        window.__MAAREF_RPC_CALLS.push({ name, args });
+        return { data: null, error: null };
+      },
       channel: () => ({ on() { return this; }, subscribe() { return this; } }),
       removeChannel() {},
       storage: { from: () => ({
@@ -110,8 +114,11 @@ try {
       }
       return route.abort();
     });
-    if (file === 'restaurant.html') {
-      await page.addInitScript(() => { window.__MAAREF_TEST_SESSION = true; });
+    if (file === 'restaurant.html' || file === 'restaurant-checkout.html') {
+      await page.addInitScript(() => {
+        window.__MAAREF_TEST_SESSION = true;
+        window.__MAAREF_RPC_CALLS = [];
+      });
     }
     await page.goto(base + '/' + file, { waitUntil: 'domcontentloaded' });
     await page.locator('body').waitFor({ state: 'visible' });
@@ -155,8 +162,14 @@ try {
       assert.ok(await page.locator('#courierOperations').count() > 0, 'courier operational workspace should be present');
     }
     if (file === 'restaurant-checkout.html') {
-      await page.locator('#checkoutForm').waitFor({ state: 'attached' });
+      await page.locator('#checkoutForm').waitFor({ state: 'visible' });
       await page.locator('#savedAddressBook').waitFor({ state: 'attached' });
+      const confirmOrder = page.locator('#confirmOrder');
+      assert.equal(await confirmOrder.isDisabled(), true, 'food checkout must remain disabled until the atomic release gate is approved');
+      assert.match(await page.locator('#orderStatus').innerText(), /متوقف مؤقتًا/, 'checkout must explain why order submission is paused');
+      await page.locator('#checkoutForm').evaluate(form => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+      assert.match(await page.locator('#orderStatus').innerText(), /لم يتم تنفيذ أي عملية حفظ/, 'blocked checkout must explain that no order data was written');
+      assert.deepEqual(await page.evaluate(() => window.__MAAREF_RPC_CALLS), [], 'blocked checkout must not call any Supabase RPC');
     }
     await page.close();
   }
