@@ -442,5 +442,8 @@ assert.match(courierWalletDisputesSql, /review_company_courier_wallet_dispute[\\
   'approved wallet disputes must create an exactly offsetting reversal ledger entry');
 assert.match(courierWalletDisputesSql, /v_old_org[\\s\\S]*?v_new_org[\\s\\S]*?order by m\.organization_id,m\.user_id[\\s\\S]*?for update/,
   'company ledger account moves must lock both old and new courier memberships deterministically');
-assert.match(courierWalletDisputesSql, /unnest\(array\\[v_old_user,v_new_user\\]\\)[\\s\\S]*?order by x\.user_id[\\s\\S]*?pg_advisory_xact_lock/,
+assert.match(courierWalletDisputesSql, /unnest\(array\[v_old_user,v_new_user\]\)[\s\S]*?order by x\.user_id[\s\S]*?pg_advisory_xact_lock/,
   'platform ledger account moves must lock both old and new courier accounts deterministically');
+
+assert.match(courierPortal, /list_my_courier_wallet_entries[\\s\\S]*?data-wallet-dispute[\\s\\S]*?create_my_courier_wallet_dispute/,
+  'company courier portal must display wallet entries and submit a scoped dispute request');
