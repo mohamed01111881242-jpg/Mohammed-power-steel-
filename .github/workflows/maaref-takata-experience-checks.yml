@@ -16,6 +16,7 @@ on:
       - "maaref-takata-experience.css"
       - "supabase/tests/maaref-takata-experience-static.test.mjs"
       - "supabase/tests/maaref-browser-smoke.test.mjs"
+      - "supabase/tests/maaref-delivery-routing.test.mjs"
       - "supabase/tests/maaref-live-tracking-postgres.test.sql"
       - "supabase/tests/maaref-courier-weekly-schedule-postgres.test.sql"
       - "supabase/tests/courier-shift-conflict-postgres.test.sql"
@@ -35,6 +36,7 @@ on:
       - "maaref-takata-experience.css"
       - "supabase/tests/maaref-takata-experience-static.test.mjs"
       - "supabase/tests/maaref-browser-smoke.test.mjs"
+      - "supabase/tests/maaref-delivery-routing.test.mjs"
       - "supabase/tests/maaref-live-tracking-postgres.test.sql"
       - "supabase/tests/maaref-courier-weekly-schedule-postgres.test.sql"
       - "supabase/tests/courier-shift-conflict-postgres.test.sql"
@@ -90,6 +92,8 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
+      - name: Run deterministic multi-stop routing tests
+        run: node supabase/tests/maaref-delivery-routing.test.mjs
       - name: Run offline Chromium smoke tests
         run: node supabase/tests/maaref-browser-smoke.test.mjs
       - name: Verify shared experience layer and operational controls
