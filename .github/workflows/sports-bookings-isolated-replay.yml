@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/sports-bookings-isolated-2026-12-28
+      - integration/sports-bookings-main-20270101
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
