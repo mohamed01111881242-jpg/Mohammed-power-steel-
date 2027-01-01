@@ -97,6 +97,10 @@ jobs:
           $verify$;
           SQL
 
+      - name: Run commercial schema and RPC security contract regression checks
+        run: |
+          docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/commercial-production-security-contract.test.sql
+
       - name: Stop disposable local Supabase stack
         if: always()
         run: supabase stop --no-backup
