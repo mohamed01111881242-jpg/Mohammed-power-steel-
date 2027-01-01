@@ -305,6 +305,86 @@ begin
 end;
 $$;
 
+create or replace function public.admin_review_platform_courier_payout(
+ p_payout_id uuid,p_decision text,p_note text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path=''
+as $function$
+declare
+ v_user uuid;
+ v_amount numeric(12,2);
+ v_status text;
+ v_credit numeric(12,2);
+ v_debit numeric(12,2);
+ v_reserved numeric(12,2);
+begin
+ if not public.admin_check_platform_permission('finance.manage') then
+  raise exception 'Platform admin access required' using errcode='42501';
+ end if;
+ if p_decision is null or p_decision not in ('approved','rejected','paid') then
+  raise exception 'Invalid decision' using errcode='22023';
+ end if;
+ select p.courier_user_id,p.amount_egp,p.status
+ into v_user,v_amount,v_status
+ from public.platform_courier_payout_requests p
+ where p.id=p_payout_id
+ for update;
+ if v_user is null then raise exception 'طلب السحب غير موجود' using errcode='P0002'; end if;
+ if p_decision='paid' and v_status='paid' then
+  return jsonb_build_object('status','paid','amount_egp',v_amount,'idempotent_replay',true);
+ end if;
+ if (p_decision in ('approved','rejected') and v_status<>'pending')
+  or (p_decision='paid' and v_status<>'approved') then
+  raise exception 'حالة طلب السحب لا تسمح بهذا القرار' using errcode='55000';
+ end if;
+
+ if p_decision in ('approved','paid') then
+  -- Serialize the decision with platform wallet postings and open disputes.
+  perform pg_advisory_xact_lock(hashtextextended(v_user::text,0));
+  select
+   coalesce(sum(l.amount_egp) filter(
+    where l.entry_type in ('earning','bonus','adjustment')
+     and not exists(
+      select 1 from public.platform_courier_wallet_disputes d
+      where d.ledger_entry_id=l.id and d.status='open'
+     )
+   ),0),
+   coalesce(sum(l.amount_egp) filter(where l.entry_type='deduction'),0)
+  into v_credit,v_debit
+  from public.platform_courier_wallet_ledger l
+  where l.courier_user_id=v_user and l.status in ('approved','paid');
+  select coalesce(sum(p.amount_egp),0) into v_reserved
+  from public.platform_courier_payout_requests p
+  where p.courier_user_id=v_user and p.status in ('pending','approved','paid');
+  if v_credit-v_debit-v_reserved<0 then
+   raise exception 'لا يمكن اعتماد أو صرف السحب؛ الرصيد المتاح غير كافٍ بعد الاعتراضات والحجوزات الحالية'
+    using errcode='23514';
+  end if;
+ end if;
+
+ update public.platform_courier_payout_requests
+ set status=p_decision,reviewed_by=auth.uid(),reviewed_at=now(),
+  review_note=left(coalesce(p_note,''),300),
+  paid_at=case when p_decision='paid' then now() else paid_at end
+ where id=p_payout_id;
+
+ perform private.queue_maaref_notification(
+  v_user,'platform-courier-payout-status:'||p_payout_id::text||':'||p_decision,
+  'finance',
+  case p_decision when 'approved' then 'تمت الموافقة على طلب السحب'
+   when 'rejected' then 'تم رفض طلب السحب' else 'تم تسجيل صرف مستحقاتك' end,
+  case p_decision when 'approved' then 'تم اعتماد طلب السحب، وسيتم تحديث حالته بعد الصرف.'
+   when 'rejected' then 'راجع إدارة معارف لمعرفة سبب الرفض.'
+   else 'تم تسجيل صرف مبلغ السحب في حسابك.' end,
+  'courier.html',jsonb_build_object('payout_request_id',p_payout_id,'amount_egp',v_amount)
+ );
+ return jsonb_build_object('status',p_decision,'amount_egp',v_amount,'idempotent_replay',false);
+end;
+$function$;
+
 revoke all on function public.create_my_platform_courier_wallet_dispute(uuid,text) from public,anon;
 revoke all on function public.list_my_platform_courier_wallet_disputes() from public,anon;
 revoke all on function public.admin_list_platform_courier_wallet_disputes() from public,anon;
