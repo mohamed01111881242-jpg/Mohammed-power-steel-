@@ -125,6 +125,9 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
 select public.sports_support_confirm_customer_booking(current_setting('test.booking_id')::uuid,true,'support confirmed player');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',true);
 do $
 begin
  if not exists(select 1 from public.sports_list_my_bookings()
@@ -158,6 +161,9 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
 select public.sports_support_confirm_customer_booking(current_setting('test.adjacent_booking_id')::uuid,true,'support confirmed second player');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',true);
 
 -- Customer two cannot read or cancel customer one's booking directly or through the scoped RPC.
 do $$
