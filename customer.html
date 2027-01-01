@@ -2061,7 +2061,23 @@ input:focus,select:focus,textarea:focus{border-color:#58a77b!important;box-shado
 }
 .maaref-more-services-grid img,.restaurant-directory-cover img,.menu-item-photo{max-width:100%;height:auto}
 .restaurant-directory-cover img,.menu-item-photo{loading:lazy}
-</style></body></html>
+</style></body><style id="maaref-promo-overflow-fix-v3">
+@media(max-width:760px){
+ .maaref-promo-banner{min-height:340px!important;grid-template-columns:minmax(0,1fr) minmax(82px,96px)!important;grid-template-rows:minmax(300px,auto)!important;align-items:center!important;padding:18px 12px!important}
+ .maaref-promo-banner .hero-copy{min-height:300px!important;height:auto!important;justify-content:center!important;align-self:stretch!important}
+ .maaref-promo-banner .hero-actions{grid-template-columns:minmax(0,1fr)!important;gap:8px!important;margin-top:10px!important}
+ .maaref-promo-banner .hero-actions a{min-height:44px!important;padding:9px 7px!important;overflow-wrap:anywhere!important}
+ .maaref-promo-banner .hero-art{align-self:center!important;min-height:120px!important}
+}
+@media(max-width:420px){
+ .maaref-promo-banner{min-height:355px!important;grid-template-columns:minmax(0,1fr) 82px!important;grid-template-rows:minmax(315px,auto)!important;padding:17px 10px!important}
+ .maaref-promo-banner .hero-copy{min-height:315px!important}
+ .maaref-promo-banner .hero-copy h1{font-size:21px!important}
+ .maaref-promo-banner .hero-copy p{font-size:10px!important}
+ .maaref-promo-banner .hero-art>span{width:70px!important;height:70px!important;font-size:44px!important}
+}
+</style>
+</html>
 <style id="maaref-customer-mobile-navigation-v2">
 @media(max-width:760px){
  .market-bottom-nav{min-height:62px;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:6px 5px calc(7px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);backdrop-filter:blur(16px);border-top:1px solid #dce8df;box-shadow:0 -8px 26px rgba(16,47,37,.10)}
