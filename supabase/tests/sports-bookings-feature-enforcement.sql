@@ -75,6 +75,28 @@ end;
 $public_hidden$;
 reset role;
 
+-- Authenticated customers must be hidden too; only the facility owner/admin may
+-- retain setup visibility while the sector is disabled.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000002',true);
+do $customer_hidden$
+declare v_facilities integer; v_courts integer; v_hours integer; v_prices integer;
+begin
+  select count(*) into v_facilities from public.sports_facilities
+    where id='a2000000-0000-4000-8000-000000000001';
+  select count(*) into v_courts from public.sports_courts
+    where id='a3000000-0000-4000-8000-000000000001';
+  select count(*) into v_hours from public.sports_court_hours
+    where court_id='a3000000-0000-4000-8000-000000000001';
+  select count(*) into v_prices from public.sports_court_pricing
+    where court_id='a3000000-0000-4000-8000-000000000001';
+  if v_facilities<>0 or v_courts<>0 or v_hours<>0 or v_prices<>0 then
+    raise exception 'TEST_FAILURE: authenticated customer can discover sports data while the sector is disabled';
+  end if;
+end;
+$customer_hidden$;
+reset role;
+
 -- Enabling the feature allows a booking to be created; the booking trigger is
 -- the final server-side guard, independent of the caller's RPC path.
 update public.platform_feature_controls set enabled=true where feature_key='sports_bookings';
@@ -108,6 +130,26 @@ begin
   end if;
 end;
 $public_visible$;
+reset role;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000002',true);
+do $customer_visible$
+declare v_facilities integer; v_courts integer; v_hours integer; v_prices integer;
+begin
+  select count(*) into v_facilities from public.sports_facilities
+    where id='a2000000-0000-4000-8000-000000000001';
+  select count(*) into v_courts from public.sports_courts
+    where id='a3000000-0000-4000-8000-000000000001';
+  select count(*) into v_hours from public.sports_court_hours
+    where court_id='a3000000-0000-4000-8000-000000000001';
+  select count(*) into v_prices from public.sports_court_pricing
+    where court_id='a3000000-0000-4000-8000-000000000001';
+  if v_facilities<>1 or v_courts<>1 or v_hours<>1 or v_prices<>1 then
+    raise exception 'TEST_FAILURE: authenticated customer cannot discover approved sports data after explicit enable';
+  end if;
+end;
+$customer_visible$;
 reset role;
 
 insert into public.sports_bookings(id,court_id,customer_user_id,starts_at,ends_at,amount,customer_name,customer_phone,status)
