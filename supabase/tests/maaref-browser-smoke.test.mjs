@@ -94,9 +94,32 @@ try {
     const text = await page.locator('body').innerText();
     assert.ok(text.trim().length > 20, file + ' should render a real page body');
     assert.deepEqual(pageErrors, [], file + ' should not throw uncaught browser exceptions');
+    if (file === 'customer.html') {
+      const search = page.locator('#searchInput');
+      await search.fill('مطاعم');
+      const suggestions = page.locator('#maarefSearchSuggestions');
+      await suggestions.waitFor({ state: 'visible' });
+      const options = suggestions.locator('[role="option"]');
+      assert.ok(await options.count() > 0, 'customer smart search should return matching sector suggestions without backend data');
+      await search.press('ArrowDown');
+      assert.equal(await options.first().getAttribute('aria-selected'), 'true', 'ArrowDown should select the first accessible suggestion');
+      assert.equal(await search.getAttribute('aria-expanded'), 'true', 'suggestions should expose expanded state to assistive technology');
+      await search.press('Escape');
+      await suggestions.waitFor({ state: 'hidden' });
+      assert.equal(await search.getAttribute('aria-expanded'), 'false', 'Escape should close suggestions and reset expanded state');
+      await search.fill('م');
+      await suggestions.waitFor({ state: 'hidden' });
+    }
     if (file === 'restaurant.html') {
       await page.locator('#ordersList').waitFor({ state: 'attached' });
       await page.locator('#menuList').waitFor({ state: 'attached' });
+      await page.locator('#menuForm').waitFor({ state: 'attached' });
+      assert.ok(await page.locator('#saveMenu').isVisible(), 'restaurant menu editor should expose its save control');
+    }
+    if (file === 'courier.html') {
+      await page.locator('#courierMobileNav, #courierThreeViewNav').first().waitFor({ state: 'attached' });
+      await page.locator('#courierConnectionBanner').count();
+      assert.ok(await page.locator('#courierOperations').count() > 0, 'courier operational workspace should be present');
     }
     if (file === 'restaurant-checkout.html') {
       await page.locator('#checkoutForm').waitFor({ state: 'attached' });
