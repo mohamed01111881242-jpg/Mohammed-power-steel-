@@ -853,9 +853,9 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
  <div id="customerSectionContent"></div>
 </section>
 <section class="section top-discovery-section" id="sectors"><div class="section-heading"><div><span class="eyebrow">ابدأ من هنا</span><h2>تدور على إيه النهارده؟</h2><p class="muted">اختار القسم المناسب، وشوف الخدمات والعروض المتاحة بسهولة.</p></div><span class="discovery-mark" aria-hidden="true">⌕</span></div><div class="sectors discovery-grid maaref-home-grid" id="sectorButtons" aria-label="خدمات معارف">
-<a class="sector" href="./bus.html"><span>🚌</span><strong>الباص</strong></a>
-<a class="sector active" href="./customer.html?section=restaurant" data-sector="restaurant"><span>🍽️</span><strong>مطاعم ومطابخ</strong></a>
 <a class="sector" href="./customer.html?section=delivery" data-sector="delivery"><span>🛵</span><strong>توصيل طلبات</strong></a>
+<a class="sector active" href="./customer.html?section=restaurant" data-sector="restaurant"><span>🍽️</span><strong>مطاعم ومطابخ</strong></a>
+<a class="sector" href="./bus.html"><span>🚌</span><strong>الباص</strong></a>
 <button type="button" class="sector maaref-temp-courier-sector" id="maarefTempCourierCategory" onclick="document.getElementById('maarefTempCourierLauncher')?.click()"><span>🛵</span><strong>مندوب مؤقت</strong></button>
 <div class="sector sector-coming-soon" aria-disabled="true"><span>🎓</span><strong>بدل التعليم</strong><small>قريبًا</small></div>
 <a class="sector" href="#providers"><span>🤝</span><strong>مقدمو الخدمة</strong></a>
@@ -879,8 +879,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
 
 <details class="customer-fold" id="deferredSupplierCatalog"><summary>🛍️ كتالوج المنتجات<span aria-hidden="true">＋</span></summary><section class="section" id="marketplaceProducts"><div class="section-heading"><div><span class="eyebrow">كتالوج الأنشطة والموردين</span><h2>🛍️ منتجات متاحة للطلب</h2><p class="muted">منتجات مستقلة بأسعار وصور ومخزون يحدّثها أصحاب الأنشطة، وتظهر بعد مراجعة الإدارة.</p></div></div><div class="field"><input id="marketplaceProductSearch" type="search" maxlength="100" placeholder="ابحث باسم المنتج أو التصنيف أو النشاط"></div><div class="market-filter-row" id="marketplaceProductControls"><button type="button" class="active" data-product-view="all">كل المنتجات</button><button type="button" data-product-view="favorites">❤️ المفضلة</button><label class="field" style="min-width:170px;margin:0"><select id="marketplaceProductSort" aria-label="ترتيب المنتجات"><option value="newest">الأحدث</option><option value="price-low">السعر: الأقل أولًا</option><option value="price-high">السعر: الأعلى أولًا</option><option value="name">الاسم: أ إلى ي</option></select></label></div><div id="marketplaceProductList" class="cards market-promotion-grid"><div class="empty">جارٍ تحميل المنتجات...</div></div></section>
 
-</details><section class="section" id="customerOffers"><h2>🎁 عروض الأسعار التي وصلتك</h2><p class="muted">بعد نشر طلبك، ستظهر هنا عروض مقدمي الخدمة المرتبطة بطلباتك.</p><div id="customerOffersList" class="cards"><div class="empty">سجّل الدخول لمتابعة عروض الأسعار.</div></div></section>
-<section class="section" id="customerNegotiations"><h2>💬 التفاوض والاتفاقات</h2><p class="muted">ناقش تفاصيل العرض مع مقدم الخدمة والمفاوض الذكي. لا يصبح الاتفاق نهائيًا إلا بعد موافقة الطرفين على الشروط.</p><div id="customerNegotiationsList" class="cards"><div class="empty">سجّل الدخول لمتابعة محادثات التفاوض.</div></div></section>
+</details><details class="customer-fold" id="customerCommunicationFold"><summary>💬 عروض الأسعار والتفاوض والاتفاقات<span aria-hidden="true">＋</span></summary><section class="section" id="customerOffers"><h2>🎁 عروض الأسعار التي وصلتك</h2><p class="muted">بعد نشر طلبك، ستظهر هنا عروض مقدمي الخدمة المرتبطة بطلباتك.</p><div id="customerOffersList" class="cards"><div class="empty">سجّل الدخول لمتابعة عروض الأسعار.</div></div></section>
+<section class="section" id="customerNegotiations"><h2>💬 التفاوض والاتفاقات</h2><p class="muted">ناقش تفاصيل العرض مع مقدم الخدمة والمفاوض الذكي. لا يصبح الاتفاق نهائيًا إلا بعد موافقة الطرفين على الشروط.</p><div id="customerNegotiationsList" class="cards"><div class="empty">سجّل الدخول لمتابعة محادثات التفاوض.</div></div></section></details>
 
 
 
@@ -890,7 +890,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
 <details class="customer-fold" id="deferredProviderDirectory"><summary>🏢 دليل مقدمي الخدمات<span aria-hidden="true">＋</span></summary><section class="section" id="providers"><div id="platformAdSectorList" class="cards" aria-label="إعلانات الأقسام"></div><h2 id="providerHeading">مقدمو الخدمات المسجلون</h2><p id="providerRankingHint" class="muted" style="margin:-5px 0 14px">الترشيحات تعتمد على التقييمات المعتمدة، توثيق النشاط، وعدد التجارب الفعلية. الأنشطة الجديدة تظل لها فرصة للظهور.</p><div class="cards" id="providerList"><div class="empty">جارٍ تحميل مقدمي الخدمات...</div></div></section>
 
 </details><details class="customer-fold"><summary>📊 طلباتي ومتابعة العروض<span aria-hidden="true">＋</span></summary><section class="section" id="customerInsights"><h2>📊 ملخص طلباتك</h2><div class="cards" id="customerReport"><div class="empty">سجّل الدخول لعرض طلباتك وعروض مقدمي الخدمة.</div></div><h2 style="margin-top:22px">📋 طلباتي بالتفاصيل</h2><p class="muted">تابع حالة كل طلب، وعدّل أو ألغِ الطلب ما دام بانتظار العروض ولم تقبل عرضًا.</p><div id="customerRequestList"><div class="empty">سجّل الدخول لعرض طلباتك.</div></div><p id="customerRequestListStatus" class="muted" aria-live="polite"></p></section>
-</details><section class="section" id="request"><h2>اطلب اللي محتاجه</h2><div class="formbox"><p class="muted">اكتب طلبك مرة واحدة، والمنصة تقدر توصله لمقدمي الخدمة المناسبين حسب النشاط والمنطقة.</p>
+</details><details class="customer-fold" id="customerRequestFold"><summary>✍️ إنشاء طلب خدمة جديد<span aria-hidden="true">＋</span></summary><section class="section" id="request"><h2>اطلب اللي محتاجه</h2><div class="formbox"><p class="muted">اكتب طلبك مرة واحدة، والمنصة تقدر توصله لمقدمي الخدمة المناسبين حسب النشاط والمنطقة.</p>
 <div id="platformAdRequestList" class="cards" aria-label="إعلانات الطلبات"></div><form id="requestForm" class="formgrid" novalidate><div class="customer-order-journey" id="customerOrderJourney" aria-live="polite">
  <div class="customer-journey-head"><div><span>طلبك خطوة بخطوة</span><strong id="customerJourneyTitle">خلّينا نجهّز طلبك بسهولة</strong></div><span class="customer-journey-count" id="customerJourneyCount">0 / 3</span></div>
  <div class="customer-journey-track"><span id="customerJourneyFill"></span></div>
@@ -927,7 +927,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
 <div class="field full"><label>اشرح المطلوب بالتفصيل</label><textarea id="requestDetails" required placeholder="مثال: محتاج باب شقة حديد بالمقاس..."></textarea></div>
 <div class="field full"><button type="submit">انشر طلبي</button></div>
 </form><div class="notice">بعد تسجيل الدخول يمكنك نشر طلبك مجانًا. لا يوجد دفع إلكتروني داخل المنصة؛ الاتفاق والدفع يكونان مباشرة مع مقدم الخدمة.</div><div id="requestStatus" class="muted" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></div>
-</div></section>
+</div></section></details>
 <details class="customer-fold"><summary>👤 حسابي وتسجيل الدخول<span aria-hidden="true">＋</span></summary><section class="section" id="account"><h2>حساب العميل</h2><div class="formbox"><p class="muted">أنشئ حسابك أو ادخل بالبريد الإلكتروني وكلمة المرور. لا نطلب رقم هاتف ولا رمز OTP.</p><div class="formgrid"><div class="field"><label>البريد الإلكتروني</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@gmail.com" required></div><div class="field"><label>كلمة المرور</label><input id="authPassword" type="password" minlength="8" autocomplete="current-password" placeholder="8 أحرف على الأقل" required></div><div class="field"><button type="button" id="signUpEmailPassword">إنشاء حساب جديد</button></div><div class="field"><button type="button" class="light" id="signInEmailPassword">دخول للحساب</button></div></div><div id="authStatus" class="notice">أدخل بريدك وكلمة المرور، ثم اختر إنشاء حساب أو دخول.</div></div></section>
 </details><details class="customer-fold"><summary>🛡️ الثقة والأمان<span aria-hidden="true">＋</span></summary><section class="section" id="trust"><h2>الثقة والأمان</h2><div class="cards"><div class="card"><h3>هوية النشاط</h3><p class="muted">شارة «موثّق» تظهر فقط للأنشطة التي اعتمدتها إدارة المنصة.</p></div><div class="card"><h3>اختيار واعي</h3><p class="muted">راجع بيانات النشاط وتخصصه ومنطقته قبل الاتفاق.</p></div><div class="card"><h3>التقييمات</h3><p class="muted">لن نعرض نجومًا أو آراء غير حقيقية. التقييمات المعتمدة المرتبطة بطلبات مكتملة فقط هي التي تظهر للعملاء.</p></div></div></section>
 </details><dialog id="customerDeliveryRatingDialog" style="width:min(92vw,440px);border:0;border-radius:18px;padding:20px;box-shadow:0 18px 55px #0004">
@@ -1950,7 +1950,7 @@ document.querySelectorAll('.customer-sidebar [data-support-action]').forEach(lin
 }
 </style>
 
-/* Customer mobile shopping flow v4: compact app header and clearer purchase surfaces */
+
 <style id="maaref-customer-shopping-flow-v4">
 @media(max-width:760px){
  .customer-content>.section,.customer-content>details,.customer-content>.customer-fold{background:#fff;border:1px solid #e4ebe6;border-radius:17px;padding:13px 12px;margin:13px 0!important;box-shadow:0 5px 17px #173d2c08}
@@ -2349,3 +2349,48 @@ window.addEventListener('hashchange',setActive);setActive();
  .maaref-brand{color:var(--maaref-green)}
 }
 </style>
+<style id="maaref-home-refinement-v5">
+@media(max-width:760px){
+ .customer-layout{padding-left:12px!important;padding-right:12px!important;padding-bottom:104px!important}
+ #sectorButtons.maaref-home-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}
+ #sectorButtons .sector{min-height:104px!important;padding:9px 3px!important;border-radius:17px!important}
+ #sectorButtons .sector span{width:43px!important;height:43px!important;font-size:32px!important}
+ #sectorButtons .sector strong{font-size:11px!important;line-height:1.3!important}
+ .maaref-promo-banner{min-height:174px!important;padding:15px 13px!important;margin:10px 0 16px!important}
+ .maaref-promo-banner .hero-copy{width:61%!important;flex-basis:61%!important}
+ .maaref-promo-banner h1{font-size:22px!important;line-height:1.3!important;margin:7px 0!important}
+ .maaref-promo-banner p{font-size:11px!important;line-height:1.6!important;margin-bottom:8px!important}
+ .maaref-promo-banner .hero-actions{gap:6px!important}
+ .maaref-promo-banner .hero-actions a{min-height:33px!important;padding:7px 6px!important;font-size:10px!important}
+ .maaref-promo-banner .hero-art{flex-basis:36%!important;width:36%!important;min-height:120px!important}
+ .maaref-promo-art>span{font-size:clamp(66px,20vw,88px)!important}
+ .customer-food-home{margin:12px 0 15px!important;padding:10px!important}
+ .customer-food-home>summary{font-size:17px!important;padding:2px 1px 9px!important}
+ #restaurantCatalog{padding:0!important;margin:0!important}
+ #restaurantCatalog>h2,#restaurantCatalog>p{display:none!important}
+ .restaurant-discovery-tools{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:7px!important}
+ .restaurant-discovery-tools input{min-width:0!important}
+ #cuisineFilters:empty{display:none!important}
+ #platformAdRestaurantList:empty,#platformAdHomeList:empty,#platformAdMarketplaceList:empty,#platformAdRequestList:empty{display:none!important}
+ #restaurantMenuList{min-height:72px!important}
+ #restaurantMenuList>.empty{min-height:72px!important;padding:17px 12px!important;font-size:12px!important}
+ .market-promo-strip{display:none!important}
+ #marketPromotions{margin-top:12px!important}
+ #marketPromotions>.section-heading p{display:none!important}
+ #marketPromotionFilters{padding-bottom:7px!important}
+ #customerCommunicationFold,#customerRequestFold{margin:10px 0!important}
+ #customerCommunicationFold>summary,#customerRequestFold>summary{min-height:48px!important;padding:9px 11px!important;font-size:14px!important}
+ #customerCommunicationFold .section,#customerRequestFold .section{margin:8px 0 0!important;padding:9px 2px!important}
+ #customerRequestFold .formbox{padding:10px!important}
+ .customer-content>.section,.customer-content>.customer-fold{scroll-margin-top:88px!important}
+ .market-bottom-nav.maaref-reference-nav{min-height:70px!important;padding:5px 5px calc(5px + env(safe-area-inset-bottom))!important}
+ .market-bottom-nav.maaref-reference-nav a,.market-bottom-nav.maaref-reference-nav button{min-height:55px!important;font-size:9px!important}
+ .market-bottom-nav.maaref-reference-nav b{font-size:20px!important}
+}
+@media(max-width:390px){
+ #sectorButtons .sector{min-height:98px!important}
+ .maaref-promo-banner h1{font-size:20px!important}
+ .maaref-promo-banner .hero-art{flex-basis:34%!important;width:34%!important}
+}
+</style>
+
