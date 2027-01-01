@@ -12,10 +12,10 @@ Release-work branch: `feature/maaref-takata-experience-20261231`.
 After exact source reconciliation:
 
 - Production migration ledger: **420** versions.
-- Release-work branch: **339** SQL migration files.
-- Exact version overlap: **190**.
-- Production versions still absent from the branch: **230**.
-- Branch versions not present in production: **149**.
+- Release-work branch: **340** SQL migration files.
+- Exact version overlap: **205**.
+- Production versions still absent from the branch: **215**.
+- Branch versions not present in production: **135**.
 
 The branch initially had 338 files and 162 exact version overlaps after the prior commercial source recovery.
 
@@ -24,9 +24,11 @@ The branch initially had 338 files and 162 exact version overlaps after the prio
 There were 86 production-missing versions for which a branch file with the same migration name existed under a shifted timestamp. Each candidate body was compared directly with `supabase_migrations.schema_migrations.statements` in the production project.
 
 - **28** candidates were byte-for-byte identical to the hosted SQL body.
-- **58** candidates differed and were deliberately not renamed or substituted.
-- The 28 exact hosted versions were restored using the exact production version IDs and hosted SQL bodies.
-- They replaced 27 shifted branch files because the production ledger contains two identical, idempotent `harden_timeline_insert_audit_triggers` entries at separate versions; both hosted entries were preserved.
+- **14** additional candidates differed only in leading/trailing whitespace; their internal SQL content matched exactly after trimming outer whitespace.
+- **44** candidates contain actual SQL-body differences and were deliberately not renamed or substituted.
+- The 42 exact/whitespace-only hosted versions were restored using the exact production version IDs and the hosted SQL bodies.
+- They replaced 41 shifted branch files because the production ledger contains two identical, idempotent `harden_timeline_insert_audit_triggers` entries at separate versions; both hosted entries were preserved.
+- A separate missing dependency, `20261214145008_restaurant_pickup_location_and_delivery_status_v1`, was recovered byte-for-byte from the production ledger after the new runtime role test exposed that `public.restaurant_pickup_locations` was absent from the branch replay. It creates the restaurant pickup-location table and its scoped RPCs.
 
 Verified exact versions restored:
 
@@ -61,9 +63,35 @@ Verified exact versions restored:
 | 20261214042810 | restrict_public_service_request_visibility_to_providers |
 | 20261216210616 | save_restaurant_food_order_handoff |
 
+
+Additional whitespace-only matches restored:
+
+| Production version | Migration |
+|---|---|
+| 20261127174219 | private_auth_profile_bootstrap |
+| 20261127174558 | whatsapp_conversation_history |
+| 20261202064450 | add_delivery_courier_by_email |
+| 20261212234805 | add_core_marketplace_delivery_fk_indexes |
+| 20261212234907 | combine_request_insert_membership_and_feature_gate |
+| 20261213114449 | make_platform_courier_leave_requests_invoker |
+| 20261213114546 | make_my_courier_support_tickets_invoker |
+| 20261213114620 | make_my_platform_courier_payouts_invoker |
+| 20261213114633 | make_my_platform_courier_wallet_entries_invoker |
+| 20261213114703 | make_my_courier_shift_requests_invoker |
+| 20261213120257 | harden_temp_courier_work_log_search_path |
+| 20261213125552 | fix_provider_offer_rls_request_visibility |
+| 20261213162433 | restrict_delivery_rpc_execution_to_authenticated |
+| 20261227232834 | fail_closed_platform_feature_controls |
+
+The additional exact production dependency restored:
+
+| Production version | Migration |
+|---|---|
+| 20261214145008 | restaurant_pickup_location_and_delivery_status_v1 |
+
 ## Disposable validation
 
-The exact-version restoration was replayed from an empty disposable Supabase database:
+The first 28-version exact restoration was replayed from an empty disposable Supabase database:
 
 - Workflow run: [53121694336](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/53121694336)
 - Commit: `6bc36fc265e4c9738f9e0c2aa3c9f282515917dc`
@@ -92,7 +120,7 @@ Added `supabase/tests/commercial-tenant-role-matrix.test.sql` and wired it into 
 - an owner in tenant A cannot read tenant B's branch dashboard;
 - a tenant owner with `tenant.manage_restaurants` but without `tenant.manage_branches` cannot read the branch dashboard or create a branch.
 
-The latest full replay including this runtime test is running on the updated branch; its result must be checked before treating this role-matrix gate as passed.
+The role-matrix run exposed the missing `restaurant_pickup_locations` dependency; its exact hosted migration has now been restored. A fresh full replay including the additional 15 restored versions and this runtime test is running; its result must be checked before treating this role-matrix gate as passed.
 
 ## Release gate
 
