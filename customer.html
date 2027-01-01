@@ -864,7 +864,10 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
 <section class="hero maaref-hero maaref-promo-banner" aria-label="عروض معارف">
  <div class="hero-copy"><span class="hero-kicker">معارف • سوقك في مكان واحد</span><h1>اطلب الآن<br><em>من مطاعم معارف</em></h1><p>اطلب وجبتك أو احجز مشوارك بسهولة، وتابع كل خدماتك من مكان واحد.</p>
  <div class="hero-actions"><a href="#restaurantCatalog">اطلب من المطاعم <b>←</b></a><a href="./bus.html">احجز الباص <b>＋</b></a></div></div>
- <div class="hero-art maaref-promo-art" aria-hidden="true"><span>🍔</span><small>طعم يوصلك لحد عندك</small></div>
+ <div class="hero-art maaref-promo-art" aria-hidden="true">
+  <div class="maaref-burger-illustration"><i class="burger-bun-top"></i><i class="burger-lettuce"></i><i class="burger-cheese"></i><i class="burger-patty"></i><i class="burger-bun-bottom"></i></div>
+  <span class="maaref-burger-chip">🍟 طازة وسخن</span><small>وجبتك لحد باب البيت</small>
+ </div>
  </section>
 <details class="customer-fold customer-food-home" id="customerFoodHome" open><summary>🔥 المطاعم والوجبات الأكثر طلبًا <span aria-hidden="true">عرض الكل ←</span></summary><section class="section" id="restaurantCatalog">
 <h2>🛍️ المنتجات والوجبات المتاحة</h2>
@@ -2510,7 +2513,19 @@ body{background:var(--maaref-paper);color:var(--maaref-ink);overflow-x:hidden}
  .market-bottom-nav.maaref-reference-nav a,.market-bottom-nav.maaref-reference-nav button{font-size:9px!important}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{transition:none!important;animation:none!important}}
-</style>
+
+<style id="maaref-burger-artwork-v1">
+.maaref-promo-banner .maaref-burger-illustration{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:clamp(84px,25vw,126px);height:clamp(84px,25vw,126px);padding-top:8px;border:1px solid #ffffff55;border-radius:28px;background:linear-gradient(145deg,#ffffff2e,#ffffff10);box-shadow:0 12px 27px #001d1240;transform:rotate(-7deg)}
+.maaref-burger-illustration i{display:block;position:relative;flex:0 0 auto}
+.burger-bun-top{z-index:5;width:76%;height:28px;border-radius:48px 48px 15px 15px;background:linear-gradient(180deg,#ffd88a,#d88932);box-shadow:inset 0 5px 7px #fff5a7,0 3px 3px #67360f55}
+.burger-bun-top:after{content:"";position:absolute;inset:7px 13px 9px;background:radial-gradient(ellipse,#fff4c8 1.5px,transparent 2px) 0 0/17px 10px}
+.burger-lettuce{z-index:4;width:82%;height:9px;margin-top:-2px;border-radius:8px;background:linear-gradient(90deg,#238c38,#9ad54a,#188342);clip-path:polygon(0 20%,12% 0,23% 40%,35% 0,50% 45%,65% 0,78% 40%,90% 0,100% 25%,94% 100%,5% 100%)}
+.burger-cheese{z-index:3;width:76%;height:9px;margin-top:-2px;background:#ffcf37;clip-path:polygon(0 0,100% 0,93% 100%,72% 65%,51% 100%,28% 65%,7% 100%)}
+.burger-patty{z-index:2;width:79%;height:17px;margin-top:-2px;border-radius:8px;background:linear-gradient(180deg,#78401f,#3d2116);box-shadow:inset 0 3px 4px #b77b4a}
+.burger-bun-bottom{z-index:1;width:76%;height:18px;margin-top:-2px;border-radius:8px 8px 24px 24px;background:linear-gradient(180deg,#e9a64f,#c9792b);box-shadow:inset 0 4px 5px #ffdb8b}
+.maaref-promo-banner .maaref-burger-chip{display:inline-flex;align-items:center;justify-content:center;min-height:23px;padding:3px 7px;border:1px solid #ffffff35;border-radius:20px;background:#ffffff20;color:#fff;font-size:9px;font-weight:800;white-space:nowrap}
+@media(min-width:761px){.maaref-promo-banner .maaref-burger-illustration{width:170px;height:170px}.burger-bun-top{height:40px}.burger-lettuce{height:13px}.burger-cheese{height:13px}.burger-patty{height:23px}.burger-bun-bottom{height:26px}}
+</style></style>
 
 
 
