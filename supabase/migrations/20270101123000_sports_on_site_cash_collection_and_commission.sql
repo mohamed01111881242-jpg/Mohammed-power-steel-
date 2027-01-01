@@ -60,8 +60,8 @@ begin
   if not found or v_owner is distinct from auth.uid() then
     raise exception 'Booking not found or not owned by you' using errcode='42501';
   end if;
-  if v_status not in ('confirmed','completed') or (v_status='confirmed' and v_starts>now()) or (v_status='completed' and v_ends>now()) then
-    raise exception 'Record cash collection only after the confirmed booking has reached its start time' using errcode='55000';
+  if v_status <> 'completed' or v_ends > now() then
+    raise exception 'Record cash collection only after the booking has been completed' using errcode='55000';
   end if;
   -- Serialize collection accruals with admin settlements for this facility.
   perform 1 from public.sports_facilities f where f.id=v_facility for update;
