@@ -75,7 +75,8 @@ insert into public.platform_courier_wallet_ledger(id,courier_user_id,entry_type,
 values
  ('31000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','earning',30,'approved','أجرة توصيل'),
  ('31000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000002','deduction',5,'approved','خصم'),
- ('31000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000002','bonus',10,'pending','مكافأة معلقة');
+ ('31000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000002','bonus',10,'pending','مكافأة معلقة'),
+ ('31000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000002','earning',20,'approved','أجرة توصيل ثانية');
 \i supabase/migrations/20270101180000_platform_courier_wallet_disputes.sql
 insert into public.organizations values
  ('10000000-0000-4000-8000-000000000001','delivery_company'),
@@ -216,6 +217,107 @@ begin
   raise exception 'a pending, never-posted entry must not create a posted reversal debit';
  end if;
 end $$;
+
+-- Free-courier disputes use the platform ledger's own states and freeze disputed credits from payout.
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+do $
+declare v_dispute uuid;v_wallet jsonb;
+begin
+ v_dispute:=public.create_my_platform_courier_wallet_dispute(
+  '31000000-0000-4000-8000-000000000001','اعتراض على قيمة أجرة التوصيل المسجلة'
+ );
+ v_wallet:=public.get_my_platform_courier_wallet_summary();
+ if (v_wallet->>'available_balance')::numeric<>15 then
+  raise exception 'open disputed platform credit must be excluded from spendable balance';
+ end if;
+ if not exists(select 1 from public.list_my_platform_courier_wallet_entries() e
+  where e.id='31000000-0000-4000-8000-000000000001' and e.dispute_id=v_dispute and e.dispute_status='open') then
+  raise exception 'free courier dispute metadata was not returned by the wallet list';
+ end if;
+end $;
+
+-- The database payout guard must not allow a withdrawal funded by a disputed earning.
+reset role;
+do $
+begin
+ begin
+  insert into public.platform_courier_payout_requests(courier_user_id,amount_egp,note)
+  values('00000000-0000-4000-8000-000000000002',16,'اختبار منع سحب رصيد محل اعتراض');
+  raise exception 'payout was unexpectedly allowed against disputed credit';
+ exception when check_violation then null;
+ end;
+end $;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+do $
+declare v_dispute uuid;
+begin
+ select d.dispute_id into v_dispute
+ from public.admin_list_platform_courier_wallet_disputes() d
+ where d.ledger_entry_id='31000000-0000-4000-8000-000000000001';
+ if v_dispute is null then raise exception 'platform admin dispute queue did not return the open dispute'; end if;
+ perform public.admin_review_platform_courier_wallet_dispute(v_dispute,'uphold','الحركة صحيحة بعد مراجعة الطلب');
+end $;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+do $
+begin
+ if (public.get_my_platform_courier_wallet_summary()->>'available_balance')::numeric<>45 then
+  raise exception 'upheld platform credit must return to spendable balance';
+ end if;
+end $;
+
+-- Reversing an approved platform credit marks its original row reversed; this ledger has no reversal entry_type.
+do $
+declare v_dispute uuid;
+begin
+ v_dispute:=public.create_my_platform_courier_wallet_dispute(
+  '31000000-0000-4000-8000-000000000004','أجرة التوصيل الثانية لا تخص حسابي'
+ );
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+ perform public.admin_review_platform_courier_wallet_dispute(v_dispute,'reverse','تم عكس الاستحقاق غير الصحيح');
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+ if not exists(select 1 from public.list_my_platform_courier_wallet_entries() e
+  where e.id='31000000-0000-4000-8000-000000000004' and e.status='reversed' and e.dispute_status='resolved_reversed') then
+  raise exception 'reversed platform entry was not retained with its dispute history';
+ end if;
+ if (public.get_my_platform_courier_wallet_summary()->>'available_balance')::numeric<>25 then
+  raise exception 'reversed platform credit must be removed from spendable balance exactly once';
+ end if;
+end $;
+
+-- A pending platform bonus can be reversed without creating any posted debit.
+do $
+declare v_dispute uuid;
+begin
+ v_dispute:=public.create_my_platform_courier_wallet_dispute(
+  '31000000-0000-4000-8000-000000000003','المكافأة المعلقة لا تحقق شروط الحملة'
+ );
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+ perform public.admin_review_platform_courier_wallet_dispute(v_dispute,'reverse','لم تتحقق شروط المكافأة');
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+ if not exists(select 1 from public.list_my_platform_courier_wallet_entries() e
+  where e.id='31000000-0000-4000-8000-000000000003' and e.status='reversed') then
+  raise exception 'pending platform entry should be marked reversed';
+ end if;
+ if (public.get_my_platform_courier_wallet_summary()->>'pending_entries')::numeric<>0 then
+  raise exception 'reversed pending platform entry must leave pending total';
+ end if;
+end $;
+
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
+do $
+begin
+ begin
+  perform public.create_my_platform_courier_wallet_dispute(
+   '31000000-0000-4000-8000-000000000002','محاولة اعتراض على خصم مندوب آخر'
+  );
+  raise exception 'another free courier disputed an entry they do not own';
+ exception when insufficient_privilege then null;
+ end;
+end $;
+reset role;
 
 -- The symmetric account-lock triggers must remain attached to both ledger sources.
 reset role;
