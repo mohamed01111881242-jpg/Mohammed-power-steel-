@@ -1,5 +1,8 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+
+mkdirSync('artifacts', { recursive: true });
 
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
@@ -9,6 +12,7 @@ page.on('pageerror', error => pageErrors.push(error.message));
 try {
   await page.goto('http://127.0.0.1:4173/customer.html', { waitUntil: 'domcontentloaded' });
   await page.locator('#searchInput').waitFor();
+  await page.screenshot({ path: 'artifacts/maaref-customer-home-mobile-initial.png', fullPage: true });
   assert.equal(await page.locator('#searchInput').count(), 1, 'single search field must exist');
   assert.equal(await page.locator('#sectorButtons .sector').count(), 7, 'seven customer categories must be visible');
   assert.equal(await page.locator('#sectorButtons [aria-disabled="true"]').count(), 1, 'education must remain disabled until ready');
