@@ -33,7 +33,7 @@ create table public.delivery_courier_assignments(
 );
 create table public.courier_wallet_ledger(
  id uuid primary key default gen_random_uuid(),organization_id uuid,courier_user_id uuid,
- amount_egp numeric(12,2),status text,created_at timestamptz default now()
+ entry_type text,amount_egp numeric(12,2),status text,created_at timestamptz default now()
 );
 create table public.courier_incentive_campaigns(
  id uuid primary key,organization_id uuid,name text,starts_at timestamptz,ends_at timestamptz,
@@ -72,13 +72,14 @@ select gen_random_uuid(),'10000000-0000-4000-8000-000000000001',
  '00000000-0000-4000-8000-000000000002','delivered',now()-interval '2 days'
 from generate_series(1,6);
 
-insert into public.courier_wallet_ledger(organization_id,courier_user_id,amount_egp,status)
+insert into public.courier_wallet_ledger(organization_id,courier_user_id,entry_type,amount_egp,status)
 values
- ('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002',20,'posted'),
- ('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002',20,'posted'),
- ('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002',20,'posted'),
- ('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002',60,'posted'),
- ('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002',25,'pending_review');
+ ('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','earning',20,'posted'),
+ ('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','earning',20,'posted'),
+ ('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','earning',20,'posted'),
+ ('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','earning',60,'posted'),
+ ('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','earning',25,'pending_review'),
+ ('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','payout',-50,'posted');
 
 insert into public.courier_incentive_campaigns values
  ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',
