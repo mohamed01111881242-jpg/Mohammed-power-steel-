@@ -66,8 +66,9 @@ begin
  v_dispute:=public.create_my_courier_wallet_dispute(
   '10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','قيمة الاستحقاق المسجلة غير مطابقة للطلب'
  );
- if (select status from public.courier_wallet_ledger where id='20000000-0000-4000-8000-000000000001')<>'disputed' then
-  raise exception 'disputed ledger entry was not frozen';
+ if not exists(select 1 from public.list_my_courier_wallet_entries('10000000-0000-4000-8000-000000000001') e
+  where e.id='20000000-0000-4000-8000-000000000001' and e.status='disputed' and e.dispute_id=v_dispute) then
+  raise exception 'disputed ledger entry was not frozen or visible through the courier RPC';
  end if;
  begin
   perform public.create_my_courier_wallet_dispute(
@@ -95,11 +96,19 @@ end $$;
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 do $$
+declare v_dispute uuid;
 begin
- if not public.review_company_courier_wallet_dispute(
-  (select id from public.courier_wallet_disputes where ledger_entry_id='20000000-0000-4000-8000-000000000001'),
-  'reverse','ثبت وجود خطأ وتم عكس القيد'
+ select d.dispute_id into v_dispute
+ from public.list_company_courier_wallet_disputes('10000000-0000-4000-8000-000000000001') d
+ where d.ledger_entry_id='20000000-0000-4000-8000-000000000001';
+ if v_dispute is null or not public.review_company_courier_wallet_dispute(
+  v_dispute,'reverse','ثبت وجود خطأ وتم عكس القيد'
  ) then raise exception 'dispute reversal returned false'; end if;
+end $$;
+
+reset role;
+do $$
+begin
  if (select status from public.courier_wallet_ledger where id='20000000-0000-4000-8000-000000000001')<>'reversed' then
   raise exception 'original ledger entry was not marked reversed';
  end if;
@@ -109,11 +118,22 @@ begin
  if (select count(*) from public.courier_wallet_ledger where reversal_of='20000000-0000-4000-8000-000000000001')<>1 then
   raise exception 'a single dispute must create exactly one reversal entry';
  end if;
- -- Replaying the same decision is idempotent and must not create a second reversal.
- perform public.review_company_courier_wallet_dispute(
-  (select id from public.courier_wallet_disputes where ledger_entry_id='20000000-0000-4000-8000-000000000001'),
-  'reverse','إعادة إرسال نفس القرار'
- );
+end $$;
+
+-- Replaying the same decision is idempotent and must not create a second reversal.
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+do $$
+declare v_dispute uuid;
+begin
+ select d.dispute_id into v_dispute
+ from public.list_company_courier_wallet_disputes('10000000-0000-4000-8000-000000000001') d
+ where d.ledger_entry_id='20000000-0000-4000-8000-000000000001';
+ perform public.review_company_courier_wallet_dispute(v_dispute,'reverse','إعادة إرسال نفس القرار');
+end $$;
+reset role;
+do $$
+begin
  if (select count(*) from public.courier_wallet_ledger where reversal_of='20000000-0000-4000-8000-000000000001')<>1 then
   raise exception 'idempotent dispute replay duplicated the reversal';
  end if;
@@ -133,13 +153,16 @@ begin
  if not public.review_company_courier_wallet_dispute(v_dispute,'uphold','الحركة صحيحة وتظل قيد المراجعة') then
   raise exception 'uphold decision returned false';
  end if;
- if (select status from public.courier_wallet_ledger where id='20000000-0000-4000-8000-000000000003')<>'pending_review' then
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+ if not exists(select 1 from public.list_my_courier_wallet_entries('10000000-0000-4000-8000-000000000001') e
+  where e.id='20000000-0000-4000-8000-000000000003' and e.status='pending_review' and e.dispute_status='resolved_upheld') then
   raise exception 'upholding dispute did not restore the original pending state';
  end if;
 end $$;
 
 -- The symmetric account-lock triggers must remain attached to both ledger sources.
-do $$
+reset role;
+do $
 begin
  if not exists(select 1 from pg_trigger where tgname='company_courier_wallet_ledger_lock' and not tgisinternal) then
   raise exception 'company wallet lock trigger is missing';
