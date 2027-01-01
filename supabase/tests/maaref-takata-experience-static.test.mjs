@@ -413,5 +413,5 @@ assert.match(courierPortal, /get_platform_courier_delivery_route/,
 
 assert.match(courierForecastSql, /platform_courier_wallet_ledger_lock[\\s\\S]*?pg_advisory_xact_lock/,
   'platform wallet ledger postings must serialize with platform payout reservations');
-assert.match(courierForecastSql, /company_courier_wallet_ledger_lock[\\s\\S]*?public\\.memberships[\\s\\S]*?for update/,
+assert.match(courierForecastSql, /lock_company_courier_wallet_ledger[\\s\\S]*?public\\.memberships[\\s\\S]*?for update/,
   'company wallet ledger postings must serialize with company payout reservations');
