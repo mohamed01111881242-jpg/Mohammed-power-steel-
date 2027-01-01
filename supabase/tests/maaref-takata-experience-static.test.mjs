@@ -362,7 +362,7 @@ assert.match(courierFinanceMigration, /where id=p_settlement_id for update/,
   'settlement review must lock the settlement row before changing ledger state');
 assert.match(courierWalletMigration, /unique\\(organization_id,idempotency_key\\)/,
   'courier wallet ledger must enforce idempotent financial entries');
-assert.match(courierWalletMigration, /courier_wallet_payout_once_idx[\\s\\S]*?unique index/,
+assert.match(courierWalletMigration, /create unique index if not exists courier_wallet_payout_once_idx/,
   'a payout request must be posted to the courier wallet at most once');
 assert.match(courierWalletMigration, /where id=p_payout_request_id for update[\\s\\S]*?on conflict do nothing/,
   'payout settlement must lock the payout request and prevent duplicate debit entries');
