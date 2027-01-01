@@ -1894,9 +1894,45 @@ async function updateCourierPrimaryMapInternal(force){
  try{
   here=await MaarefRouting.getCurrentPosition();
   // Unified dispatch: company couriers and independent couriers share one live map.
+  const activeCompanyTasks=tasks.filter(t=>['accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status));
+  const activeFreeTasks=freeCourierTasks.filter(t=>['accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status));
   const activeCompany=tasks.find(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status));
   const activeFree=freeCourierTasks.find(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status));
   const active=activeCompany||activeFree;
+  // Build a route plan only for already accepted tasks of the same courier source.
+  // Offered tasks and customer destinations hidden by the server are never included.
+  const batchTasks=activeCompanyTasks.length>1?activeCompanyTasks.slice(0,2):activeFreeTasks.length>1?activeFreeTasks.slice(0,2):[];
+  if(batchTasks.length>1&&window.MaarefRouting?.getOptimizedMultiStopRoute){
+   try{
+    const isCompanyBatch=activeCompanyTasks.length>1;
+    const routeRpc=isCompanyBatch?'get_courier_delivery_route':'get_platform_courier_route';
+    const stopGroups=await Promise.all(batchTasks.map(async(task,index)=>{
+     const requestId=task.delivery_request_id||task.request_id;
+     if(!requestId)throw new Error('رقم إحدى المهمتين غير متاح');
+     const response=await db.rpc(routeRpc,{p_delivery_request_id:requestId});
+     if(response.error||!response.data?.length)throw new Error(response.error?.message||'بيانات إحدى المهمتين غير متاحة');
+     const routeRow=response.data[0];
+     if(routeRow.pickup_latitude==null||routeRow.pickup_longitude==null)throw new Error('إحداثيات الاستلام لإحدى المهمتين غير متاحة');
+     const pickedUp=['picked_up','heading_to_customer'].includes(task.assignment_status);
+     if(pickedUp){
+      if(!routeRow.destination_visible||routeRow.dropoff_latitude==null||routeRow.dropoff_longitude==null)throw new Error('عنوان التسليم لم يُكشف بعد من الخادم');
+      return [{id:'delivery:'+requestId,taskId:requestId,type:'delivery',point:{lat:Number(routeRow.dropoff_latitude),lng:Number(routeRow.dropoff_longitude)},label:'تسليم المهمة '+(index+1)}];
+     }
+     return [{id:'pickup:'+requestId,taskId:requestId,type:'pickup',point:{lat:Number(routeRow.pickup_latitude),lng:Number(routeRow.pickup_longitude)},label:'استلام المهمة '+(index+1)}];
+    }));
+    let stops=stopGroups.flat();
+    const deliveryStops=stops.filter(stop=>stop.type==='delivery').map(stop=>stop.id);
+    if(deliveryStops.length)stops=stops.map(stop=>stop.type==='pickup'?Object.assign({},stop,{after:deliveryStops}):stop);
+    const optimized=await MaarefRouting.getOptimizedMultiStopRoute(here,stops);
+    const nextStop=optimized.orderedStops[0];
+    host.innerHTML='<span>🧭 ترتيب جولة مقترح لمهمتين مقبولتين بالفعل</span><span>لا يغيّر الإسناد أو حالة أي طلب.</span><span>↔ '+optimized.distanceKm.toFixed(1)+' كم</span><span>⏱ '+Math.max(1,Math.ceil(optimized.durationMinutes))+' دقيقة تقديريًا</span><ol>'+optimized.orderedStops.map((stop,index)=>'<li>'+esc(stop.label)+'</li>').join('')+'</ol><a target="_blank" rel="noopener" href="'+esc(MaarefRouting.navigationUrl(nextStop.point,here))+'">ابدأ الملاحة إلى '+esc(nextStop.label)+'</a>';
+    const stepsHost=document.getElementById('courierRouteSteps');
+    if(stepsHost){const steps=(optimized.steps||[]).filter(x=>x?.name||x?.maneuver?.type).slice(0,8);stepsHost.innerHTML=steps.length?'<strong>تعليمات الجولة المقترحة</strong><ol>'+steps.map(x=>'<li>'+esc(x.maneuver?.type||'واصل')+(x.maneuver?.modifier?' '+esc(x.maneuver.modifier):'')+(x.name?' — '+esc(x.name):'')+'</li>').join('')+'</ol>':'<span class="muted">افتح الملاحة للحصول على التعليمات التفصيلية.</span>';}
+    await MaarefRouting.mountMap('courierPrimaryMap',{current:here,stops:optimized.orderedStops,optimizedRoute:optimized,center:here,zoom:15,height:'60vh'});
+    document.getElementById('courierPrimaryMapCaption').textContent='ترتيب مسار مقترح للمهمتين المقبولتين؛ عناوين العملاء لا تظهر إلا بعد تأكيد الاستلام.';
+    courierPrimaryMapReady=true;startCourierMapWatch();return;
+   }catch(batchRouteError){console.warn('Multi-stop route planning unavailable; showing the next single task instead.',batchRouteError);}
+  }
   const activeSource=activeCompany?'مندوب شركة':'مندوب حر';
   if(!active){
    await MaarefRouting.mountMap('courierPrimaryMap',{current:here,center:here,zoom:18,height:'60vh'});
