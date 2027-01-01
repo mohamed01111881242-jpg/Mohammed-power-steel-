@@ -328,7 +328,7 @@ assert.match(courierShiftGuard, /for update[\\s\\S]*?p_decision='approved'[\\s\\
 
 const deliveryRouting = readFileSync('maaref-delivery-routing.js', 'utf8');
 const courierPortal = readFileSync('courier.html', 'utf8');
-assert.match(deliveryRouting, /getOptimizedMultiStopRoute[\\s\\S]*?stop\\.after[\\s\\S]*?pg_advisory_xact_lock|stop\\.after/,
+assert.match(deliveryRouting, /getOptimizedMultiStopRoute[\\s\\S]*?stop\\.after[\\s\\S]*?orderedStops/,
   'multi-stop route optimizer must support explicit stop dependencies');
 assert.match(deliveryRouting, /table\\/v1\\/[\\s\\S]*?route\\/v1\\//,
   'multi-stop route optimizer must use road-network duration matrix and final road route');
