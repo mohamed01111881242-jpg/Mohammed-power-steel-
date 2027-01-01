@@ -2163,6 +2163,7 @@ async function flushCourierOfflineQueue(){
  if(!user||!navigator.onLine||courierOfflineFlushBusy)return;
  courierOfflineFlushBusy=true;
  try{
+  await Promise.all([loadTasks(),loadFreeCourierTasks()]);
   let rows=readCourierOfflineQueue();if(!rows.length){updateCourierOfflineQueueStatus();return;}
   let remaining=[];
   for(let i=0;i<rows.length;i++){
@@ -2172,11 +2173,11 @@ async function flushCourierOfflineQueue(){
    const valid=item&&item.ownerUserId===user.id&&typeof item.assignmentId==='string'&&item.assignmentId.length>0&&
     ((item.source==='company'&&companyStatuses.includes(item.status))||(item.source==='platform'&&platformStatuses.includes(item.status)));
    if(!valid){remaining=rows.slice(i);break;}
-   const table=item.source==='company'?'delivery_courier_assignments':'platform_delivery_assignments';
-   const {data:current,error:readError}=await db.from(table).select('status,courier_user_id').eq('id',item.assignmentId).maybeSingle();
-   if(readError||!current||current.courier_user_id!==user.id){remaining=rows.slice(i);break;}
+   const currentTasks=item.source==='company'?tasks:freeCourierTasks;
+   const current=currentTasks.find(task=>task.assignment_id===item.assignmentId);
+   if(!current){remaining=rows.slice(i);break;}
    const rank={accepted:0,heading_to_pickup:1,picked_up:2,heading_to_customer:3,delivered:4};
-   const targetRank=rank[item.status],currentRank=rank[current.status];
+   const targetRank=rank[item.status],currentRank=rank[current.assignment_status];
    if(currentRank===undefined){remaining=rows.slice(i);break;}
    if(currentRank>=targetRank)continue;
    const rpc=item.source==='company'?'update_delivery_assignment_status':'update_platform_delivery_status';
