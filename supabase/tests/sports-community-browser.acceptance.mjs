@@ -70,6 +70,7 @@ try {
  assert.ok(invite.includes('?join='),'team invitation link should contain a QR invite code');
  const inviteCode=new URL(invite).searchParams.get('join');
  assert.ok(inviteCode,'QR invitation code should be present');
+ await captainPage.locator('#qrCanvas canvas, #qrCanvas img').first().waitFor({timeout:10000});
 
  const playerContext=await browser.newContext({viewport:{width:390,height:844}});
  await playerContext.addInitScript(c=>{window.MAAREF_SUPABASE_CONFIG=c},{url:apiUrl,anonKey});
@@ -120,12 +121,30 @@ try {
  assert.equal(standings[0].team_id,teamId,'winner should rank first');
  assert.equal(Number(standings[0].points),3,'winner should receive three points');
  assert.equal(Number(standings[1].points),0,'loser should receive zero points');
+ const scheduledNotices=await req('/rest/v1/maaref_notifications?event_key=eq.sports_match_scheduled_'+match+'&select=id,user_id',{token:captain.token});
+ assert.ok(scheduledNotices.some(n=>n.user_id===captain.id),'captain should receive match schedule notification');
+ const playerSchedule=await req('/rest/v1/maaref_notifications?event_key=eq.sports_match_scheduled_'+match+'&select=id,user_id',{token:player.token});
+ assert.ok(playerSchedule.some(n=>n.user_id===player.id),'player should receive match schedule notification');
+ const resultNotices=await req('/rest/v1/maaref_notifications?event_key=like.sports_match_result_'+match+'_*&select=id,user_id',{token:captain.token});
+ assert.ok(resultNotices.some(n=>n.user_id===captain.id),'captain should receive match result notification');
+ const playerResults=await req('/rest/v1/maaref_notifications?event_key=like.sports_match_result_'+match+'_*&select=id,user_id',{token:player.token});
+ assert.ok(playerResults.some(n=>n.user_id===player.id),'player should receive match result notification');
+ await captainPage.locator('#teamPanel [data-remove="'+player.id+'"]').click();
+ await captainPage.locator('#teamPanel').getByText('قائمة الفريق').waitFor({timeout:10000});
+ const afterRemoval=await req('/rest/v1/sports_team_members?team_id=eq.'+teamId+'&select=user_id',{token:captain.token});
+ assert.equal(afterRemoval.length,1,'captain should be able to remove a player');
 
+ const outsiderContext=await browser.newContext({viewport:{width:390,height:844}});
+ await outsiderContext.addInitScript(c=>{window.MAAREF_SUPABASE_CONFIG=c},{url:apiUrl,anonKey});
+ const outsiderPage=await outsiderContext.newPage();
+ await outsiderPage.goto(base+'/sports-community.html',{waitUntil:'domcontentloaded'});
+ await login(outsiderPage,outsider);
+ await outsiderPage.locator('#adminArea').waitFor({state:'hidden'});
  await rpc('sports_admin_set_community_enabled',{p_enabled:false},admin);
  let disabledDenied=false;
  try { await rpc('sports_community_list_competitions',{p_city:null,p_sport:null},captain); }
  catch(e) { disabledDenied=true; }
  assert.ok(disabledDenied,'community RPC must fail closed when feature is disabled');
  assert.deepEqual(errors,[],'browser runtime errors: '+errors.join('; '));
- console.log(JSON.stringify({result:'PASS',mode:'disposable-local-only',competition,teamId,inviteQr:'PASS',rosterIsolation:'PASS',duplicateMembership:'PASS',captainSelfRemoval:'BLOCKED',teamCapacity:'PASS',matchResult:'PASS',standings:'PASS',featureGate:'PASS',browserErrors:errors.length},null,2));
+ console.log(JSON.stringify({result:'PASS',mode:'disposable-local-only',competition,teamId,inviteQr:'PASS',rosterIsolation:'PASS',duplicateMembership:'PASS',captainSelfRemoval:'BLOCKED',teamCapacity:'PASS',matchResult:'PASS',standings:'PASS',matchNotifications:'PASS',captainRemoval:'PASS',nonAdminPanel:'HIDDEN',featureGate:'PASS',browserErrors:errors.length},null,2));
 } finally { await browser.close(); }
