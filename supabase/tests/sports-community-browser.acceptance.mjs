@@ -23,7 +23,7 @@ async function user(label) {
  const session=await req('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});
  return {id:created.id,email,token:session.access_token};
 }
-const admin=await user('admin'), captain=await user('captain'), player=await user('player'), outsider=await user('outsider');
+const admin=await user('admin'), captain=await user('captain'), player=await user('player'), outsider=await user('outsider'), third=await user('third');
 await req('/rest/v1/platform_admins',{method:'POST',key:serviceKey,token:serviceKey,body:{user_id:admin.id},prefer:'resolution=merge-duplicates'});
 async function rpc(name,args,account) {
  return req('/rest/v1/rpc/'+name,{method:'POST',token:account.token,body:args});
@@ -106,7 +106,7 @@ try {
  const secondTeam=await rpc('sports_team_create',{p_competition_id:competition,p_team_name:tag+' United'},outsider);
  assert.ok(secondTeam?.[0]?.team_id,'second team should be created by another user');
  let thirdTeamDenied=false;
- try { await rpc('sports_team_create',{p_competition_id:competition,p_team_name:tag+' Third'},player); }
+ try { await rpc('sports_team_create',{p_competition_id:competition,p_team_name:tag+' Third'},third); }
  catch(e) { thirdTeamDenied=true; }
  assert.ok(thirdTeamDenied,'competition max_teams must be enforced');
 
