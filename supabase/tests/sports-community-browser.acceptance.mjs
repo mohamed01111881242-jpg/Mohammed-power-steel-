@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { chromium } from 'playwright';
 
-const apiUrl=(process.env.API_URL||'').replace(/\\/$/,'');
+const apiUrl=(process.env.API_URL||'').replace(/\/$/,'');
 const anonKey=process.env.ANON_KEY, serviceKey=process.env.SERVICE_ROLE_KEY;
 assert.ok(apiUrl&&anonKey&&serviceKey,'disposable Supabase credentials required');
 assert.ok(apiUrl.startsWith('http://127.0.0.1:'),'refusing non-local database');
