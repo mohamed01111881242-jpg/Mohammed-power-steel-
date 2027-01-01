@@ -273,7 +273,7 @@ begin
   where courier_source=v_source and assignment_id=new.id and status='active';
   update public.courier_route_batches b
   set status='completed',completed_at=now(),updated_at=now()
-  where b.status='active' and exists(
+  where b.status in ('active','needs_replan') and exists(
    select 1 from public.courier_route_batch_items i where i.batch_id=b.id and i.assignment_id=new.id and i.courier_source=v_source
   ) and not exists(
    select 1 from public.courier_route_batch_items i where i.batch_id=b.id and i.status='active'
