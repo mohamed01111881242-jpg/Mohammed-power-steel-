@@ -1,4 +1,3 @@
--- Notify platform administrators whenever a courier replies in an existing support thread.
 create or replace function public.reply_courier_support_ticket(p_ticket_id uuid,p_body text)
 returns uuid
 language plpgsql security definer set search_path=''

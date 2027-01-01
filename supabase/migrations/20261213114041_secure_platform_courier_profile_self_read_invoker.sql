@@ -1,5 +1,4 @@
--- Expose only a courier's own non-location profile fields and safe presence summary.
--- Keep coordinates and administrative review fields unavailable to authenticated clients.
+
 drop policy if exists platform_courier_profile_self_read on public.platform_courier_profiles;
 create policy platform_courier_profile_self_read
 on public.platform_courier_profiles

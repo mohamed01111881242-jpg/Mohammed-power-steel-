@@ -1,6 +1,3 @@
--- Harden selected authenticated SECURITY DEFINER RPCs against search_path shadowing.
--- These functions use schema-qualified application relations and helpers; pg_catalog
--- remains implicitly available with an empty search_path.
 ALTER FUNCTION public.apply_for_temp_courier_booking(uuid, numeric, text) SET search_path = '';
 ALTER FUNCTION public.bus_admin_record_driver_payment(uuid, numeric, text, text) SET search_path = '';
 ALTER FUNCTION public.bus_admin_set_driver_rewards_config(integer, integer, integer) SET search_path = '';

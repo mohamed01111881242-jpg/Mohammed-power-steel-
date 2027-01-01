@@ -1,5 +1,4 @@
--- Preserve public listed-hours visibility while allowing organization managers
--- to read their own unlisted organization's schedule under RLS.
+
 drop policy if exists organization_hours_manager_read on public.organization_operating_hours;
 create policy organization_hours_manager_read
 on public.organization_operating_hours

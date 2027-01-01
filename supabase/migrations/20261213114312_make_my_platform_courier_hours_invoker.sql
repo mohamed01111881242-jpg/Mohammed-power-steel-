@@ -1,4 +1,4 @@
--- Restrict courier operating-hours reads to the authenticated courier's own rows.
+
 drop policy if exists platform_courier_hours_self_read on public.platform_courier_operating_hours;
 create policy platform_courier_hours_self_read
 on public.platform_courier_operating_hours

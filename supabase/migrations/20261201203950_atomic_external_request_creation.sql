@@ -1,4 +1,3 @@
--- Create restaurant external delivery request, handoff, pickup and route atomically.
 drop function if exists public.create_external_delivery_request(
  uuid,text,text,text,double precision,double precision,timestamptz,text,text,text,double precision,double precision,text
 );

@@ -1,5 +1,4 @@
--- Preserve public listed-restaurant hours while allowing restaurant managers
--- to read their own unlisted restaurant schedule under RLS.
+
 drop policy if exists restaurant_hours_manager_read on public.restaurant_operating_hours;
 create policy restaurant_hours_manager_read
 on public.restaurant_operating_hours

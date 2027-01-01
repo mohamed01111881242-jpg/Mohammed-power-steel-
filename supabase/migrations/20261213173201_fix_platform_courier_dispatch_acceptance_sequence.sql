@@ -1,4 +1,3 @@
--- Keep platform delivery requests open until a courier accepts the offer.
 CREATE OR REPLACE FUNCTION public.dispatch_next_platform_courier(p_delivery_request_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -97,7 +96,6 @@ begin
 end;
 $function$;
 
--- Allow an accepted platform courier assignment to start a delivery request.
 CREATE OR REPLACE FUNCTION private.guard_service_request_status()
  RETURNS trigger
  LANGUAGE plpgsql

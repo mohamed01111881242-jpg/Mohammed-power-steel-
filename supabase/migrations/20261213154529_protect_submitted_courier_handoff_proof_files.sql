@@ -1,8 +1,4 @@
--- Prevent a courier from deleting an uploaded photo after it has been
--- attached to a submitted handoff proof. Unsubmitted uploads remain deletable
--- by their owner so failed uploads can be cleaned up.
 drop policy if exists courier_handoff_proofs_delete on storage.objects;
-
 create policy courier_handoff_proofs_delete
 on storage.objects
 for delete

@@ -1,4 +1,3 @@
--- Count active and completed courier assignment states using the live dispatch lifecycle.
 create or replace function public.get_maaref_dashboard_report(p_organization_id uuid default null)
 returns jsonb language plpgsql stable security invoker set search_path=''
 as $$

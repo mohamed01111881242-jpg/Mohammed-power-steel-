@@ -1,4 +1,3 @@
--- Track destination city and require coverage for both ends of intercity routes.
 alter table public.delivery_route_details add column if not exists dropoff_city text;
 
 create or replace function public.save_external_delivery_route_details(

@@ -1,4 +1,3 @@
--- Role-scoped dashboard reporting for platform owners and organization members.
 create or replace function public.get_maaref_dashboard_report(p_organization_id uuid default null)
 returns jsonb
 language plpgsql

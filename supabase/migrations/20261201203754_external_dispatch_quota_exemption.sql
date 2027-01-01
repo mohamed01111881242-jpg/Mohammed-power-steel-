@@ -1,4 +1,3 @@
--- External restaurant dispatch acceptance does not consume marketplace offer quota.
 create or replace function private.enforce_subscription_limits()
 returns trigger language plpgsql security definer set search_path=''
 as $$

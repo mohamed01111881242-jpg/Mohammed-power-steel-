@@ -1,4 +1,4 @@
--- Make the user's own bus support thread listing invoker-safe.
+
 drop policy if exists bus_support_threads_owner_read on public.bus_support_threads;
 create policy bus_support_threads_owner_read
 on public.bus_support_threads

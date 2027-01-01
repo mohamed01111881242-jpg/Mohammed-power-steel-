@@ -1,4 +1,3 @@
--- Enforce service-area eligibility and keep external delivery offers out of marketplace negotiation.
 create or replace function public.list_external_delivery_partner_requests(p_organization_id uuid)
 returns table(delivery_request_id uuid,dispatch_id uuid,restaurant_organization_id uuid,restaurant_name text,request_title text,request_city text,request_details text,pickup_address text,pickup_latitude double precision,pickup_longitude double precision,dropoff_address text,dropoff_latitude double precision,dropoff_longitude double precision,ready_at timestamptz,partner_priority integer,created_at timestamptz)
 language plpgsql stable security definer set search_path=''
