@@ -274,8 +274,8 @@ try{
  await ownerPage.locator('#reloadBookings').click();
  const supportPending=(await request('/rest/v1/sports_bookings?customer_user_id=eq.'+customer.id+'&select=id,status,customer_name,customer_phone&order=created_at.desc&limit=1',{token:serviceKey}))[0];
  assert.equal(supportPending.status,'support_review','new customer booking must enter support review first');
- assert.equal(supportPending.customer_name,'Browser Test Player',"booking must store the player's full name");
- assert.equal(supportPending.customer_phone,'01012345678','booking must store the player's contact phone');
+ assert.equal(supportPending.customer_name,"Browser Test Player","booking must store the player full name");
+ assert.equal(supportPending.customer_phone,"01012345678","booking must store the player contact phone");
  const monitoredRows=await request('/rest/v1/rpc/sports_admin_list_bookings',{method:'POST',token:platformAdmin.token,body:{}});
  const monitoredBooking=monitoredRows.find(row=>row.id===supportPending.id);
  assert.ok(monitoredBooking,'admin monitor should include the new booking');
