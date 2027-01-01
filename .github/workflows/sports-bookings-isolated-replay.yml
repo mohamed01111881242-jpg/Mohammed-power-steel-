@@ -29,6 +29,7 @@ on:
       - "supabase/tests/sports-booking-browser.acceptance.mjs"
       - "sports.html"
       - "sports-owner.html"
+      - "supabase/tests/sports-admin-booking-operations.sql"
       - "provider.html"
       - ".github/workflows/main-delivery-promotion-replay.yml"
       - ".github/workflows/sports-bookings-isolated-replay.yml"
