@@ -40,6 +40,61 @@ create trigger platform_courier_payout_balance_guard
 before insert on public.platform_courier_payout_requests
 for each row execute function private.guard_platform_courier_payout_balance();
 
+-- Serialize ledger postings with payout requests so a simultaneous debit cannot race a withdrawal.
+create or replace function private.lock_platform_courier_wallet_ledger()
+returns trigger
+language plpgsql
+security definer
+set search_path=''
+as $
+declare v_user uuid;
+begin
+ if tg_op='DELETE' then
+  v_user:=old.courier_user_id;
+ else
+  v_user:=new.courier_user_id;
+ end if;
+ if v_user is not null then
+  perform pg_advisory_xact_lock(hashtextextended(v_user::text,0));
+ end if;
+ if tg_op='DELETE' then return old; end if;
+ return new;
+end;
+$;
+
+drop trigger if exists platform_courier_wallet_ledger_lock on public.platform_courier_wallet_ledger;
+create trigger platform_courier_wallet_ledger_lock
+before insert or update or delete on public.platform_courier_wallet_ledger
+for each row execute function private.lock_platform_courier_wallet_ledger();
+
+create or replace function private.lock_company_courier_wallet_ledger()
+returns trigger
+language plpgsql
+security definer
+set search_path=''
+as $
+declare v_org uuid;v_user uuid;
+begin
+ if tg_op='DELETE' then
+  v_org:=old.organization_id;v_user:=old.courier_user_id;
+ else
+  v_org:=new.organization_id;v_user:=new.courier_user_id;
+ end if;
+ if v_org is not null and v_user is not null then
+  perform 1 from public.memberships m
+  where m.organization_id=v_org and m.user_id=v_user
+  for update;
+ end if;
+ if tg_op='DELETE' then return old; end if;
+ return new;
+end;
+$;
+
+drop trigger if exists company_courier_wallet_ledger_lock on public.courier_wallet_ledger;
+create trigger company_courier_wallet_ledger_lock
+before insert or update or delete on public.courier_wallet_ledger
+for each row execute function private.lock_company_courier_wallet_ledger();
+
 create or replace function public.get_my_courier_income_forecast(p_organization_id uuid default null)
 returns jsonb
 language plpgsql
