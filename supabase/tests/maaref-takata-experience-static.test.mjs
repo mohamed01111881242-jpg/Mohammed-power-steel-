@@ -396,3 +396,17 @@ assert.match(courierSosSql, /لا يمكن إعادة فتح تنبيه طوار
   'resolved SOS alerts must be terminal');
 assert.match(courierSosSql, /courier_sos_status:[^']*[\\s\\S]*?queue_maaref_notification/,
   'courier SOS status changes must notify the reporting courier');
+
+const routeBatchSql = readFileSync('supabase/migrations/20270101140000_courier_route_batch_lifecycle.sql', 'utf8');
+assert.match(routeBatchSql, /pg_advisory_xact_lock[\\s\\S]*?for update/,
+  'route batch creation must serialize courier requests and lock assignments');
+assert.match(routeBatchSql, /active_assignment_key text unique/,
+  'an active delivery assignment must not belong to two route batches');
+assert.match(routeBatchSql, /needs_replan[\\s\\S]*?picked_up/,
+  'route batches must be recalculated after pickup changes the visible destination set');
+assert.match(routeBatchSql, /status='completed'[\\s\\S]*?not exists\\([\\s\\S]*?i\\.status='active'/,
+  'route batches must complete only after every grouped delivery is completed');
+assert.match(courierPortal, /create_courier_route_batch[\\s\\S]*?p_stop_order[\\s\\S]*?p_idempotency_key/,
+  'courier portal must persist the optimized route using an idempotent batch RPC');
+assert.match(courierPortal, /get_platform_courier_delivery_route/,
+  'single and multi-stop free-courier navigation must use the dedicated platform route RPC');
