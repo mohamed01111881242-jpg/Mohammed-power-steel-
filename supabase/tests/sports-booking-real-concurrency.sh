@@ -15,13 +15,13 @@ end_sql="($start_sql + interval '1 hour')"
 timeout 25s docker exec -i "$SUPABASE_DB_CONTAINER" psql -U postgres -d postgres -X -A -t -v ON_ERROR_STOP=1 -c "
  select set_config('request.jwt.claim.sub','$customer_a',false);
  select pg_sleep(1);
- select public.sports_create_booking('$court_id',$start_sql,$end_sql,'concurrency race A');
+ select public.sports_create_booking('$court_id',$start_sql,$end_sql,'Concurrency Test Player A','01012345671','concurrency race A');
 " >/tmp/maaref-sports-booking-race-a.out 2>/tmp/maaref-sports-booking-race-a.err &
 pid_a=$!
 timeout 25s docker exec -i "$SUPABASE_DB_CONTAINER" psql -U postgres -d postgres -X -A -t -v ON_ERROR_STOP=1 -c "
  select set_config('request.jwt.claim.sub','$customer_b',false);
  select pg_sleep(1);
- select public.sports_create_booking('$court_id',$start_sql,$end_sql,'concurrency race B');
+ select public.sports_create_booking('$court_id',$start_sql,$end_sql,'Concurrency Test Player B','01012345672','concurrency race B');
 " >/tmp/maaref-sports-booking-race-b.out 2>/tmp/maaref-sports-booking-race-b.err &
 pid_b=$!
 
