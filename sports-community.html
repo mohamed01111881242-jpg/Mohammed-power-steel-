@@ -80,7 +80,7 @@ async function renderRoster(teamId){
 }
 function showInvite(code){
  lastInvite=location.origin+location.pathname+'?join='+encodeURIComponent(code);
- $('teamPanel').classList.add('hidden');$('invitePanel').classList.remove('hidden');
+ $('teamPanel').classList.remove('hidden');$('invitePanel').classList.remove('hidden');
  $('inviteLink').textContent=lastInvite;$('qrCanvas').innerHTML='';
  if(window.QRCode)new QRCode($('qrCanvas'),{text:lastInvite,width:150,height:150});
 }
