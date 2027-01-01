@@ -429,3 +429,7 @@ assert.match(courierSosSql, /admin_resolve_courier_sos_alert[\\s\\S]*?exception 
   'SOS status transitions must persist even when courier notification enqueue fails');
 assert.match(courierForecastSql, /l\.status='posted' and l\.entry_type<>'payout'/,
   'cash withdrawals must not be treated as negative earned income in the courier forecast');
+assert.match(courierPortal, /async function loadCourierDemandInsights\(/,
+  'courier income forecast loader must be async before awaiting the forecast RPC');
+assert.doesNotMatch(courierPortal, /async async function/,
+  'courier portal must not contain duplicated async function modifiers');
