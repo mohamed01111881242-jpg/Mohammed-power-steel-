@@ -121,7 +121,11 @@ select public.sports_create_booking(
  '2030-01-07 11:00:00+02'::timestamptz,'first customer'
 ) as booking_id \gset
 select set_config('test.booking_id', :'booking_id', true);
-do $$
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+select public.sports_support_confirm_customer_booking(current_setting('test.booking_id')::uuid,true,'support confirmed player');
+do $
 begin
  if not exists(select 1 from public.sports_list_my_bookings()
    where id=current_setting('test.booking_id')::uuid and is_customer) then
@@ -150,6 +154,10 @@ select public.sports_create_booking(
  '2030-01-07 12:00:00+02'::timestamptz,'adjacent booking'
 ) as adjacent_booking_id \gset
 select set_config('test.adjacent_booking_id', :'adjacent_booking_id', true);
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+select public.sports_support_confirm_customer_booking(current_setting('test.adjacent_booking_id')::uuid,true,'support confirmed second player');
 
 -- Customer two cannot read or cancel customer one's booking directly or through the scoped RPC.
 do $$
@@ -232,8 +240,8 @@ select public.sports_customer_cancel_booking(current_setting('test.booking_id'):
 reset role;
 do $$
 begin
- if (select count(*) from public.sports_booking_events where booking_id=current_setting('test.booking_id')::uuid) <> 3 then
-  raise exception 'Expected create, confirm, and cancel audit events';
+ if (select count(*) from public.sports_booking_events where booking_id=current_setting('test.booking_id')::uuid) <> 4 then
+  raise exception 'Expected create, support-forward, owner-confirm, and cancel audit events';
  end if;
  if (select amount from public.sports_bookings where id=current_setting('test.booking_id')::uuid) <> 100 then
   raise exception 'Booking amount snapshot changed unexpectedly';
