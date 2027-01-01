@@ -12,7 +12,7 @@
 
 ### P0 — Release blockers for the existing court-booking product
 1. **Platform operations visibility** — provide platform admins a read-only, cross-facility booking queue, with a database-enforced admin-only RPC and browser coverage. (Implemented on this branch; pending isolated CI.)
-2. **Payment and collection decision** — choose the supported collection model and provider before coding provider-specific flows. The current schema stores booking price/status only and the customer page explicitly states that no electronic payment is collected. Do not simulate a successful payment.
+2. **On-site cash collection** — customer pays the facility manager on arrival; no online payment is required to confirm a booking. The manager must record the actual cash collection against the booking. Maaref's commission becomes a receivable from the facility manager and is settled separately to Maaref. Keep the commission rate admin-configurable; do not invent a percentage. No booking is marked collected merely because its time passed.
 3. **Notification delivery** — verify actual push delivery on Android and the configured WhatsApp provider, including retries, deduplication, delivery failures and recipient privacy. Existing tests prove queue insertion/deduplication only.
 4. **Android device acceptance** — install the production-like APK on a real Android device; test login, search, booking, owner approval/rejection, cancellation, foreground/background push and deep links.
 5. **Operational acceptance** — execute a controlled real-world test with a test facility, owner and customer, including no-show, cancellation, rejected booking, maintenance blackout and support escalation.
@@ -40,4 +40,4 @@
 
 ## Release status
 
-**Not production-ready.** Payment collection, real push/WhatsApp delivery, Android device acceptance, field operation and production migration reconciliation remain blockers. The feature stays disabled until all P0 gates are completed and separately approved.
+**Not production-ready.** On-site collection recording and commission ledger, real push/WhatsApp delivery, Android device acceptance, field operation and production migration reconciliation remain blockers. The feature stays disabled until all P0 gates are completed and separately approved.
