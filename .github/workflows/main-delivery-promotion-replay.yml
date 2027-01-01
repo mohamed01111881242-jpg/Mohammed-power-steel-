@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - promotion/restaurant-delivery-priority-sla-main-2026-12-26
+      - feat/sports-bookings-isolated-2026-12-28
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
@@ -119,6 +120,14 @@ jobs:
           # only inside this ephemeral runner so Supabase CLI can replay both SQL files.
           mv supabase/migrations/20261206023000_notify_admins_on_courier_support_replies.sql supabase/migrations/20261206023001_notify_admins_on_courier_support_replies.sql
           mv supabase/migrations/20261206030000_courier_support_chat_reliability_and_notifications.sql supabase/migrations/20261206030001_courier_support_chat_reliability_and_notifications.sql
+
+      - name: Guard against duplicate restored feature-control migration in disposable replay
+        run: |
+          # Keep the exact canonical migration once; remove only the duplicate CI-only copy.
+          rm -f supabase/migrations/20261206021918_ci_bootstrap_platform_feature_controls.sql
+          count="$(find supabase/migrations -maxdepth 1 -type f -name '20261206021918_*.sql' | wc -l)"
+          test "$count" -eq 1
+          test -f supabase/migrations/20261206021918_add_owner_operational_feature_controls.sql
 
       - name: Add disposable bootstrap for the externally provisioned cron job
         run: |
@@ -704,12 +713,12 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: Verify all 227 main-plus-promotion migrations and forty-seven disposable bootstraps
+      - name: Verify all 231 main-plus-sports migrations and forty-seven disposable bootstraps
         run: |
           result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261127172531','20261127172534','20261128012753','20261129191209','20261128005420','20261127234440','20261201195426','20261203114211','20261203232105','20261203232125','20261203232612','20261203232745','20261206020321','20261206021918','20261206094054','20261206101100','20261206101154','20261206101316','20261206101839','20261212170259','20261212205750','20261203113919','20261203123123','20261203122539','20261204001917','20261204001918','20261204002007','20261204003299','20261204003301','20261204005113','20261128012926','20261202231437','20261204003023','20261205233012','20261206090858','20261206091220','20261206135449','20261206140642','20261213000657','20261213114545','20261213114650','20261213125006','202612131250061','20261214084519','20261213150398','20261213150399','20261217034300')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
           echo "canonical_migrations|total_with_forty-seven_test_bootstraps"
           echo "$result"
-          test "$result" = "227|274"
+          test "$result" = "231|278"
 
       - name: Verify fail-closed platform feature controls on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/platform-feature-controls-fail-closed.sql

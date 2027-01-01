@@ -42,8 +42,20 @@ async function verifyCompany(company,other){
   await page.locator('#authEmail').fill(company.email);
   await page.locator('#authPassword').fill(password);
   await page.locator('#signInEmailPassword').click();
-  await page.locator('#welcomeTitle').getByText(company.name,{exact:false}).waitFor({state:'visible',timeout:20000});
-  await page.waitForFunction(()=>document.querySelector('#authCard')?.classList.contains('hidden')&& !document.querySelector('#workspace')?.classList.contains('hidden'),null,{timeout:10000});
+  await page.waitForFunction(({name})=>{
+   const title=document.querySelector('#welcomeTitle');
+   const auth=document.querySelector('#authCard');
+   const workspace=document.querySelector('#workspace');
+   return !!title&&title.textContent.includes(name)&&auth?.classList.contains('hidden')&&!workspace?.classList.contains('hidden');
+  },{name:company.name},{timeout:20000}).catch(async error=>{
+   const diagnostics={
+    title:await page.locator('#welcomeTitle').innerText().catch(()=>null),
+    authStatus:await page.locator('#authStatus').innerText().catch(()=>null),
+    workspaceNotice:await page.locator('#workspaceAuthNotice').innerText().catch(()=>null),
+    setupStatus:await page.locator('#providerSetupStatus').innerText().catch(()=>null)
+   };
+   throw new Error('provider workspace did not load for '+company.name+'; diagnostics='+JSON.stringify(diagnostics)+'; '+error.message);
+  });
   const title=await page.locator('#welcomeTitle').innerText();
   assert.ok(title.includes(company.name),`signed-in company should see its own workspace: ${title}`);
   const body=await page.locator('body').innerText();

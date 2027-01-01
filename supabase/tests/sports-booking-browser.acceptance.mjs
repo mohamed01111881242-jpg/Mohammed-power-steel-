@@ -1,0 +1,258 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { chromium } from 'playwright';
+
+const apiUrl=(process.env.API_URL||'').replace(/\/$/,'');
+const anonKey=process.env.ANON_KEY;
+const serviceKey=process.env.SERVICE_ROLE_KEY;
+assert.ok(apiUrl&&anonKey&&serviceKey,'disposable local Supabase API_URL, ANON_KEY, SERVICE_ROLE_KEY required');
+assert.ok(apiUrl.startsWith('http://127.0.0.1:'),'refusing non-local Supabase URL');
+const base=process.env.MAAREF_PREVIEW_URL||'http://127.0.0.1:4173';
+const tag='sports-ui-'+(process.env.GITHUB_RUN_ID||Date.now())+'-'+randomUUID().slice(0,8);
+const password='Maaref-Sports-'+randomUUID()+'-aA1!';
+const errors=[];
+async function request(path,{method='GET',key=anonKey,token=key,body,prefer}={}){
+ const headers={apikey:key,Authorization:'Bearer '+token};
+ if(body!==undefined)headers['Content-Type']='application/json';
+ if(prefer)headers.Prefer=prefer;
+ const response=await fetch(apiUrl+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
+ const raw=await response.text();let data=raw;try{data=raw?JSON.parse(raw):null;}catch{}
+ assert.ok(response.ok,`HTTP ${response.status} for ${path}: ${JSON.stringify(data)}`);
+ return data;
+}
+async function createUser(label){
+ const email=`${tag}-${label}@example.com`;
+ const user=await request('/auth/v1/admin/users',{method:'POST',key:serviceKey,token:serviceKey,body:{email,password,email_confirm:true}});
+ const auth=await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});
+ return {email,id:user.id,token:auth.access_token};
+}
+async function signIn(page,account){
+ await page.locator('#email').fill(account.email);
+ await page.locator('#password').fill(password);
+ await page.locator('#loginForm button[type="submit"]').click();
+ await page.waitForFunction(()=>!document.querySelector('#workspace')?.classList.contains('hidden'),{timeout:20000}).catch(async e=>{
+  throw new Error('sports owner workspace failed to open: '+(await page.locator('#message').innerText().catch(()=>''))+'; '+e.message);
+ });
+}
+const owner=await createUser('owner');
+const customer=await createUser('customer');
+const platformAdmin=await createUser('admin');
+await request('/rest/v1/platform_admins',{method:'POST',key:serviceKey,token:serviceKey,body:{user_id:platformAdmin.id},prefer:'resolution=merge-duplicates'});
+await request('/rest/v1/platform_feature_controls?feature_key=eq.sports_bookings',{method:'PATCH',key:serviceKey,token:serviceKey,body:{enabled:true},prefer:'return=minimal'});
+
+const ownerFacility=await request('/rest/v1/sports_facilities',{method:'POST',token:owner.token,body:{
+ owner_user_id:owner.id,name:tag+' Test Sports Center',address:'123 Browser Test Street',city:'Cairo',description:'Disposable browser acceptance fixture'
+},prefer:'return=representation'});
+const facilityId=ownerFacility[0].id;
+const courtRows=await request('/rest/v1/sports_courts',{method:'POST',token:owner.token,body:{
+ facility_id:facilityId,name:tag+' Test Court',sport_type:'football',surface_type:'artificial grass',capacity:10
+},prefer:'return=representation'});
+const courtId=courtRows[0].id;
+const weekdays=Array.from({length:7},(_,weekday)=>({court_id:courtId,weekday,opens_at:'00:00:00',closes_at:'23:59:00',is_closed:false}));
+await request('/rest/v1/sports_court_hours',{method:'POST',token:owner.token,body:weekdays,prefer:'return=minimal'});
+const prices=Array.from({length:7},(_,weekday)=>({court_id:courtId,weekday,starts_at:'00:00:00',ends_at:'23:59:00',duration_minutes:60,price:125,currency:'EGP',is_active:true}));
+await request('/rest/v1/sports_court_pricing',{method:'POST',token:owner.token,body:prices,prefer:'return=minimal'});
+
+const browser=await chromium.launch({headless:true});
+try{
+ const ownerContext=await browser.newContext({viewport:{width:390,height:844}});
+ await ownerContext.addInitScript(config=>{window.MAAREF_SUPABASE_CONFIG=config;},{url:apiUrl,anonKey});
+ const ownerPage=await ownerContext.newPage();
+ ownerPage.on('pageerror',e=>errors.push('owner: '+e.message));
+ const ownerResponse=await ownerPage.goto(base+'/sports-owner.html',{waitUntil:'domcontentloaded',timeout:30000});
+ assert.equal(ownerResponse?.status(),200,'sports owner page must load');
+ await signIn(ownerPage,owner);
+ await ownerPage.locator('strong').filter({hasText:tag+' Test Sports Center'}).first().waitFor({timeout:15000});
+ await ownerPage.locator('#sportsOpsFacilities [data-facility-edit="'+facilityId+'"]').waitFor({timeout:15000});
+ await ownerPage.locator('#sportsOpsCourts [data-court-edit="'+courtId+'"]').waitFor({timeout:15000});
+
+ await ownerPage.locator('#adminPanel').waitFor({state:'hidden',timeout:10000});
+
+ // Platform-admin approval UI: approve, revoke, and approve again. Facility owners must not see this panel.
+ const adminContext=await browser.newContext({viewport:{width:390,height:844}});
+ await adminContext.addInitScript(config=>{window.MAAREF_SUPABASE_CONFIG=config;},{url:apiUrl,anonKey});
+ const adminPage=await adminContext.newPage();
+ adminPage.on('pageerror',e=>errors.push('admin: '+e.message));
+ const adminResponse=await adminPage.goto(base+'/sports-owner.html',{waitUntil:'domcontentloaded',timeout:30000});
+ assert.equal(adminResponse?.status(),200,'sports admin page must load');
+ await signIn(adminPage,platformAdmin);
+ await adminPage.locator('#adminPanel').waitFor({state:'visible',timeout:15000});
+ await adminPage.locator('#adminList [data-approve="'+facilityId+'"]').waitFor({timeout:15000});
+ await adminPage.locator('#adminList [data-approve="'+facilityId+'"]').click();
+ await adminPage.locator('#message').getByText('تم اعتماد المركز.',{exact:false}).waitFor({timeout:15000});
+ let approvalRows=await request('/rest/v1/sports_facilities?id=eq.'+facilityId+'&select=id,is_approved',{token:platformAdmin.token});
+ assert.equal(approvalRows[0].is_approved,true,'platform admin should approve a submitted facility');
+ await adminPage.locator('#adminList [data-unapprove="'+facilityId+'"]').click();
+ await adminPage.locator('#message').getByText('تم إلغاء اعتماد المركز.',{exact:false}).waitFor({timeout:15000});
+ approvalRows=await request('/rest/v1/sports_facilities?id=eq.'+facilityId+'&select=id,is_approved',{token:platformAdmin.token});
+ assert.equal(approvalRows[0].is_approved,false,'platform admin should be able to revoke approval');
+ await adminPage.locator('#adminList [data-approve="'+facilityId+'"]').click();
+ await adminPage.locator('#message').getByText('تم اعتماد المركز.',{exact:false}).waitFor({timeout:15000});
+ approvalRows=await request('/rest/v1/sports_facilities?id=eq.'+facilityId+'&select=id,is_approved',{token:platformAdmin.token});
+ assert.equal(approvalRows[0].is_approved,true,'platform admin should be able to re-approve the facility');
+ await adminContext.close();
+
+ async function answerPrompts(answers, action) {
+  let index=0;
+  const handler=async dialog=>{const answer=answers[index++];await dialog.accept(String(answer));};
+  ownerPage.on('dialog',handler);
+  try { await action(); } finally { ownerPage.off('dialog',handler); }
+  assert.equal(index,answers.length,'all expected edit prompts should be displayed');
+ }
+ async function readOne(path) {
+  const rows=await request(path,{token:owner.token});
+  assert.equal(rows.length,1,'expected exactly one disposable row for '+path);
+  return rows[0];
+ }
+
+ // Facility edit and active/inactive lifecycle.
+ await answerPrompts([tag+' Edited Sports Center','123 Updated Browser Test Street','Cairo','01000000000'],async()=>{
+  await ownerPage.locator('#sportsOpsFacilities [data-facility-edit="'+facilityId+'"]').click();
+ });
+ await ownerPage.locator('#message').getByText('تم تحديث بيانات المركز.',{exact:false}).waitFor({timeout:15000});
+ let facilityState=await readOne('/rest/v1/sports_facilities?id=eq.'+facilityId+'&select=id,name,address,city,phone,is_active');
+ assert.equal(facilityState.name,tag+' Edited Sports Center');
+ assert.equal(facilityState.address,'123 Updated Browser Test Street');
+ await ownerPage.locator('#sportsOpsFacilities [data-facility-toggle="'+facilityId+'"]').click();
+ await ownerPage.locator('#message').getByText('تم إيقاف المركز',{exact:false}).waitFor({timeout:15000});
+ facilityState=await readOne('/rest/v1/sports_facilities?id=eq.'+facilityId+'&select=id,is_active');
+ assert.equal(facilityState.is_active,false,'facility should be disabled by owner');
+ await ownerPage.locator('#sportsOpsFacilities [data-facility-toggle="'+facilityId+'"]').click();
+ await ownerPage.locator('#message').getByText('تم تفعيل المركز',{exact:false}).waitFor({timeout:15000});
+ facilityState=await readOne('/rest/v1/sports_facilities?id=eq.'+facilityId+'&select=id,is_active');
+ assert.equal(facilityState.is_active,true,'facility should be re-enabled by owner');
+
+ // Court edit and active/inactive lifecycle.
+ await answerPrompts([tag+' Edited Court','synthetic turf','12'],async()=>{
+  await ownerPage.locator('#sportsOpsCourts [data-court-edit="'+courtId+'"]').click();
+ });
+ await ownerPage.locator('#message').getByText('تم تحديث الملعب.',{exact:false}).waitFor({timeout:15000});
+ let courtState=await readOne('/rest/v1/sports_courts?id=eq.'+courtId+'&select=id,name,surface_type,capacity,is_active');
+ assert.equal(courtState.name,tag+' Edited Court');
+ assert.equal(courtState.capacity,12);
+ await ownerPage.locator('#sportsOpsCourts [data-court-off="'+courtId+'"]').click();
+ await ownerPage.locator('#message').getByText('تم إيقاف استقبال حجوزات جديدة لهذا الملعب',{exact:false}).waitFor({timeout:15000});
+ courtState=await readOne('/rest/v1/sports_courts?id=eq.'+courtId+'&select=id,is_active');
+ assert.equal(courtState.is_active,false,'court should be disabled by owner');
+ await ownerPage.locator('#sportsOpsCourts [data-court-off="'+courtId+'"]').click();
+ await ownerPage.locator('#message').getByText('تم تفعيل الملعب',{exact:false}).waitFor({timeout:15000});
+ courtState=await readOne('/rest/v1/sports_courts?id=eq.'+courtId+'&select=id,is_active');
+ assert.equal(courtState.is_active,true,'court should be re-enabled by owner');
+
+ // Hours upsert/edit/delete/recreate.
+ let hourRows=await request('/rest/v1/sports_court_hours?court_id=eq.'+courtId+'&weekday=eq.0&select=id,weekday,opens_at,closes_at',{token:owner.token});
+ assert.equal(hourRows.length,1,'Sunday hours fixture should exist');
+ await ownerPage.locator('#sportsOpsHours [data-hours-edit="'+hourRows[0].id+'"]').click();
+ await ownerPage.locator('#opensAt').fill('01:00');
+ await ownerPage.locator('#closesAt').fill('22:30');
+ await ownerPage.locator('#hoursForm button[type="submit"]').click();
+ await ownerPage.locator('#message').getByText('تم حفظ ساعات العمل.',{exact:false}).waitFor({timeout:15000});
+ hourRows=await request('/rest/v1/sports_court_hours?court_id=eq.'+courtId+'&weekday=eq.0&select=id,opens_at,closes_at',{token:owner.token});
+ assert.equal(hourRows[0].opens_at.slice(0,5),'01:00');
+ assert.equal(hourRows[0].closes_at.slice(0,5),'22:30');
+ let saturdayRows=await request('/rest/v1/sports_court_hours?court_id=eq.'+courtId+'&weekday=eq.6&select=id',{token:owner.token});
+ assert.equal(saturdayRows.length,1,'Saturday hours fixture should exist');
+ ownerPage.once('dialog',dialog=>dialog.accept());
+ await ownerPage.locator('#sportsOpsHours [data-hours-delete="'+saturdayRows[0].id+'"]').click();
+ await ownerPage.locator('#message').getByText('تم حذف ساعات اليوم.',{exact:false}).waitFor({timeout:15000});
+ saturdayRows=await request('/rest/v1/sports_court_hours?court_id=eq.'+courtId+'&weekday=eq.6&select=id',{token:owner.token});
+ assert.equal(saturdayRows.length,0,'deleted hours should no longer exist');
+ await ownerPage.locator('#hoursCourt').selectOption(courtId);
+ await ownerPage.locator('#weekday').selectOption('6');
+ await ownerPage.locator('#opensAt').fill('00:00');
+ await ownerPage.locator('#closesAt').fill('23:59');
+ await ownerPage.locator('#hoursForm button[type="submit"]').click();
+ await ownerPage.locator('#message').getByText('تم حفظ ساعات العمل.',{exact:false}).waitFor({timeout:15000});
+ saturdayRows=await request('/rest/v1/sports_court_hours?court_id=eq.'+courtId+'&weekday=eq.6&select=id',{token:owner.token});
+ assert.equal(saturdayRows.length,1,'owner should be able to restore deleted hours');
+
+ // Price edit and active/inactive lifecycle.
+ let priceRows=await request('/rest/v1/sports_court_pricing?court_id=eq.'+courtId+'&weekday=eq.0&duration_minutes=eq.60&select=id,price,is_active',{token:owner.token});
+ assert.equal(priceRows.length,1,'Sunday hourly price fixture should exist');
+ await answerPrompts(['130'],async()=>{
+  await ownerPage.locator('#sportsOpsPrices [data-price-edit="'+priceRows[0].id+'"]').click();
+ });
+ await ownerPage.locator('#message').getByText('تم تعديل السعر.',{exact:false}).waitFor({timeout:15000});
+ priceRows=await request('/rest/v1/sports_court_pricing?court_id=eq.'+courtId+'&weekday=eq.0&duration_minutes=eq.60&select=id,price,is_active',{token:owner.token});
+ assert.equal(Number(priceRows[0].price),130);
+ await ownerPage.locator('#sportsOpsPrices [data-price-toggle="'+priceRows[0].id+'"]').click();
+ await ownerPage.locator('#message').getByText('تم إيقاف السعر',{exact:false}).waitFor({timeout:15000});
+ priceRows=await request('/rest/v1/sports_court_pricing?court_id=eq.'+courtId+'&weekday=eq.0&duration_minutes=eq.60&select=id,is_active',{token:owner.token});
+ assert.equal(priceRows[0].is_active,false,'price should be disabled by owner');
+ await ownerPage.locator('#sportsOpsPrices [data-price-toggle="'+priceRows[0].id+'"]').click();
+ await ownerPage.locator('#message').getByText('تم تفعيل السعر',{exact:false}).waitFor({timeout:15000});
+ priceRows=await request('/rest/v1/sports_court_pricing?court_id=eq.'+courtId+'&weekday=eq.0&duration_minutes=eq.60&select=id,is_active',{token:owner.token});
+ assert.equal(priceRows[0].is_active,true,'price should be re-enabled by owner');
+
+ // Blackout create and delete lifecycle, safely away from the booking date.
+ const blackoutStart=new Date(Date.now()+10*24*60*60*1000);blackoutStart.setHours(1,0,0,0);
+ const blackoutEnd=new Date(blackoutStart.getTime()+60*60*1000);
+ const localInput=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+ await ownerPage.locator('#blackoutCourt').selectOption(courtId);
+ await ownerPage.locator('#blackoutStart').fill(localInput(blackoutStart));
+ await ownerPage.locator('#blackoutEnd').fill(localInput(blackoutEnd));
+ await ownerPage.locator('#blackoutReason').fill('Browser acceptance maintenance');
+ await ownerPage.locator('#blackoutForm button[type="submit"]').click();
+ await ownerPage.locator('#message').getByText('تم إضافة فترة الإغلاق',{exact:false}).waitFor({timeout:15000});
+ await ownerPage.locator('#sportsOpsReload').click();
+ let blackoutRows=await request('/rest/v1/sports_court_blackouts?court_id=eq.'+courtId+'&reason=eq.Browser%20acceptance%20maintenance&select=id',{token:owner.token});
+ assert.equal(blackoutRows.length,1,'owner should create a blackout window');
+ ownerPage.once('dialog',dialog=>dialog.accept());
+ await ownerPage.locator('#sportsOpsBlackouts [data-blackout-delete="'+blackoutRows[0].id+'"]').click();
+ await ownerPage.locator('#message').getByText('تم إلغاء فترة الإغلاق.',{exact:false}).waitFor({timeout:15000});
+ blackoutRows=await request('/rest/v1/sports_court_blackouts?court_id=eq.'+courtId+'&reason=eq.Browser%20acceptance%20maintenance&select=id',{token:owner.token});
+ assert.equal(blackoutRows.length,0,'owner should remove the disposable blackout');
+
+ // Exercise the owner-facing facility creation form and confirm its saved status.
+ await ownerPage.locator('#facilityName').fill(tag+' UI Created Center');
+ await ownerPage.locator('#facilityAddress').fill('456 Owner UI Test Street');
+ await ownerPage.locator('#facilityCity').fill('Cairo');
+ await ownerPage.locator('#facilityForm button[type="submit"]').click();
+ await ownerPage.getByText('تم إرسال المركز للمراجعة',{exact:false}).waitFor({timeout:15000});
+ await ownerPage.locator('#reloadBookings').click();
+
+ const customerContext=await browser.newContext({viewport:{width:390,height:844}});
+ await customerContext.addInitScript(config=>{window.MAAREF_SUPABASE_CONFIG=config;},{url:apiUrl,anonKey});
+ const customerPage=await customerContext.newPage();
+ customerPage.on('pageerror',e=>errors.push('customer: '+e.message));
+ const customerResponse=await customerPage.goto(base+'/sports.html',{waitUntil:'domcontentloaded',timeout:30000});
+ assert.equal(customerResponse?.status(),200,'sports customer page must load');
+ await customerPage.locator('#email').fill(customer.email);
+ await customerPage.locator('#password').fill(password);
+ await customerPage.locator('#authForm button[type="submit"]').click();
+ await customerPage.locator('#authState').getByText(customer.email,{exact:false}).waitFor({timeout:15000});
+ await customerPage.locator('#facilityList').getByText(tag+' Edited Sports Center',{exact:false}).waitFor({timeout:15000});
+ await customerPage.locator('[data-facility]').first().click();
+ await customerPage.locator('[data-court]').first().waitFor({timeout:15000});
+ await customerPage.locator('[data-court]').first().click();
+ const tomorrow=new Date(Date.now()+36*60*60*1000);
+ const dateParts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(tomorrow);
+ const dateValues=Object.fromEntries(dateParts.filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+ const date=`${dateValues.year}-${dateValues.month}-${dateValues.day}`;
+ await customerPage.locator('#bookingDate').fill(date);
+ await customerPage.locator('[data-slot]').first().waitFor({timeout:15000});
+ await customerPage.locator('[data-slot]').first().click();
+ await customerPage.locator('#sendBooking').click();
+ await customerPage.getByText('تم إرسال طلبك',{exact:false}).waitFor({timeout:15000});
+
+ await ownerPage.locator('#reloadBookings').click();
+ await ownerPage.locator('[data-decision="confirmed"]').first().waitFor({timeout:15000});
+ await ownerPage.locator('[data-decision="confirmed"]').first().click();
+ await ownerPage.getByText('تم تحديث حالة الحجز',{exact:false}).waitFor({timeout:15000});
+
+ await customerPage.reload({waitUntil:'domcontentloaded'});
+ await customerPage.locator('[data-cancel]').first().waitFor({timeout:15000});
+ customerPage.once('dialog',dialog=>dialog.accept());
+ await customerPage.locator('[data-cancel]').first().click();
+ await customerPage.getByText('تم إلغاء الحجز',{exact:false}).waitFor({timeout:15000});
+ const customerBookings=await customerPage.locator('#myBookings').innerText();
+ assert.match(customerBookings,/cancelled|ملغي/i,'customer must see the cancelled booking state');
+ assert.deepEqual(errors,[],`sports browser runtime errors: ${errors.join('; ')}`);
+ await ownerPage.screenshot({path:'artifacts/sports-owner-browser.png',fullPage:true});
+ await customerPage.screenshot({path:'artifacts/sports-customer-browser.png',fullPage:true});
+ console.log(JSON.stringify({result:'PASS',mode:'disposable-local-supabase-only',ownerWorkspace:'PASS',ownerFacilityCreate:'PASS',customerBooking:'PASS',ownerApproval:'PASS',customerCancellation:'PASS',runtimeErrors:errors.length},null,2));
+ await customerContext.close();await ownerContext.close();
+}finally{
+ await browser.close();
+ await request('/rest/v1/platform_feature_controls?feature_key=eq.sports_bookings',{method:'PATCH',key:serviceKey,token:serviceKey,body:{enabled:false},prefer:'return=minimal'});
+}

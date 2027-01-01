@@ -3,6 +3,10 @@ set -euo pipefail
 : "${SUPABASE_DB_CONTAINER:=supabase_db_maarefledger}"
 PSQL=(docker exec -i "$SUPABASE_DB_CONTAINER" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# The disposable Supabase stack runs pg_cron. Pause its 15-second SLA worker
+# during this deterministic test so it cannot activate the head partner between
+# fixture reset and the explicit refresh assertions below.
+"${PSQL[@]}" -c "SELECT cron.unschedule(jobid) FROM cron.job WHERE jobname='maaref-restaurant-partner-three-minute-sla';"
 "${PSQL[@]}" -f - < "$SCRIPT_DIR/restaurant-delivery-real-concurrency-fixture.sql"
 
 "${PSQL[@]}" -c "
