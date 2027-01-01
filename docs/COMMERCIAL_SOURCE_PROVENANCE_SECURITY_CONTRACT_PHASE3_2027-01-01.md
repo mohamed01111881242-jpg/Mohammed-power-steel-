@@ -73,3 +73,31 @@ A new GitHub Actions run was started by the workflow change:
 5. Complete the overall production migration-history reconciliation and release review.
 
 No production schema, data, grants, migration ledger, feature flags, or deployment targets were changed.
+
+
+## 6. Hosted migration source recovery — completed on the release branch
+The production migration ledger contains 33 commercial migrations with IDs from `20261219194850` through `20261219195128`. The release branch originally contained none of these 33 files.
+
+Restored all 33 migration files to `supabase/migrations/` using the exact hosted version IDs and names:
+- 31 files matched the hosted `schema_migrations.statements` body exactly when compared against the source branch.
+- Two current source files had later edits. Their historical pre-edit Git blobs were recovered and compared against the hosted statements; both matched exactly:
+  - `commercial_tenant_operating_units`: historical blob from commit `6da3bb9015af866f09e1c56ea641849af6389823`.
+  - `commercial_tenant_restaurant_branches`: historical blob from commit `dc9baf73c6d3e10956dab0a3f55fac117a3a840e`.
+- The files were restored with production IDs, not their earlier source-branch timestamps, so an already-migrated production project will recognize the same migration versions. No production migration ledger was changed.
+
+The commercial feature branch has 40 commercial-named migration files total. Seven later migrations are not in the hosted ledger and remain separate future candidates; they were not copied as historical production migrations.
+
+## 7. New disposable validation run
+The restored 33 files triggered:
+- Run ID: `53119835965`
+- Commit: `ddd3940ce115c7804e05821de1c1a672297bd83a`
+- URL: https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/53119835965
+- At report update, the disposable Supabase stack was starting; no result is claimed yet.
+
+## 8. Known follow-up differences
+The latest commercial feature branch contains later edits to the two historical migration files. Those edits are not silently substituted into production history. They need explicit forward migrations and tests if adopted:
+- Operating-unit account-type behavior changed after the hosted migration.
+- Branch create/dashboard functions gained an additional `tenant.manage_branches` delegated-permission check after the hosted migration.
+The later branch-only visibility migration `20261223120000_commercial_public_menu_unit_visibility_fix.sql` depends on the hosted storefront and publication functions and remains a forward-migration candidate, not historical baseline.
+
+The release branch now contains the 33 hosted commercial migration sources, but overall production-history reconciliation and role-matrix release gates remain open.
