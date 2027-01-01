@@ -46,13 +46,21 @@ begin
  if x.pickup_latitude<>30.1 or x.destination_visible or x.dropoff_latitude is not null then
   raise exception 'platform courier route exposed destination before pickup';
  end if;
- update public.platform_delivery_assignments set status='picked_up'
- where id='20000000-0000-4000-8000-000000000001';
+end $;
+
+reset role;
+update public.platform_delivery_assignments set status='picked_up'
+where id='20000000-0000-4000-8000-000000000001';
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+do $
+declare x record;
+begin
  select * into x from public.get_platform_courier_delivery_route('10000000-0000-4000-8000-000000000001');
  if not x.destination_visible or x.dropoff_latitude<>30.2 then
   raise exception 'platform courier route did not reveal destination after pickup';
  end if;
-end $$;
+end $;
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
 do $$
