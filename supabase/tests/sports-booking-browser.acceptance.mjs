@@ -252,7 +252,43 @@ try{
  await customerPage.locator('[data-cancel]').first().click();
  await customerPage.getByText('تم إلغاء الحجز',{exact:false}).waitFor({timeout:15000});
  const customerBookings=await customerPage.locator('#myBookings').innerText();
+
  assert.match(customerBookings,/cancelled|ملغي/i,'customer must see the cancelled booking state');
+
+ // Exercise venue cash collection on a separate completed disposable booking.
+ await request('/rest/v1/rpc/sports_admin_set_facility_commission_rate',{method:'POST',token:platformAdmin.token,body:{p_facility_id:facilityId,p_rate:10}});
+ await request('/rest/v1/sports_bookings',{method:'POST',key:serviceKey,token:serviceKey,body:{
+  court_id:courtId,customer_user_id:customer.id,starts_at:new Date(Date.now()-2*60*60*1000).toISOString(),
+  ends_at:new Date(Date.now()-60*60*1000).toISOString(),amount:125,currency:'EGP',status:'completed'
+ },prefer:'return=representation'});
+ await ownerPage.locator('#reloadBookings').click();
+ const cashButton=ownerPage.getByRole('button',{name:'تأكيد استلام قيمة الحجز نقدًا'}).last();
+ await cashButton.waitFor({timeout:15000});
+ ownerPage.once('dialog',dialog=>dialog.accept());
+ await cashButton.click();
+ await ownerPage.getByText('تم تسجيل التحصيل النقدي',{exact:false}).waitFor({timeout:15000});
+ const collectionRows=await request('/rest/v1/rpc/sports_admin_list_commission_accounts',{method:'POST',token:platformAdmin.token,body:{}});
+ const account=collectionRows.find(x=>x.facility_id===facilityId);
+ assert.equal(Number(account.commission_rate),10);
+ assert.equal(Number(account.gross_collected),125);
+ assert.equal(Number(account.commission_due),12.5);
+ const deniedRate=await fetch(apiUrl+'/rest/v1/rpc/sports_admin_set_facility_commission_rate',{method:'POST',headers:{apikey:anonKey,Authorization:'Bearer '+owner.token,'Content-Type':'application/json'},body:JSON.stringify({p_facility_id:facilityId,p_rate:15})});
+ assert.ok([401,403].includes(deniedRate.status),'facility owner must not change Maaref commission rate');
+ const settlementKey=randomUUID();
+ await request('/rest/v1/rpc/sports_admin_record_commission_settlement',{method:'POST',token:platformAdmin.token,body:{
+  p_facility_id:facilityId,p_amount:5,p_idempotency_key:settlementKey,p_reference:'browser-test',p_note:'Disposable acceptance'
+ }});
+ const duplicateSettlement=await fetch(apiUrl+'/rest/v1/rpc/sports_admin_record_commission_settlement',{method:'POST',headers:{apikey:anonKey,Authorization:'Bearer '+platformAdmin.token,'Content-Type':'application/json'},body:JSON.stringify({
+  p_facility_id:facilityId,p_amount:5,p_idempotency_key:settlementKey,p_reference:'browser-test',p_note:'Duplicate'
+ })});
+ assert.ok(!duplicateSettlement.ok,'duplicate settlement idempotency key must be rejected');
+ const settledAccounts=await request('/rest/v1/rpc/sports_admin_list_commission_accounts',{method:'POST',token:platformAdmin.token,body:{}});
+ const settled=settledAccounts.find(x=>x.facility_id===facilityId);
+ assert.equal(Number(settled.commission_received),5);
+ assert.equal(Number(settled.outstanding),7.5);
+ await adminPage.locator('#reloadAdminCommission').click();
+ await adminPage.locator('#adminCommissionList').getByText('7.50',{exact:false}).waitFor({timeout:15000});
+
  assert.deepEqual(errors,[],`sports browser runtime errors: ${errors.join('; ')}`);
  await ownerPage.screenshot({path:'artifacts/sports-owner-browser.png',fullPage:true});
  await customerPage.screenshot({path:'artifacts/sports-customer-browser.png',fullPage:true});
