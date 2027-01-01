@@ -859,8 +859,21 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
 <button type="button" class="sector maaref-temp-courier-sector" id="maarefTempCourierCategory" onclick="document.getElementById('maarefTempCourierLauncher')?.click()"><span>🛵</span><strong>مندوب مؤقت</strong></button>
 <div class="sector sector-coming-soon" aria-disabled="true"><span>🎓</span><strong>بدل التعليم</strong><small>قريبًا</small></div>
 <a class="sector" href="#providers"><span>🤝</span><strong>مقدمو الخدمة</strong></a>
-<a class="sector" href="#deferredProviderDirectory"><span>▦</span><strong>المزيد</strong></a>
+<a class="sector" href="#deferredProviderDirectory" aria-controls="deferredProviderDirectory"><span>▦</span><strong>المزيد</strong></a>
 </div></section>
+<details class="customer-fold" id="deferredProviderDirectory">
+ <summary>خدمات وأقسام إضافية <span aria-hidden="true">＋</span></summary>
+ <section class="section maaref-more-services-grid" aria-label="المزيد من خدمات معارف">
+  <a class="card" href="./customer.html?section=professional">🛠️ الصنايعية والمهنيون</a>
+  <a class="card" href="./customer.html?section=workshop">🏭 الورش والتصنيع</a>
+  <a class="card" href="./customer.html?section=company">🏢 الشركات</a>
+  <a class="card" href="./customer.html?section=supplier">📦 موردو الخامات</a>
+  <a class="card" href="./customer.html?section=factory">🏭 المصانع</a>
+  <a class="card" href="./customer.html?section=contractor">👷 المقاولون</a>
+  <a class="card" href="./customer.html?section=delivery_company">🚚 شركات التوصيل</a>
+  <a class="card" href="./bus.html">🚌 الباص والرحلات</a>
+ </section>
+</details>
 <section class="hero maaref-hero maaref-promo-banner" aria-label="عروض معارف">
  <div class="hero-copy"><span class="hero-kicker">معارف • سوقك في مكان واحد</span><h1>اطلب الآن<br><em>من مطاعم معارف</em></h1><p>اطلب وجبتك أو احجز مشوارك بسهولة، وتابع كل خدماتك من مكان واحد.</p>
  <div class="hero-actions"><a href="#restaurantCatalog">اطلب من المطاعم <b>←</b></a><a href="./bus.html">احجز الباص <b>＋</b></a></div></div>
@@ -1422,7 +1435,22 @@ $('#customerSignOut').addEventListener('click',signOutCustomer);
 $('#signUpEmailPassword').addEventListener('click',signUpCustomer);$('#signInEmailPassword').addEventListener('click',signInCustomer);
 $('#customerMenuToggle').addEventListener('click',()=>{const sidebar=$('#customerSidebar'),open=sidebar.classList.toggle('open');$('#customerMenuToggle').setAttribute('aria-expanded',String(open));$('#customerMenuToggle').setAttribute('aria-label',open?'إغلاق قائمة العميل':'فتح قائمة العميل');});
 $('#customerSidebar').addEventListener('click',e=>{if(e.target.closest('a')){$('#customerSidebar').classList.remove('open');$('#customerMenuToggle').setAttribute('aria-expanded','false');$('#customerMenuToggle').setAttribute('aria-label','فتح قائمة العميل');}});
-$('#searchBtn').addEventListener('click',drawProviders);$('#searchInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();drawProviders();$('#providers').scrollIntoView({behavior:'smooth'});}});
+function runUnifiedCustomerSearch(){
+ const input=$('#searchInput'),query=String(input?.value||'').trim();
+ const restaurantInput=$('#restaurantSearch');
+ if(restaurantInput){restaurantInput.value=query;restaurantSearchQuery=query;selectedRestaurantId='';}
+ drawProviders(true);
+ if(sector==='all'||sector==='restaurant'){
+  if(restaurantMenuCache.length)drawRestaurantMenus();
+  else if(providers.some(p=>p.account_type==='restaurant'))loadRestaurantMenus();
+ }
+ const destination=(sector==='restaurant'&&$('#restaurantCatalog'))?$('#restaurantCatalog'):$('#providers');
+ if(destination){destination.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}
+ const heading=$('#providerHeading');if(heading&&query)heading.textContent='نتائج البحث عن: '+query;
+}
+$('#searchBtn').addEventListener('click',runUnifiedCustomerSearch);
+$('#searchInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();runUnifiedCustomerSearch();}});
+$('#searchInput').addEventListener('search',runUnifiedCustomerSearch);
 $('#sectorButtons').addEventListener('click',e=>{const b=e.target.closest('[data-sector]');if(!b)return;sector=b.dataset.sector;document.querySelectorAll('.sector').forEach(x=>x.classList.toggle('active',x===b));drawProviders();});drawPlatformAds();
 loadMarketplacePromotions();
 loadPlatformAds();
@@ -2019,7 +2047,13 @@ input:focus,select:focus,textarea:focus{border-color:#58a77b!important;box-shado
 @media(prefers-reduced-motion:reduce){.sector,.card,.product-card,.offer-card,button{transition:none!important}}
 </style>
 <script src="./maaref-runtime.js?v=20261217-ops-ux-1" defer></script>
-</body></html>
+<style id="maaref-more-services-functional-v1">
+.maaref-more-services-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;padding:12px!important}
+.maaref-more-services-grid .card{display:flex!important;align-items:center!important;justify-content:center!important;min-height:58px!important;margin:0!important;padding:10px!important;border:1px solid #e1ebe4!important;border-radius:14px!important;background:#fff!important;color:#155438!important;font-size:12px!important;font-weight:800!important;text-align:center!important;text-decoration:none!important}
+#deferredProviderDirectory[open] .maaref-more-services-grid{animation:maaref-more-reveal .16s ease-out}
+@keyframes maaref-more-reveal{from{opacity:.5;transform:translateY(-3px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#deferredProviderDirectory[open] .maaref-more-services-grid{animation:none}}
+</style></body></html>
 <style id="maaref-customer-mobile-navigation-v2">
 @media(max-width:760px){
  .market-bottom-nav{min-height:62px;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:6px 5px calc(7px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);backdrop-filter:blur(16px);border-top:1px solid #dce8df;box-shadow:0 -8px 26px rgba(16,47,37,.10)}
