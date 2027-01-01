@@ -321,7 +321,10 @@ begin
  if (select status from public.sports_bookings where id=current_setting('test.booking_id')::uuid) <> 'cancelled' then
   raise exception 'Customer cancellation did not persist';
  end if;
-end $$;
+ if (select cancellation_is_late from public.sports_bookings where id=current_setting('test.booking_id')::uuid) then
+  raise exception 'Cancellation more than 24 hours before start must remain free and not be marked late';
+ end if;
+end $;
 
 -- Disable the sector while a second, already-created booking remains active.
 reset role;
