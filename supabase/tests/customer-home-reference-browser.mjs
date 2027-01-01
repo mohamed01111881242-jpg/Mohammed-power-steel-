@@ -23,6 +23,8 @@ try {
   assert.equal(gridDisplay, 'grid', 'mobile categories must use a grid');
   const columns = await page.locator('#sectorButtons').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
   assert.equal(columns, 4, 'mobile category grid must use four columns');
+  const busGridStart = await page.locator('#sectorButtons a[href="./bus.html"]').evaluate(el => getComputedStyle(el).gridColumnStart);
+  assert.equal(busGridStart, 'auto', 'bus category must occupy one tile, not span the entire grid');
 
   const navDisplay = await page.locator('.market-bottom-nav').evaluate(el => getComputedStyle(el).display);
   assert.equal(navDisplay, 'grid', 'mobile bottom navigation must be visible');
