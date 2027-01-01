@@ -11,7 +11,7 @@ try {
   await page.locator('#searchInput').waitFor();
   assert.equal(await page.locator('#searchInput').count(), 1, 'single search field must exist');
   assert.equal(await page.locator('#sectorButtons .sector').count(), 7, 'seven customer categories must be visible');
-  assert.equal(await page.locator('#sectorButtons [aria-disabled="true"]').count(), 2, 'future bookings and education must remain disabled');
+  assert.equal(await page.locator('#sectorButtons [aria-disabled="true"]').count(), 1, 'education must remain disabled until ready');
   assert.equal(await page.locator('#sectorButtons [data-sector="sports"]').count(), 0, 'sports must stay hidden until its acceptance gates pass');
   assert.equal(await page.locator('.market-bottom-nav a, .market-bottom-nav button').count(), 5, 'bottom navigation must have five destinations');
   assert.equal(await page.locator('#customerFoodHome').evaluate(el => el.open), true, 'restaurant discovery must be open on the home screen');
