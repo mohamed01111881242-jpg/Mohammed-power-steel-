@@ -853,9 +853,9 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
  <div id="customerSectionContent"></div>
 </section>
 <section class="section top-discovery-section" id="sectors"><div class="section-heading"><div><span class="eyebrow">ابدأ من هنا</span><h2>تدور على إيه النهارده؟</h2><p class="muted">اختار القسم المناسب، وشوف الخدمات والعروض المتاحة بسهولة.</p></div><span class="discovery-mark" aria-hidden="true">⌕</span></div><div class="sectors discovery-grid maaref-home-grid" id="sectorButtons" aria-label="خدمات معارف">
-<a class="sector" href="./customer.html?section=delivery" data-sector="delivery"><span>🛵</span><strong>توصيل طلبات</strong></a>
-<a class="sector active" href="./customer.html?section=restaurant" data-sector="restaurant"><span>🍽️</span><strong>مطاعم ومطابخ</strong></a>
 <a class="sector" href="./bus.html"><span>🚌</span><strong>الباص</strong></a>
+<a class="sector active" href="./customer.html?section=restaurant" data-sector="restaurant"><span>🍽️</span><strong>مطاعم ومطابخ</strong></a>
+<a class="sector" href="./customer.html?section=delivery" data-sector="delivery"><span>🛵</span><strong>توصيل طلبات</strong></a>
 <button type="button" class="sector maaref-temp-courier-sector" id="maarefTempCourierCategory" onclick="document.getElementById('maarefTempCourierLauncher')?.click()"><span>🛵</span><strong>مندوب مؤقت</strong></button>
 <div class="sector sector-coming-soon" aria-disabled="true"><span>🎓</span><strong>بدل التعليم</strong><small>قريبًا</small></div>
 <a class="sector" href="#providers"><span>🤝</span><strong>مقدمو الخدمة</strong></a>
@@ -866,7 +866,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
  <div class="hero-actions"><a href="#restaurantCatalog">اطلب من المطاعم <b>←</b></a><a href="./bus.html">احجز الباص <b>＋</b></a></div></div>
  <div class="hero-art maaref-promo-art" aria-hidden="true"><span>🍔</span><small>طعم يوصلك لحد عندك</small></div>
  </section>
-<details class="customer-fold customer-food-home" id="customerFoodHome" open><summary>🍽️ المطاعم والوجبات <span aria-hidden="true">عرض الكل</span></summary><section class="section" id="restaurantCatalog">
+<details class="customer-fold customer-food-home" id="customerFoodHome" open><summary>🔥 المطاعم الأكثر طلبًا <span aria-hidden="true">عرض الكل ←</span></summary><section class="section" id="restaurantCatalog">
 <h2>🛍️ المنتجات والوجبات المتاحة</h2>
 <p class="muted">تصفّح الأصناف المتاحة حاليًا من المطاعم، اختار الإضافات والكمية، ثم أضفها لطلبك. كتالوج المنتجات العامة للموردين سيظهر عند تفعيل نشر المنتجات لهم.</p>
 <div id="platformAdRestaurantList" class="cards" aria-label="إعلانات المطاعم"></div>
@@ -2163,19 +2163,64 @@ window.addEventListener('hashchange',setActive);setActive();
 
 
 <style id="maaref-official-reference-final">
+/* Official Maaref customer storefront — rebuilt to match the approved mobile reference. */
 @media(max-width:760px){
- #restaurantMenuList{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px!important}
- .maaref-hero .maaref-promo-art{display:flex!important}
- .maaref-market-header .maaref-header-inner{width:calc(100% - 28px)!important}
- .header .maaref-brand{font-size:29px!important}
- .maaref-promo-art>span{font-size:clamp(68px,20vw,88px)!important}
+ html,body{width:100%;max-width:100%;overflow-x:hidden}
+ body{background:#f4f7f6!important}
+ .maaref-market-header{position:relative!important;display:block!important;width:100%!important;min-height:0!important;padding:15px 0 19px!important;margin:0!important;border-radius:0 0 27px 27px!important;background:linear-gradient(115deg,#00613d 0%,#008b4e 65%,#00a45a 100%)!important;box-shadow:0 5px 16px #064a3026!important}
+ .maaref-market-header .maaref-header-inner{width:calc(100% - 30px)!important;max-width:none!important;margin:0 auto!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"location brand" "search search"!important;align-items:center!important;column-gap:10px!important;row-gap:15px!important}
+ .maaref-header-top{display:contents!important}
+ .maaref-location{grid-area:location!important;justify-self:start!important;align-self:center!important;min-height:42px!important;padding:9px 13px!important;border-radius:15px!important;background:#ffffff20!important;border:1px solid #ffffff35!important;font-size:13px!important;white-space:nowrap!important}
+ .maaref-brand{grid-area:brand!important;position:relative!important;right:auto!important;top:auto!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:4px!important;color:#fff!important;font-size:36px!important;font-weight:950!important;line-height:1!important;white-space:nowrap!important}
+ .maaref-brand b{font-size:29px!important}
+ .maaref-brand small{position:absolute!important;right:0!important;top:43px!important;font-size:10px!important;white-space:nowrap!important;color:#e5f7eb!important}
+ .maaref-notification-shortcut{position:absolute!important;left:15px!important;top:20px!important;width:40px!important;height:42px!important;padding:0!important;border:0!important;background:transparent!important;color:#fff!important;font-size:22px!important;box-shadow:none!important}
+ .maaref-header-search{grid-area:search!important;display:flex!important;width:100%!important;max-width:none!important;min-height:55px!important;margin:7px 0 0!important;padding:5px 13px!important;border-radius:19px!important;background:#fff!important;box-shadow:0 5px 14px #003d2924!important}
+ .maaref-header-search input{font-size:16px!important;padding:10px 7px!important;min-height:44px!important}
+ .maaref-header-search button{font-size:25px!important;min-width:38px!important}
+ .customer-menu-toggle,.customer-session-tools{display:none!important}
+ .customer-layout{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:12px 14px 118px!important}
+ .customer-sidebar{display:none!important}
+ .customer-content{width:100%!important;min-width:0!important;padding:0!important}
+ .top-discovery-section{margin:9px 0 15px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+ .top-discovery-section>.section-heading{display:none!important}
+ #sectorButtons.maaref-home-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:9px!important;overflow:visible!important;padding:2px 0 3px!important;margin:0!important}
+ #sectorButtons .sector{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:7px!important;min-width:0!important;min-height:116px!important;padding:10px 4px!important;border:1px solid #e8eef0!important;border-radius:19px!important;background:linear-gradient(145deg,#fff 0%,#f2f6f7 100%)!important;box-shadow:0 4px 12px #153e2d0d!important;text-align:center!important}
+ #sectorButtons .sector span{display:grid!important;place-items:center!important;width:48px!important;height:48px!important;margin:0!important;font-size:37px!important;line-height:1!important;color:#078b4d!important}
+ #sectorButtons .sector strong{display:block!important;font-size:12px!important;line-height:1.35!important;font-weight:900!important;color:#172b22!important}
+ #sectorButtons .sector.active{background:linear-gradient(145deg,#c8f4d5,#a9e9c1)!important;border-color:#a2e4b9!important}
+ #sectorButtons .sector-coming-soon{opacity:.7!important}
+ .maaref-hero.maaref-promo-banner{position:relative!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:7px!important;width:100%!important;min-height:190px!important;margin:13px 0 21px!important;padding:18px 15px!important;border-radius:22px!important;overflow:hidden!important;background:linear-gradient(125deg,#078c4e 0%,#00623d 76%,#00a55d 100%)!important;box-shadow:0 9px 22px #0b4b3024!important}
+ .maaref-promo-banner .hero-copy{position:relative!important;z-index:2!important;width:59%!important;flex:0 0 59%!important}
+ .maaref-promo-banner .hero-kicker{font-size:11px!important;color:#c9f2d9!important;font-weight:800!important}
+ .maaref-promo-banner h1{font-size:25px!important;line-height:1.35!important;margin:9px 0!important;color:#fff!important}
+ .maaref-promo-banner h1 em{color:#f5d34c!important}
+ .maaref-promo-banner p{font-size:12px!important;line-height:1.8!important;margin:0 0 12px!important;color:#e7f6ec!important}
+ .maaref-promo-banner .hero-actions{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important}
+ .maaref-promo-banner .hero-actions a{display:block!important;text-align:center!important;min-height:36px!important;padding:8px 9px!important;border-radius:12px!important;background:#f5d34c!important;color:#16452f!important;font-size:11px!important;font-weight:950!important}
+ .maaref-promo-banner .hero-actions a+ a{background:#ffffff20!important;color:#fff!important;border:1px solid #ffffff40!important}
+ .maaref-promo-banner .hero-art,.maaref-promo-banner .maaref-promo-art{display:flex!important;position:relative!important;z-index:1!important;flex:0 0 39%!important;width:39%!important;min-height:145px!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;gap:4px!important;background:radial-gradient(ellipse,#ffffff22,transparent 70%)!important}
+ .maaref-promo-art>span{font-size:clamp(76px,23vw,102px)!important;line-height:1!important;filter:drop-shadow(0 9px 7px #003b2755)!important}
+ .maaref-promo-art small{font-size:9px!important;color:#dff5e7!important;text-align:center!important}
+ .customer-food-home{display:block!important;margin:17px 0 20px!important;border:0!important;background:transparent!important}
+ .customer-food-home>summary{display:flex!important;align-items:center!important;justify-content:space-between!important;padding:0 2px 11px!important;font-size:20px!important;font-weight:950!important;color:#124a34!important;list-style:none!important}
+ .customer-food-home>summary::-webkit-details-marker{display:none!important}
+ .customer-food-home>summary span{font-size:12px!important;color:#087b4b!important}
+ #restaurantCatalog{padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+ #restaurantCatalog>h2,#restaurantCatalog>p{display:none!important}
+ .restaurant-discovery-tools{display:flex!important;gap:8px!important;margin:0 0 10px!important}
+ .restaurant-discovery-tools input{min-height:43px!important;border-radius:13px!important;font-size:13px!important}
+ #cuisineFilters{display:flex!important;gap:7px!important;overflow-x:auto!important;padding:2px 0 9px!important}
+ #restaurantMenuList{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;align-items:stretch!important}
+ #restaurantMenuList>.empty{grid-column:1/-1!important;min-height:110px!important;display:flex!important;align-items:center!important;justify-content:center!important;border:1px dashed #c8d9cf!important;border-radius:17px!important;background:#fff!important;color:#6b7b72!important;font-size:13px!important}
+ .customer-content .section,.customer-content .card{border-radius:17px!important}
+ .market-bottom-nav.maaref-reference-nav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;position:fixed!important;z-index:120!important;right:0!important;left:0!important;bottom:0!important;min-height:76px!important;padding:7px 5px calc(7px + env(safe-area-inset-bottom))!important;background:#fff!important;border-top:1px solid #e3ebe6!important;box-shadow:0 -5px 20px #10251f12!important}
+ .market-bottom-nav.maaref-reference-nav a,.market-bottom-nav.maaref-reference-nav button{display:flex!important;min-width:0!important;min-height:60px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;border:0!important;border-radius:14px!important;padding:4px 1px!important;background:transparent!important;color:#59665f!important;font-size:10px!important;font-weight:850!important}
+ .market-bottom-nav.maaref-reference-nav b{font-size:22px!important;line-height:1.2!important}
+ .market-bottom-nav.maaref-reference-nav .maaref-nav-cart{background:#087b4b!important;color:#fff!important;transform:translateY(-7px)!important;box-shadow:0 4px 12px #087b4b44!important}
+ .market-bottom-nav.maaref-reference-nav .active{color:#087b4b!important}
+ .maaref-ai-widget{display:none!important}
  #maarefTempCourierLauncher{display:none!important}
  #restaurantCartBar:has(#restaurantCheckoutButton:disabled){display:none!important}
- #maarefTempCourierCategory{border:1px solid #e7edef!important;color:#142c23!important;background:linear-gradient(145deg,#fff,#f1f5f7)!important}
- #maarefTempCourierCategory span{font-size:36px!important}
- #sectorButtons a[href="./bus.html"]{grid-column:auto!important}
-}
-@media(max-width:390px){
- #restaurantMenuList{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 </style>
