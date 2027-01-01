@@ -18,7 +18,7 @@ const mime = {
 const supabaseStub = String.raw`
 window.supabase = {
   createClient: () => {
-    const query = () => {
+    const query = (table) => {
       const builder = {
         select() { return this; }, insert() { return this; }, update() { return this; },
         delete() { return this; }, upsert() { return this; }, eq() { return this; },
@@ -30,20 +30,41 @@ window.supabase = {
         match() { return this; }, filter() { return this; },
         single() { return Promise.resolve({ data: null, error: null }); },
         maybeSingle() { return Promise.resolve({ data: null, error: null }); },
-        then(resolve, reject) { return Promise.resolve({ data: [], error: null }).then(resolve, reject); }
+        then(resolve, reject) {
+          const data = table === 'memberships' && window.__MAAREF_TEST_SESSION
+            ? [{
+                organization_id: '00000000-0000-4000-8000-000000000101',
+                member_role: 'owner',
+                organizations: {
+                  id: '00000000-0000-4000-8000-000000000101',
+                  name: 'مطعم اختبار',
+                  account_type: 'restaurant',
+                  city: 'العبور'
+                }
+              }]
+            : [];
+          return Promise.resolve({ data, error: null }).then(resolve, reject);
+        }
       };
       return builder;
     };
     return {
       auth: {
-        getSession: async () => ({ data: { session: null }, error: null }),
+        getSession: async () => ({
+          data: {
+            session: window.__MAAREF_TEST_SESSION
+              ? { user: { id: '00000000-0000-4000-8000-000000000202', email: 'restaurant-test@example.invalid' } }
+              : null
+          },
+          error: null
+        }),
         getUser: async () => ({ data: { user: null }, error: null }),
         onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
         signInWithPassword: async () => ({ data: { user: null, session: null }, error: null }),
         signUp: async () => ({ data: { user: null, session: null }, error: null }),
         signOut: async () => ({ error: null })
       },
-      from: () => query(),
+      from: (table) => query(table),
       rpc: async () => ({ data: null, error: null }),
       channel: () => ({ on() { return this; }, subscribe() { return this; } }),
       removeChannel() {},
@@ -89,6 +110,9 @@ try {
       }
       return route.abort();
     });
+    if (file === 'restaurant.html') {
+      await page.addInitScript(() => { window.__MAAREF_TEST_SESSION = true; });
+    }
     await page.goto(base + '/' + file, { waitUntil: 'domcontentloaded' });
     await page.locator('body').waitFor({ state: 'visible' });
     const text = await page.locator('body').innerText();
@@ -111,6 +135,7 @@ try {
       await suggestions.waitFor({ state: 'hidden' });
     }
     if (file === 'restaurant.html') {
+      await page.locator('#app').waitFor({ state: 'visible' });
       await page.locator('#ordersList').waitFor({ state: 'attached' });
       await page.locator('#menuList').waitFor({ state: 'attached' });
       await page.locator('#menuForm').waitFor({ state: 'attached' });
