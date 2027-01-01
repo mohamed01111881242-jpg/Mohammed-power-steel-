@@ -208,15 +208,15 @@ begin
   if p_customer_confirmed is null then
     raise exception 'Customer confirmation decision is required';
   end if;
-  if p_customer_confirmed and (nullif(trim(v_customer_name),'') is null or nullif(trim(v_customer_phone),'') is null) then
-    raise exception 'Complete player name and phone are required before forwarding to the venue';
-  end if;
   select status,customer_name,customer_phone
     into v_status,v_customer_name,v_customer_phone
   from public.sports_bookings
   where id=p_booking_id
   for update;
   if not found then raise exception 'Booking not found'; end if;
+  if p_customer_confirmed and (nullif(trim(v_customer_name),'') is null or nullif(trim(v_customer_phone),'') is null) then
+    raise exception 'Complete player name and phone are required before forwarding to the venue';
+  end if;
   if v_status not in ('support_review','requested') then
     raise exception 'Booking is no longer waiting for customer confirmation';
   end if;
