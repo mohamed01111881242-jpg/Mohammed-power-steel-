@@ -261,7 +261,7 @@ try{
  await customerPage.locator('#customerFullName').fill('Browser Test Player');
  await customerPage.locator('#customerPhone').fill('01012345678');
  await customerPage.locator('#sendBooking').click();
- await customerPage.getByText('تم إرسال طلبك',{exact:false}).waitFor({timeout:15000});
+ await customerPage.locator('#bookingMessage').getByText('تم إرسال طلبك',{exact:false}).waitFor({timeout:15000});
  await adminPage.locator('#reloadAdminBookings').click();
  await adminPage.locator('#adminBookingsList').getByText(tag+' Edited Sports Center',{exact:false}).waitFor({timeout:15000});
  await adminPage.locator('#adminBookingsList').getByText(tag+' Edited Court',{exact:false}).waitFor({timeout:15000});
