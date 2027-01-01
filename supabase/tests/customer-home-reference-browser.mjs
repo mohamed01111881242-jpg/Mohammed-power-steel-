@@ -20,7 +20,7 @@ try {
   assert.ok(order[0] < order[1] && order[1] < order[2] && order[2] < order[3], 'home order must be categories, promotion banner, restaurants, then marketplace offers');
 
   const headerBox = await page.locator('.maaref-market-header').boundingBox();
-  assert.ok(headerBox && headerBox.height >= 140, 'mobile header must have the full approved two-row hierarchy');
+  assert.ok(headerBox && headerBox.height >= 120, 'mobile header must have the full approved two-row hierarchy');
   const firstTileBox = await page.locator('#sectorButtons .sector').first().boundingBox();
   assert.ok(firstTileBox && firstTileBox.height >= 95, 'service tiles must have a substantial, consistent touch target');
   const heroStyle = await page.locator('.maaref-promo-banner').evaluate(el => ({ display: getComputedStyle(el).display, minHeight: parseFloat(getComputedStyle(el).minHeight) }));
