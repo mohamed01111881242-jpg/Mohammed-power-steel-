@@ -30,7 +30,7 @@ on:
       - "supabase/tests/provider-authenticated-isolation.browser.mjs"
       - "supabase/tests/sports-booking-browser.acceptance.mjs"
       - "supabase/tests/sports-community-feature-control.sql"
-      - "supabase/tests/sports-community-browser.acceptance.mjs"
+      - "supabase/tests/sports-community-browser.acceptance.mjs" # Community QR browser acceptance
       - "sports.html"
       - "sports-owner.html"
       - "sports-community.html"
