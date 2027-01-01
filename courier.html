@@ -677,7 +677,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 </section>
 <section class="card" id="joinCompaniesPanel">
  <div class="top"><div><h3>الشركات المتاحة للانضمام</h3><p class="muted">اختر شركة توصيل مناسبة وأرسل طلبك مباشرة. ستصلك نتيجة المراجعة هنا وفي الإشعارات.</p></div><button type="button" class="light" id="refreshJoinCompanies">↻ تحديث</button></div>
- <div class="grid" style="align-items:end"><label class="field" style="margin:0"><strong>اختر شركة التوصيل</strong><select id="deliveryCompanySelect"><option value="">جارٍ تحميل الشركات...</option></select></label><button type="button" id="chooseDeliveryCompany">متابعة طلب الانضمام</button></div><p class="muted">اختيار الشركة هنا يفتح لك نموذج الانضمام. لن يتم تفعيل استقبال المهام إلا بعد موافقة الشركة.</p><div id="availableDeliveryCompanies" class="grid"><div class="empty">جارٍ تحميل الشركات المتاحة...</div></div>
+ <div class="grid" style="align-items:end"><label class="field" style="margin:0"><strong>اختر شركة التوصيل</strong><select id="deliveryCompanySelect"><option value="">جارٍ تحميل الشركات...</option></select></label><button type="button" id="chooseDeliveryCompany">متابعة طلب الانضمام</button></div><p class="muted">اختيار الشركة هنا يفتح لك نموذج الانضمام. لن تستقبل مهام إلا بعد موافقة الشركة ثم اعتماد إدارة معارف.</p><div id="availableDeliveryCompanies" class="grid"><div class="empty">جارٍ تحميل الشركات المتاحة...</div></div>
  <form id="courierJoinForm" class="card hidden">
   <h4>بيانات طلب الانضمام</h4><p id="courierJoinCompanyName" class="muted"></p><input type="hidden" id="courierJoinOrgId">
   <div class="grid">
@@ -693,6 +693,28 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   <p id="courierJoinStatus" class="notice hidden"></p>
  </form>
  <div class="card"><h4>طلباتي وحالة المراجعة</h4><div id="myCourierApplications" class="list">لا توجد طلبات حتى الآن.</div></div>
+</section>
+
+<section class="card" id="courierApplicationDocuments">
+ <div class="top"><div><h3>📄 مستندات اعتماد المندوب</h3><p class="muted">ارفع صور الهوية ورخصة القيادة ومستند المركبة. الملفات خاصة ولا يراها إلا حسابك ومراجعو إدارة معارف المصرح لهم.</p></div><span class="pill">تخزين خاص</span></div>
+ <form id="courierApplicationDocumentForm" class="grid">
+  <label class="field">نوع المستند
+   <select id="courierApplicationDocumentType" required>
+    <option value="identity_front">صورة الهوية — الوجه الأمامي</option>
+    <option value="identity_back">صورة الهوية — الوجه الخلفي</option>
+    <option value="driving_license">رخصة القيادة</option>
+    <option value="vehicle_registration">رخصة / مستند المركبة</option>
+    <option value="vehicle_photo">صورة المركبة</option>
+   </select>
+  </label>
+  <label class="field">الصورة أو ملف PDF
+   <input id="courierApplicationDocumentFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required>
+   <small class="muted">JPG أو PNG أو WebP أو PDF — بحد أقصى 10 ميجابايت للملف.</small>
+  </label>
+  <div class="actions"><button type="submit" id="courierApplicationDocumentUpload">رفع المستند بأمان</button></div>
+ </form>
+ <p id="courierApplicationDocumentStatus" class="notice">يلزم رفع الهوية ورخصة القيادة ومستند المركبة قبل اعتماد الحساب.</p>
+ <div id="courierApplicationDocumentList" class="list">جارٍ تحميل المستندات...</div>
 </section>
 
 <section class="card" id="freeCourierWorkspace" style="border:1px solid #d6e7dc;background:linear-gradient(145deg,#fff,#f5fbf7)">
@@ -1372,6 +1394,22 @@ async function loadOrgs(){
  updateCourierCommandHub();
  setCourierAuthenticated(user);
  const hasCompany=orgs.length>0;
+ if(hasCompany){
+  const {data:approvalRows,error:approvalError}=await db.from('memberships')
+   .select('courier_platform_approval_status')
+   .eq('user_id',user.id).eq('organization_id',selectedOrgId).limit(1);
+  if(approvalError){
+   $('#courierOperations').classList.add('hidden');
+   showProviderWorkspaceNotice('تعذر التحقق من اعتماد إدارة معارف. تم إيقاف واجهة المهام مؤقتًا حتى اكتمال التحقق: '+approvalError.message);
+   await loadCourierApplicationDocuments();return;
+  }
+  const platformApproval=approvalRows?.[0]?.courier_platform_approval_status||'pending';
+  if(platformApproval!=='approved'){
+   $('#courierOperations').classList.add('hidden');
+   showProviderWorkspaceNotice(platformApproval==='rejected'?'تم رفض طلب اعتمادك من إدارة معارف. تواصل مع الإدارة لمعرفة السبب.':platformApproval==='suspended'?'تم إيقاف اعتمادك من إدارة معارف؛ لا يمكنك استقبال المهام حاليًا.':'وافقت الشركة على انضمامك، وطلبك الآن بانتظار اعتماد إدارة معارف. لن تظهر لك المهام قبل الاعتماد.');
+   await loadCourierApplicationDocuments();return;
+  }
+ }
  $('#courierOperations').classList.remove('hidden');
  $('#joinCompaniesPanel').classList.toggle('hidden',hasCompany);
  $('#jobOrganizationsPanel').classList.toggle('hidden',hasCompany);
@@ -1564,6 +1602,46 @@ $('#freeCourierLeaveForm')?.addEventListener('submit',async e=>{
  alert('تم إرسال طلبك إلى إدارة معارف للمراجعة.');e.currentTarget.reset();await loadFreeCourierLeaveHistory();
 });
 
+const courierDocumentLabels={identity_front:'الهوية — الوجه الأمامي',identity_back:'الهوية — الوجه الخلفي',driving_license:'رخصة القيادة',vehicle_registration:'مستند المركبة',vehicle_photo:'صورة المركبة',other:'مستند آخر'};
+async function loadCourierApplicationDocuments(){
+ const host=$('#courierApplicationDocumentList');if(!host||!user)return;
+ const {data,error}=await db.from('courier_application_documents')
+  .select('id,document_type,mime_type,file_size_bytes,created_at,review_status,review_note')
+  .eq('courier_user_id',user.id).order('created_at',{ascending:false});
+ if(error){host.textContent='تعذر تحميل قائمة المستندات: '+error.message;return;}
+ const reviewLabels={pending:'بانتظار مراجعة إدارة معارف',approved:'تم اعتماد المستند',rejected:'المستند مرفوض — راجع الإدارة'};
+ host.innerHTML=(data||[]).map(d=>'<article class="task"><strong>'+esc(courierDocumentLabels[d.document_type]||d.document_type)+'</strong><p class="muted">'+esc(d.mime_type)+' · '+Math.ceil(Number(d.file_size_bytes||0)/1024)+' كيلوبايت · '+esc(new Date(d.created_at).toLocaleString('ar-EG'))+'</p><span class="pill">'+esc(reviewLabels[d.review_status]||d.review_status)+'</span>'+(d.review_note?'<p class="muted">ملاحظة المراجعة: '+esc(d.review_note)+'</p>':'')+'</article>').join('')||'<p class="muted">لم ترفع مستندات بعد.</p>';
+}
+$('#courierApplicationDocumentForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();
+ const button=$('#courierApplicationDocumentUpload'),status=$('#courierApplicationDocumentStatus'),file=$('#courierApplicationDocumentFile')?.files?.[0];
+ if(!user){status.textContent='سجّل الدخول أولًا.';return;}
+ if(!file){status.textContent='اختر ملفًا قبل الرفع.';return;}
+ const allowed=['image/jpeg','image/png','image/webp','application/pdf'];
+ if(!allowed.includes(file.type)||file.size<=0||file.size>10*1024*1024){status.textContent='نوع الملف غير مسموح أو حجمه أكبر من 10 ميجابايت.';return;}
+ const freeProfile=!!freeCourierProfile;
+ const companyOrg=orgs.length?selectedOrgId:null;
+ if(!freeProfile&&!companyOrg){status.textContent='أكمل تسجيل المندوب أو انضم إلى شركة توصيل قبل رفع المستندات.';return;}
+ const type=$('#courierApplicationDocumentType').value;
+ const ext=({ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf' })[file.type];
+ const objectPath=user.id+'/'+crypto.randomUUID()+'.'+ext;
+ button.disabled=true;status.textContent='جارٍ رفع الملف إلى التخزين الخاص...';
+ let uploaded=false;
+ try{
+  const {error:uploadError}=await db.storage.from('courier-application-documents').upload(objectPath,file,{cacheControl:'3600',contentType:file.type,upsert:false});
+  if(uploadError)throw uploadError;uploaded=true;
+  const {error:recordError}=await db.from('courier_application_documents').insert({
+   courier_user_id:user.id,organization_id:companyOrg,document_type:type,object_path:objectPath,mime_type:file.type,file_size_bytes:file.size
+  });
+  if(recordError)throw recordError;
+  status.textContent='تم رفع المستند وحفظ سجلّه بأمان. أكمل بقية المستندات المطلوبة قبل إرسال الاعتماد.';
+  e.currentTarget.reset();await loadCourierApplicationDocuments();
+ }catch(err){
+  if(uploaded)await db.storage.from('courier-application-documents').remove([objectPath]);
+  status.textContent='تعذر رفع المستند: '+(err?.message||'خطأ غير معروف');
+ }finally{button.disabled=false;}
+});
+
 async function loadFreeCourierWorkspace(){
  const host=$('#freeCourierStatus');if(!host||!user)return;
  const {data,error}=await db.rpc('get_my_platform_courier_profile');
@@ -1588,7 +1666,7 @@ $('#freeCourierRegisterForm')?.addEventListener('submit',async e=>{
  e.preventDefault();const b=$('#freeCourierSubmit');b.disabled=true;b.textContent='جارٍ إرسال طلب التسجيل...';
  const areas=$('#freeCourierAreas').value.split(/[،,]/).map(x=>x.trim()).filter(Boolean).slice(0,20);
  const {data,error}=await db.rpc('register_platform_courier',{p_display_name:$('#freeCourierName').value.trim(),p_phone:$('#freeCourierPhone').value.trim(),p_vehicle_type:$('#freeCourierVehicle').value,p_service_areas:areas});
- if(error)alert('تعذر التسجيل: '+error.message);else{alert(data?.message||'تم إرسال طلبك للمراجعة.');$('#freeCourierRegisterForm').reset();await loadFreeCourierWorkspace();}
+ if(error)alert('تعذر التسجيل: '+error.message);else{alert(data?.message||'تم إرسال طلبك للمراجعة.');$('#freeCourierRegisterForm').reset();await loadFreeCourierWorkspace();await loadCourierApplicationDocuments();}
  b.disabled=false;b.textContent='التسجيل كمندوب حر';
 });
 async function setFreeCourierAvailability(on){
