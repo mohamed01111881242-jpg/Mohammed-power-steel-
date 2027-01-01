@@ -221,7 +221,7 @@ end $$;
 -- Free-courier disputes use the platform ledger's own states and freeze disputed credits from payout.
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
-do $
+do $$
 declare v_dispute uuid;v_wallet jsonb;
 begin
  v_dispute:=public.create_my_platform_courier_wallet_dispute(
@@ -235,11 +235,11 @@ begin
   where e.id='31000000-0000-4000-8000-000000000001' and e.dispute_id=v_dispute and e.dispute_status='open') then
   raise exception 'free courier dispute metadata was not returned by the wallet list';
  end if;
-end $;
+end $$;
 
 -- The database payout guard must not allow a withdrawal funded by a disputed earning.
 reset role;
-do $
+do $$
 begin
  begin
   insert into public.platform_courier_payout_requests(courier_user_id,amount_egp,note)
@@ -247,11 +247,11 @@ begin
   raise exception 'payout was unexpectedly allowed against disputed credit';
  exception when check_violation then null;
  end;
-end $;
+end $$;
 
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
-do $
+do $$
 declare v_dispute uuid;
 begin
  select d.dispute_id into v_dispute
@@ -259,17 +259,17 @@ begin
  where d.ledger_entry_id='31000000-0000-4000-8000-000000000001';
  if v_dispute is null then raise exception 'platform admin dispute queue did not return the open dispute'; end if;
  perform public.admin_review_platform_courier_wallet_dispute(v_dispute,'uphold','الحركة صحيحة بعد مراجعة الطلب');
-end $;
+end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
-do $
+do $$
 begin
  if (public.get_my_platform_courier_wallet_summary()->>'available_balance')::numeric<>45 then
   raise exception 'upheld platform credit must return to spendable balance';
  end if;
-end $;
+end $$;
 
 -- Reversing an approved platform credit marks its original row reversed; this ledger has no reversal entry_type.
-do $
+do $$
 declare v_dispute uuid;
 begin
  v_dispute:=public.create_my_platform_courier_wallet_dispute(
@@ -285,10 +285,10 @@ begin
  if (public.get_my_platform_courier_wallet_summary()->>'available_balance')::numeric<>25 then
   raise exception 'reversed platform credit must be removed from spendable balance exactly once';
  end if;
-end $;
+end $$;
 
 -- A pending platform bonus can be reversed without creating any posted debit.
-do $
+do $$
 declare v_dispute uuid;
 begin
  v_dispute:=public.create_my_platform_courier_wallet_dispute(
@@ -304,10 +304,10 @@ begin
  if (public.get_my_platform_courier_wallet_summary()->>'pending_entries')::numeric<>0 then
   raise exception 'reversed pending platform entry must leave pending total';
  end if;
-end $;
+end $$;
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
-do $
+do $$
 begin
  begin
   perform public.create_my_platform_courier_wallet_dispute(
@@ -316,7 +316,7 @@ begin
   raise exception 'another free courier disputed an entry they do not own';
  exception when insufficient_privilege then null;
  end;
-end $;
+end $$;
 reset role;
 
 -- The symmetric account-lock triggers must remain attached to both ledger sources.
