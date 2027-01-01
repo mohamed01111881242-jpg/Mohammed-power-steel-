@@ -385,6 +385,8 @@ begin
 end;
 $function$;
 
+revoke all on function public.admin_review_platform_courier_payout(uuid,text,text) from public,anon;
+grant execute on function public.admin_review_platform_courier_payout(uuid,text,text) to authenticated;
 revoke all on function public.create_my_platform_courier_wallet_dispute(uuid,text) from public,anon;
 revoke all on function public.list_my_platform_courier_wallet_disputes() from public,anon;
 revoke all on function public.admin_list_platform_courier_wallet_disputes() from public,anon;
