@@ -313,3 +313,15 @@ assert.match(platformDealsPostgresTest, /oversell unexpectedly succeeded/, 'Post
 assert.match(wholesaleDealsMigration, /A linked Maaref delivery task and courier source are required/, 'dispatch must be blocked until a real delivery task is linked');
 assert.match(wholesaleDealsMigration, /delivery_task_id uuid references public\.service_requests\(id\) on delete restrict/, 'dispatch must reference an existing delivery request');
 assert.match(platformDealsPostgresTest, /Maaref order was dispatched without a linked delivery task/, 'PostgreSQL test must cover dispatch without a real task');
+
+const courierShiftGuard = readFileSync('supabase/migrations/20270101100000_prevent_overlapping_courier_shift_approvals.sql', 'utf8');
+assert.match(courierShiftGuard, /pg_advisory_xact_lock[\\s\\S]*?order by x\\.user_id/,
+  'concurrent shift approvals must serialize locks in deterministic courier order');
+assert.match(courierShiftGuard, /s\\.status='approved'[\\s\\S]*?s\\.starts_at<v_request\\.ends_at[\\s\\S]*?s\\.ends_at>v_request\\.starts_at/,
+  'shift approval must reject overlapping already-approved shifts');
+assert.match(courierShiftGuard, /platform_courier_leave_requests[\\s\\S]*?l\\.status='approved'/,
+  'Maaref-free courier shift approval must reject approved leave conflicts');
+assert.match(courierShiftGuard, /courier_leave_requests[\\s\\S]*?l\\.status in \\('approved','active'\\)/,
+  'delivery-company courier shift approval must reject approved leave conflicts');
+assert.match(courierShiftGuard, /for update[\\s\\S]*?p_decision='approved'[\\s\\S]*?update public\\.courier_shift_requests/,
+  'shift review must lock the request and validate conflicts before approval');
