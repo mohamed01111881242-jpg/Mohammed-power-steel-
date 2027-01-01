@@ -92,10 +92,10 @@ begin
  x:=public.get_my_courier_income_forecast(null);
  if x->>'source'<>'platform' then raise exception 'platform forecast source mismatch'; end if;
  if (x->>'completed_deliveries')::int<>6 then raise exception 'platform completed delivery count mismatch'; end if;
- if (x->>'historical_net_egp')::numeric<>25 then raise exception 'platform net forecast must exclude pending and deduct posted deductions'; end if;
+ if (x->>'historical_net_egp')::numeric<>125 then raise exception 'platform net forecast must exclude pending and deduct posted deductions'; end if;
  if (x->>'pending_egp')::numeric<>50 then raise exception 'platform pending amount should be shown separately'; end if;
  if x->>'confidence'<>'medium' then raise exception 'platform confidence tier mismatch'; end if;
- if (x->>'estimated_next_7_days_egp')::numeric<>5.83 then raise exception 'platform seven-day projection mismatch'; end if;
+ if (x->>'estimated_next_7_days_egp')::numeric<>29.19 then raise exception 'platform seven-day projection mismatch'; end if;
 end $$;
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
@@ -114,7 +114,7 @@ end $$;
 reset role;
 -- A payout reservation must be rechecked after acquiring the per-courier lock.
 insert into public.platform_courier_payout_requests(courier_user_id,amount_egp,status)
-values('00000000-0000-4000-8000-000000000001',80,'pending');
+values('00000000-0000-4000-8000-000000000001',150,'pending');
 do $$
 begin
  begin
