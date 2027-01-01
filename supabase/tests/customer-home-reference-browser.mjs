@@ -15,6 +15,9 @@ try {
   assert.equal(await page.locator('#sectorButtons [data-sector="sports"]').count(), 0, 'sports must stay hidden until its acceptance gates pass');
   assert.equal(await page.locator('.market-bottom-nav a, .market-bottom-nav button').count(), 5, 'bottom navigation must have five destinations');
   assert.equal(await page.locator('#customerFoodHome').evaluate(el => el.open), true, 'restaurant discovery must be open on the home screen');
+  const order = await page.evaluate(() => ['#sectorButtons', '.maaref-promo-banner', '#customerFoodHome', '#marketPromotions'].map(selector => document.querySelector(selector)?.getBoundingClientRect().top));
+  assert.ok(order.every(Number.isFinite), 'all primary home sections must exist');
+  assert.ok(order[0] < order[1] && order[1] < order[2] && order[2] < order[3], 'home order must be categories, promotion banner, restaurants, then marketplace offers');
 
   const gridDisplay = await page.locator('#sectorButtons').evaluate(el => getComputedStyle(el).display);
   assert.equal(gridDisplay, 'grid', 'mobile categories must use a grid');
