@@ -132,6 +132,25 @@ begin
  end if;
 end $$;
 
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+do $$
+begin
+ begin
+  perform public.review_courier_payout_request(
+   '22000000-0000-4000-8000-000000000001','paid','محاولة صرف بعد فتح اعتراض على مصدر الرصيد'
+  );
+  raise exception 'company payout was unexpectedly paid against disputed earnings';
+ exception when check_violation then null;
+ end;
+end $$;
+reset role;
+do $$
+begin
+ if (select status from public.courier_payout_requests where id='22000000-0000-4000-8000-000000000001')<>'approved' then
+  raise exception 'blocked company payout must remain approved and reserved';
+ end if;
+end $$;
+set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
 do $$
 begin
