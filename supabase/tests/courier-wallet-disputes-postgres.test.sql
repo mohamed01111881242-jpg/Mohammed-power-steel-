@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 do $$ begin create role authenticated nologin; exception when duplicate_object then null; end $$;
 do $$ begin create role anon nologin; exception when duplicate_object then null; end $$;
 create schema if not exists auth;
@@ -38,7 +38,7 @@ create table public.platform_courier_wallet_ledger(
  amount_egp numeric(12,2),status text,created_at timestamptz default now()
 );
 
-\\i supabase/migrations/20270101170000_courier_wallet_disputes_and_lock_hardening.sql
+\i supabase/migrations/20270101170000_courier_wallet_disputes_and_lock_hardening.sql
 
 insert into auth.users values
  ('00000000-0000-4000-8000-000000000001'),
@@ -149,4 +149,4 @@ begin
  end if;
 end $$;
 reset role;
-\\echo 'Courier wallet dispute and lock hardening tests passed.'
+\echo 'Courier wallet dispute and lock hardening tests passed.'
