@@ -155,7 +155,7 @@ begin
     and customer_name='Test Customer One'
     and customer_phone='01000000001'
  ) then
-  raise exception 'Support queue must expose the player's full name and contact phone';
+  raise exception 'Support queue must expose the full player name and contact phone';
  end if;
 end $$;
 select public.sports_support_confirm_customer_booking(current_setting('test.booking_id')::uuid,true,'support confirmed player');
