@@ -55,7 +55,14 @@ jobs:
         run: |
           supabase init --force
           sed -i 's/^project_id = .*/project_id = "maarefledger"/' supabase/config.toml
-          grep '^project_id' supabase/config.toml
+          # Use a dedicated high-port range for disposable CI Supabase so
+          # concurrent GitHub-hosted jobs or preinstalled services cannot
+          # collide with the default 5432x ports.
+          sed -i '/^\[api\]/,/^\[/{s/^port = 54321$/port = 56321/;}' supabase/config.toml
+          sed -i '/^\[db\]/,/^\[/{s/^port = 54322$/port = 56322/;s/^shadow_port = 54320$/shadow_port = 56320/;}' supabase/config.toml
+          sed -i '/^\[studio\]/,/^\[/{s/^port = 54323$/port = 56323/;}' supabase/config.toml
+          sed -i '/^\[inbucket\]/,/^\[/{s/^port = 54324$/port = 56324/;}' supabase/config.toml
+          grep -nE '^project_id|^port = 5632|^shadow_port = 56320' supabase/config.toml
 
       - name: Restore exact original baseline migrations as disposable replay prerequisites
         run: |
