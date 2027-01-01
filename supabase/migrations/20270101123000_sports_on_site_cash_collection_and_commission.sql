@@ -44,13 +44,14 @@ declare
   v_owner uuid;
   v_facility uuid;
   v_status text;
+  v_starts timestamptz;
   v_ends timestamptz;
   v_amount numeric(10,2);
   v_rate numeric(5,2);
 begin
   if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
-  select f.owner_user_id,f.id,b.status,b.ends_at,b.amount
-    into v_owner,v_facility,v_status,v_ends,v_amount
+  select f.owner_user_id,f.id,b.status,b.starts_at,b.ends_at,b.amount
+    into v_owner,v_facility,v_status,v_starts,v_ends,v_amount
   from public.sports_bookings b
   join public.sports_courts c on c.id=b.court_id
   join public.sports_facilities f on f.id=c.facility_id
@@ -59,7 +60,7 @@ begin
   if not found or v_owner is distinct from auth.uid() then
     raise exception 'Booking not found or not owned by you' using errcode='42501';
   end if;
-  if v_status not in ('confirmed','completed') or (v_status='confirmed' and (select b.starts_at from public.sports_bookings b where b.id=p_booking_id)>now()) or (v_status='completed' and v_ends>now()) then
+  if v_status not in ('confirmed','completed') or (v_status='confirmed' and v_starts>now()) or (v_status='completed' and v_ends>now()) then
     raise exception 'Record cash collection only after the confirmed booking has reached its start time' using errcode='55000';
   end if;
   -- Serialize collection accruals with admin settlements for this facility.
