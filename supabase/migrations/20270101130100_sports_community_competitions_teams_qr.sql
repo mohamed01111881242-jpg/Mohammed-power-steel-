@@ -71,10 +71,10 @@ revoke all on public.sports_competitions,public.sports_teams,public.sports_team_
 
 create or replace function public.sports_community_is_admin()
 returns boolean language sql stable security definer set search_path=''
-as $function$1 select auth.uid() is not null and exists(
+as $function$ select auth.uid() is not null and exists(
   select 1 from public.platform_admins a where a.user_id=auth.uid()
  );
-$;
+$function$;
 revoke all on function public.sports_community_is_admin() from public,anon;
 grant execute on function public.sports_community_is_admin() to authenticated;
 
