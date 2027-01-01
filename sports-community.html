@@ -22,7 +22,7 @@
 </section>
 <aside>
  <div class="card"><h2>فريقي ودعوات QR</h2><div id="teamPanel" class="empty">اختار بطولة مفتوحة لإنشاء فريقك أو استخدم رابط الدعوة.</div><div id="invitePanel" class="hidden"><div class="qr"><div id="qrCanvas"></div><div><b>امسح الرمز للانضمام</b><div class="muted" id="inviteLink"></div></div></div><div class="actions"><button id="copyInvite" class="light">نسخ رابط الدعوة</button></div></div></div>
- <section class="card hidden" id="adminArea"><h2>إدارة البطولات</h2><form id="competitionForm">
+ <section class="card hidden" id="adminArea"><h2>إدارة البطولات</h2><div class="actions"><span id="communityState" class="pill">جارٍ قراءة حالة الخدمة</span><button id="toggleCommunity" type="button" class="light">تغيير حالة الرياضة</button></div><form id="competitionForm">
   <div class="field"><label for="title">اسم البطولة</label><input id="title" required minlength="3" maxlength="120"></div>
   <div class="field"><label for="description">الوصف</label><textarea id="description"></textarea></div>
   <div class="grid"><div class="field"><label for="adminSport">الرياضة</label><select id="adminSport"><option value="football">كرة قدم</option><option value="padel">بادل</option><option value="tennis">تنس</option><option value="basketball">كرة سلة</option><option value="volleyball">كرة طائرة</option><option value="other">أخرى</option></select></div><div class="field"><label for="format">النظام</label><select id="format"><option value="league">دوري</option><option value="knockout">خروج مغلوب</option><option value="friendly">ودية</option></select></div></div>
@@ -98,7 +98,7 @@ async function activateSession(session){
  user=session.user;
  $('signedIn').textContent='تم تسجيل الدخول: '+user.email;$('signedIn').classList.remove('hidden');
  $('loginForm').classList.add('hidden');$('logout').classList.remove('hidden');
- try{isAdmin=(await call('sports_is_platform_admin'))===true;if(isAdmin)$('adminArea').classList.remove('hidden')}catch{}
+ try{isAdmin=(await call('sports_is_platform_admin'))===true;if(isAdmin){$('adminArea').classList.remove('hidden');await refreshCommunityState()}}catch{}
  await load();await joinFromLink();
 }
 $('loginForm').onsubmit=async e=>{e.preventDefault();const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){say(error.message,'error');return}await activateSession(data.session)};
@@ -111,6 +111,8 @@ $('competitionForm').onsubmit=async e=>{
   say('تم إنشاء البطولة '+id,'ok');e.target.reset();await load();
  }catch(err){say(err.message,'error')}
 };
+async function refreshCommunityState(){const {data,error}=await db.from('platform_feature_controls').select('enabled').eq('feature_key','sports_community').maybeSingle();if(error)throw error;$('communityState').textContent=data?.enabled?'الرياضة المجتمعية مفعّلة':'الرياضة المجتمعية متوقفة';$('toggleCommunity').textContent=data?.enabled?'إيقاف القطاع':'تفعيل القطاع';$('toggleCommunity').dataset.enabled=String(!!data?.enabled)}
+$('toggleCommunity').onclick=async()=>{try{const next=$('toggleCommunity').dataset.enabled!=='true';await call('sports_admin_set_community_enabled',{p_enabled:next});await refreshCommunityState();say(next?'تم تفعيل الرياضة المجتمعية.':'تم إيقاف الرياضة المجتمعية.','ok');await load()}catch(e){say(e.message,'error')}};
 $('matchCompetition').onchange=loadAdminTeams;
 $('createMatch').onclick=async()=>{
  try{const id=await call('sports_admin_create_match',{p_competition_id:$('matchCompetition').value,p_home_team_id:$('homeTeam').value,p_away_team_id:$('awayTeam').value,p_starts_at:localIso($('matchStarts').value),p_venue_name:$('matchVenue').value});say('تم حفظ المباراة '+id,'ok');await openCompetition($('matchCompetition').value)}
