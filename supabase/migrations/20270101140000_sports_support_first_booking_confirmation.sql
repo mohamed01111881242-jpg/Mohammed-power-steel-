@@ -434,3 +434,4 @@ grant execute on function public.sports_admin_get_booking_cancellation_policy() 
 grant execute on function public.sports_admin_set_booking_cancellation_hours(integer) to authenticated;
 grant execute on function public.sports_owner_update_booking(uuid,text,text) to authenticated;
 grant execute on function public.sports_customer_cancel_booking(uuid,text) to authenticated;
+grant execute on function public.sports_list_my_bookings() to authenticated;
