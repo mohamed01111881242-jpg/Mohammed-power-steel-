@@ -24,7 +24,7 @@ try {
   const firstTileBox = await page.locator('#sectorButtons .sector').first().boundingBox();
   assert.ok(firstTileBox && firstTileBox.height >= 95, 'service tiles must have a substantial, consistent touch target');
   const heroStyle = await page.locator('.maaref-promo-banner').evaluate(el => ({ display: getComputedStyle(el).display, minHeight: parseFloat(getComputedStyle(el).minHeight) }));
-  assert.equal(heroStyle.display, 'flex', 'food promotion must use the two-column artwork layout');
+  assert.equal(heroStyle.display, 'grid', 'food promotion must use the two-column artwork layout');
   assert.ok(heroStyle.minHeight >= 185, 'food promotion must have the reference banner height');
   assert.equal(await page.locator('.maaref-promo-art').isVisible(), true, 'food artwork must be visible');
   assert.match(await page.locator('#customerFoodHome > summary').innerText(), /المطاعم الأكثر طلبًا/, 'restaurant discovery must use the approved popular restaurants heading');
