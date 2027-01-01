@@ -831,7 +831,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  </section>
 </section>
 </details><details class="courier-fold"><summary>🪪 كود العضوية<span aria-hidden="true">＋</span></summary><section class="card" id="courier-membership-code"><h3>كود عضويتي في الشركة</h3><div id="courierMembershipCode" class="notice">جارٍ تحميل كود العضوية...</div></section>
-</details><details class="courier-fold"><summary>💰 المحفظة والمستحقات<span aria-hidden="true">＋</span></summary><section class="card" id="courier-wallet"><h3>محفظتي ومستحقاتي</h3><div id="walletSummary" class="notice">جارٍ تحميل المحفظة...</div><div id="courierOrderEarnings" class="grid"><div class="empty">جارٍ تحميل صافي ربح الطلبات...</div></div><form id="payoutForm" class="grid"><label class="field">كود الموظف الخاص بك<input id="payoutMemberCode" required maxlength="20" autocomplete="off" placeholder="مثال: MRF-XXXXXXXXXX"></label><label class="field">مبلغ طلب السحب بالجنيه<input id="payoutAmount" type="number" min="1" step="0.01" required></label><label class="field">ملاحظة (اختياري)<input id="payoutNote" maxlength="300"></label><p class="muted">استخدم كود العضوية الذي ظهر لك بعد قبول الشركة لطلبك.</p><div class="actions"><button type="submit">إرسال طلب سحب</button></div></form><p class="muted">طلب السحب يذهب للشركة للمراجعة؛ لا يتم تحويل الأموال تلقائيًا.</p></section>
+</details><details class="courier-fold"><summary>💰 المحفظة والمستحقات<span aria-hidden="true">＋</span></summary><section class="card" id="courier-wallet"><h3>محفظتي ومستحقاتي</h3><div id="walletSummary" class="notice">جارٍ تحميل المحفظة...</div><div id="courierWalletEntries" class="list" aria-live="polite"><p class="muted">جارٍ تحميل الحركات المالية...</p></div><div id="courierOrderEarnings" class="grid"><div class="empty">جارٍ تحميل صافي ربح الطلبات...</div></div><form id="payoutForm" class="grid"><label class="field">كود الموظف الخاص بك<input id="payoutMemberCode" required maxlength="20" autocomplete="off" placeholder="مثال: MRF-XXXXXXXXXX"></label><label class="field">مبلغ طلب السحب بالجنيه<input id="payoutAmount" type="number" min="1" step="0.01" required></label><label class="field">ملاحظة (اختياري)<input id="payoutNote" maxlength="300"></label><p class="muted">استخدم كود العضوية الذي ظهر لك بعد قبول الشركة لطلبك.</p><div class="actions"><button type="submit">إرسال طلب سحب</button></div></form><p class="muted">طلب السحب يذهب للشركة للمراجعة؛ لا يتم تحويل الأموال تلقائيًا.</p></section>
 </details><details class="courier-fold"><summary>🎯 الأهداف والحوافز<span aria-hidden="true">＋</span></summary><section class="card" id="courier-campaigns"><h3>أهداف وحوافز الشركة</h3><div id="courierCampaigns" class="notice">جارٍ تحميل الحملات...</div></section>
 </details><details class="courier-fold"><summary>📅 الإجازات والإيقاف<span aria-hidden="true">＋</span></summary><section class="card" id="courier-leave"><h3>طلب إجازة أو إيقاف مؤقت</h3><form id="leaveForm" class="grid">
 <label class="field">نوع الطلب<select id="leaveType"><option value="planned_leave">إجازة مخططة</option><option value="emergency_leave">إجازة طارئة</option><option value="temporary_pause">إيقاف مؤقت</option></select></label>
@@ -2115,6 +2115,35 @@ async function loadTasks(){
  const {data:wallet,error:walletError}=await db.rpc('get_courier_wallet_summary',{p_organization_id:orgId});
  if(walletError){$('#walletSummary').textContent='تعذر تحميل المحفظة: '+walletError.message;}
  else{$('#walletSummary').innerHTML='<p>إجمالي الدائن: '+Number(wallet.posted_credit||0).toFixed(2)+' جنيه</p><p>إجمالي المدين: '+Number(wallet.posted_debit||0).toFixed(2)+' جنيه</p><p>حركات قيد المراجعة: '+Number(wallet.pending||0).toFixed(2)+' جنيه</p>';}
+ const walletEntriesResult=await db.rpc('list_my_courier_wallet_entries',{p_organization_id:orgId});
+ const walletEntriesHost=$('#courierWalletEntries');
+ if(walletEntriesHost){
+  if(walletEntriesResult.error){walletEntriesHost.innerHTML='<div class="notice">تعذر تحميل تفاصيل الحركات: '+esc(walletEntriesResult.error.message)+'</div>';}
+  else{
+   walletEntriesHost.innerHTML=(walletEntriesResult.data||[]).map(x=>{
+    const statusLabel=({posted:'معتمدة',pending_review:'قيد المراجعة',disputed:'محل اعتراض',reversed:'معكوسة'})[x.status]||x.status;
+    const disputeLabel=({open:'اعتراض قيد المراجعة',resolved_upheld:'تمت مراجعة الاعتراض والإبقاء على الحركة',resolved_reversed:'تم عكس الحركة بعد الاعتراض'})[x.dispute_status]||'';
+    const canDispute=!x.dispute_id&&['posted','pending_review'].includes(x.status)&&x.entry_type!=='reversal';
+    return '<article class="task"><div class="top"><strong>'+esc(({earning:'مستحق توصيل',bonus:'مكافأة',debt:'مديونية',deduction:'خصم',payout:'صرف مستحقات',adjustment:'تسوية',reversal:'عكس قيد'}[x.entry_type]||x.entry_type))+'</strong><strong>'+Number(x.amount_egp||0).toFixed(2)+' جنيه</strong></div><p>'+esc(x.description||'')+'</p><p class="muted">'+esc(statusLabel)+' · '+esc(new Date(x.created_at).toLocaleString('ar-EG'))+'</p>'+(disputeLabel?'<p class="notice">'+esc(disputeLabel)+' · '+esc(x.dispute_reason||'')+'</p>':'')+(canDispute?'<button type="button" class="light" data-wallet-dispute="'+esc(x.id)+'">اعتراض على الحركة</button>':'')+'</article>';
+   }).join('')||'<p class="muted">لا توجد حركات مالية مسجلة بعد.</p>';
+  }
+  if(!walletEntriesHost.dataset.disputeBound){
+   walletEntriesHost.dataset.disputeBound='1';
+   walletEntriesHost.addEventListener('click',async event=>{
+    const button=event.target.closest('[data-wallet-dispute]');
+    if(!button)return;
+    const reason=window.prompt('اكتب سبب الاعتراض بالتفصيل (10 أحرف على الأقل):');
+    if(reason===null)return;
+    if(reason.trim().length<10){alert('سبب الاعتراض قصير؛ اكتب 10 أحرف على الأقل.');return;}
+    button.disabled=true;
+    const selectedOrg=String($('#orgSelect')?.value||'').trim();
+    const {data,error}=await db.rpc('create_my_courier_wallet_dispute',{p_organization_id:selectedOrg,p_ledger_entry_id:button.dataset.walletDispute,p_reason:reason.trim()});
+    if(error){button.disabled=false;alert('تعذر تسجيل الاعتراض: '+error.message);return;}
+    alert('تم تسجيل الاعتراض وتجميد الحركة محل المراجعة لحين قرار الشركة.');
+    await loadTasks();
+   });
+  }
+ }
  const {data:campaigns,error:campaignError}=await db.rpc('get_my_courier_campaign_progress',{p_organization_id:orgId});
  if(campaignError){$('#courierCampaigns').textContent='تعذر تحميل الأهداف: '+campaignError.message;}
  else{$('#courierCampaigns').innerHTML=(campaigns||[]).map(x=>'<div class="task"><strong>'+esc(x.name)+'</strong><p>'+esc(x.description||'')+'</p><p>التقدم: '+Number(x.completed)+' / '+Number(x.target)+' طلب مكتمل · المكافأة: '+Number(x.reward_egp).toFixed(2)+' جنيه</p><div style="background:#e8f1eb;border-radius:20px;height:9px;overflow:hidden"><div style="background:#176b4a;width:'+Math.min(100,100*Number(x.completed)/Math.max(1,Number(x.target)))+'%;height:9px"></div></div><p class="muted">'+esc(new Date(x.starts_at).toLocaleString('ar-EG'))+' — '+esc(new Date(x.ends_at).toLocaleString('ar-EG'))+'</p></div>').join('')||'لا توجد حملات حوافز نشطة حاليًا.';}
