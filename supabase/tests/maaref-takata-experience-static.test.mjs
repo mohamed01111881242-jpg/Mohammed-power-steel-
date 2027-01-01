@@ -7,6 +7,7 @@ const courier = readFileSync('courier.html', 'utf8');
 const checkout = readFileSync('restaurant-checkout.html', 'utf8');
 const restaurant = readFileSync('restaurant.html', 'utf8');
 const admin = readFileSync('admin.html', 'utf8');
+const provider = readFileSync('provider.html', 'utf8');
 const workflow = readFileSync('.github/workflows/maaref-takata-experience-checks.yml', 'utf8');
 const theme = readFileSync('maaref-takata-experience.css', 'utf8');
 const foodOrderMigration = readFileSync('supabase/migrations/20261231180000_maaref_food_order_domain_foundation.sql', 'utf8');
@@ -34,6 +35,7 @@ assertInlineScriptsParse('restaurant.html', restaurant);
 assertInlineScriptsParse('restaurant-checkout.html', checkout);
 assertInlineScriptsParse('courier.html', courier);
 assertInlineScriptsParse('admin.html', admin);
+assertInlineScriptsParse('provider.html', provider);
 new Script(readFileSync('maaref-restaurant-kitchen-queue.js', 'utf8'), { filename: 'maaref-restaurant-kitchen-queue.js' });
 
 
@@ -447,3 +449,6 @@ assert.match(courierWalletDisputesSql, /unnest\(array\[v_old_user,v_new_user\]\)
 
 assert.match(courierPortal, /list_my_courier_wallet_entries[\s\S]*?data-wallet-dispute[\s\S]*?create_my_courier_wallet_dispute/,
   'company courier portal must display wallet entries and submit a scoped dispute request');
+
+assert.match(provider, /list_company_courier_wallet_disputes[\\s\\S]*?data-review-wallet-dispute[\\s\\S]*?review_company_courier_wallet_dispute/,
+  'delivery company manager portal must list and resolve courier wallet disputes');
