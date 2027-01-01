@@ -239,7 +239,7 @@ $('blackoutForm').addEventListener('submit',async e=>{
 });
 async function startWorkspace(){
  $('loginCard').classList.remove('hidden');$('loginForm').classList.add('hidden');$('signedIn').textContent='تم تسجيل الدخول: '+user.email;$('signedIn').classList.remove('hidden');$('logout').classList.remove('hidden');$('workspace').classList.remove('hidden');
- await loadFacilities();await loadCourts();await loadBookings();await loadAdminQueue();await loadSupportBookingQueue();await loadCancellationPolicy();await loadAdminCommissionAccounts();
+ await loadFacilities();await loadCourts();await loadBookings();await loadAdminQueue();if(!$('adminPanel').classList.contains('hidden')){await loadSupportBookingQueue();await loadCancellationPolicy();await loadAdminCommissionAccounts();}
 }
 $('reloadFacilities').addEventListener('click',async()=>{await loadFacilities();await loadCourts();await loadBookings();});
 $('reloadBookings').addEventListener('click',loadBookings);$('reloadAdmin').addEventListener('click',loadAdminQueue);$('priceCourt').addEventListener('change',loadPriceRules);
