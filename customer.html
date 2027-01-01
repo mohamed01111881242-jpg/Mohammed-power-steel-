@@ -1079,8 +1079,9 @@ async function loadPlatformAds(){if(!db)return;platformAdVisitorKey=getPlatformA
 document.addEventListener('click',e=>{const a=e.target.closest('[data-platform-ad-click]');if(!a||!db||!platformAdVisitorKey)return;db.rpc('record_platform_ad_event',{p_campaign_id:a.dataset.platformAdClick,p_event_type:'click',p_visitor_key:platformAdVisitorKey}).then(()=>{}).catch(()=>{});});
 
 let marketplaceProductsCache=[],marketplaceProductView='all';
-function getMarketplaceFavorites(){try{return JSON.parse(localStorage.getItem('maaref_product_favorites')||'[]').filter(x=>typeof x==='string');}catch(_){return [];}}
-function setMarketplaceFavorite(id,on){const ids=getMarketplaceFavorites().filter(x=>x!==id);if(on)ids.push(id);try{localStorage.setItem('maaref_product_favorites',JSON.stringify(ids));}catch(_){}} 
+function marketplaceFavoritesStorageKey(){return 'maaref_product_favorites:'+String(user?.id||'guest');}
+function getMarketplaceFavorites(){try{return JSON.parse(localStorage.getItem(marketplaceFavoritesStorageKey())||'[]').filter(x=>typeof x==='string');}catch(_){return [];}}
+function setMarketplaceFavorite(id,on){const ids=getMarketplaceFavorites().filter(x=>x!==id);if(on)ids.push(id);try{localStorage.setItem(marketplaceFavoritesStorageKey(),JSON.stringify(ids));}catch(_){}} 
 async function toggleMarketplaceFavorite(id,on){
  if(user?.id&&db){
   const {error}=await db.rpc(on?'save_customer_marketplace_product_favorite':'delete_customer_marketplace_product_favorite',{p_product_id:id});
@@ -1102,7 +1103,7 @@ async function loadMarketplaceProducts(){
  marketplaceProductsCache=data||[];
  if(user?.id){
   const {data:favorites,error:favoriteError}=await db.from('customer_marketplace_product_favorites').select('product_id').eq('user_id',user.id);
-  if(!favoriteError){try{localStorage.setItem('maaref_product_favorites',JSON.stringify((favorites||[]).map(row=>row.product_id)));}catch(_){}}
+  if(!favoriteError){try{localStorage.setItem(marketplaceFavoritesStorageKey(),JSON.stringify((favorites||[]).map(row=>row.product_id)));}catch(_){}}
  }
  drawMarketplaceProducts();
 }
