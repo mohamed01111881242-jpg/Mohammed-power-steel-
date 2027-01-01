@@ -1,6 +1,5 @@
 -- Disposable PostgreSQL integration tests for concurrent courier shift approval guards.
 \set ON_ERROR_STOP on
-begin;
 
 do $$ begin create role authenticated nologin; exception when duplicate_object then null; end $$;
 do $$ begin create role anon nologin; exception when duplicate_object then null; end $$;
@@ -126,5 +125,4 @@ begin
 end $$;
 
 reset role;
-rollback;
 \echo 'Courier shift conflict PostgreSQL tests passed.'
