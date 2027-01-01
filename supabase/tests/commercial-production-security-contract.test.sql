@@ -7,7 +7,15 @@ do $$
 declare
   v_bad text[];
   v_def text;
+  v_table_count integer;
 begin
+  select count(*)::integer into v_table_count
+  from pg_class c join pg_namespace n on n.oid=c.relnamespace
+  where n.nspname='commercial' and c.relkind in ('r','p');
+  if v_table_count < 26 then
+    raise exception 'Commercial migration baseline is incomplete: expected at least 26 tables, found %',v_table_count;
+  end if;
+
   -- Commercial tables are deliberately RPC-only: RLS is on, and direct table
   -- access is denied to client roles. Do not add broad policies as a workaround.
   select array_agg(format('%I.%I',n.nspname,c.relname) order by c.relname)
