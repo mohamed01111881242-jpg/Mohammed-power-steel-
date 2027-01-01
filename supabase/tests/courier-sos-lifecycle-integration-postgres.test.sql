@@ -12,8 +12,8 @@ create table public.platform_courier_profiles(user_id uuid,approval_status text)
 create table public.organizations(id uuid,account_type text);
 create table public.memberships(organization_id uuid,user_id uuid);
 create table public.courier_sos_alerts(
- id uuid primary key,courier_user_id uuid,courier_source text,organization_id uuid,
- latitude double precision,longitude double precision,details text,status text,
+ id uuid primary key default gen_random_uuid(),courier_user_id uuid,courier_source text,organization_id uuid,
+ latitude double precision,longitude double precision,details text,status text default 'open',
  created_at timestamptz default now(),acknowledged_by uuid,acknowledged_at timestamptz,
  resolution_note text,resolved_at timestamptz
 );
