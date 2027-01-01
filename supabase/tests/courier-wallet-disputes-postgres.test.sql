@@ -4,9 +4,9 @@ do $$ begin create role anon nologin; exception when duplicate_object then null;
 create schema if not exists auth;
 create schema if not exists private;
 create table auth.users(id uuid primary key);
-create or replace function auth.uid() returns uuid language sql stable as $
+create or replace function auth.uid() returns uuid language sql stable as $$
  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
-$;
+$$;
 grant usage on schema auth to authenticated;
 grant execute on function auth.uid() to authenticated;
 create table public.organizations(id uuid primary key,account_type text);
