@@ -35,6 +35,16 @@ create table public.delivery_courier_assignments(
 
 \i supabase/migrations/20270101140000_courier_route_batch_lifecycle.sql
 
+create or replace function public.test_route_batch_status_for_assignment(p_assignment_id uuid)
+returns text language sql security definer set search_path=''
+as $ select b.status from public.courier_route_batches b
+ join public.courier_route_batch_items i on i.batch_id=b.id
+ where i.assignment_id=p_assignment_id order by b.created_at desc limit 1 $;
+create or replace function public.test_route_batch_stop_type(p_batch_id uuid,p_request_id uuid)
+returns text language sql security definer set search_path=''
+as $ select i.stop_type from public.courier_route_batch_items i
+ where i.batch_id=p_batch_id and i.delivery_request_id=p_request_id limit 1 $;
+
 insert into auth.users values
  ('00000000-0000-4000-8000-000000000001'),
  ('00000000-0000-4000-8000-000000000002'),
@@ -71,10 +81,10 @@ begin
   4.25,900,'{"type":"LineString","coordinates":[[31.1,30.1],[31.3,30.3]]}'::jsonb,'platform-batch-key-0001'
  );
  v_batch:=(x->>'batch_id')::uuid;
- if x->>'status'<>'active' or (select count(*) from public.courier_route_batch_items where batch_id=v_batch)<>2 then
+ if x->>'status'<>'active' or jsonb_array_length(x->'stop_snapshot')<>2 then
   raise exception 'platform route batch was not created with both tasks';
  end if;
- if (select latitude from public.courier_route_batch_items where batch_id=v_batch and sequence_no=1)<>30.1 then
+ if ((x->'stop_snapshot'->0->>'latitude')::numeric)<>30.1 then
   raise exception 'route batch must store server-verified pickup coordinates';
  end if;
  x:=public.create_courier_route_batch(
@@ -106,9 +116,9 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001'
 do $$
 declare x jsonb;v_batch uuid;
 begin
- if (select status from public.courier_route_batches where id=(
-  select batch_id from public.courier_route_batch_items where assignment_id='30000000-0000-4000-8000-000000000001' limit 1
- ))<>'needs_replan' then raise exception 'route batch should require recalculation after pickup'; end if;
+ if public.test_route_batch_status_for_assignment('30000000-0000-4000-8000-000000000001')<>'needs_replan' then
+  raise exception 'route batch should require recalculation after pickup';
+ end if;
 
  x:=public.create_courier_route_batch(
   'platform',null,
@@ -117,7 +127,7 @@ begin
   5.50,1000,'{"type":"LineString","coordinates":[[31.2,30.2],[31.3,30.3]]}'::jsonb,'platform-batch-key-0003'
  );
  v_batch:=(x->>'batch_id')::uuid;
- if (select stop_type from public.courier_route_batch_items where batch_id=v_batch and delivery_request_id='20000000-0000-4000-8000-000000000001')<>'dropoff' then
+ if public.test_route_batch_stop_type(v_batch,'20000000-0000-4000-8000-000000000001')<>'dropoff' then
   raise exception 'replanned route must use customer dropoff after pickup';
  end if;
 end $$;
@@ -134,10 +144,7 @@ set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 do $$
 begin
- if not exists(select 1 from public.courier_route_batches where id=(
-  select batch_id from public.courier_route_batch_items where assignment_id='30000000-0000-4000-8000-000000000001'
-  order by created_at desc limit 1
- ) and status='completed') then
+ if public.test_route_batch_status_for_assignment('30000000-0000-4000-8000-000000000001')<>'completed' then
   raise exception 'route batch must complete when both tasks are delivered';
  end if;
 end $$;
