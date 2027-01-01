@@ -5,6 +5,10 @@ PSQL=(docker exec -i "$SUPABASE_DB_CONTAINER" psql -U postgres -d postgres -X -v
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 "${PSQL[@]}" -f - < "$SCRIPT_DIR/restaurant-delivery-real-concurrency-fixture.sql"
 
+# Pause the disposable three-minute SLA cron worker during deterministic assertions.
+# The workflow owns this ephemeral database; no production scheduler is touched.
+"${PSQL[@]}" -c "SELECT cron.unschedule(jobid) FROM cron.job WHERE jobname='maaref-restaurant-partner-three-minute-sla';"
+
 "${PSQL[@]}" -c "
 DO \$sla_runtime\$
 DECLARE a record; b record; v_count integer; v_inbox record;
