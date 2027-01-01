@@ -11,8 +11,8 @@
 ## Ordered completion plan
 
 ### P0 — Release blockers for the existing court-booking product
-1. **Platform operations visibility** — provide platform admins a read-only, cross-facility booking queue, with a database-enforced admin-only RPC and browser coverage. (Implemented on this branch; pending isolated CI.)
-2. **On-site cash collection** — customer pays the facility manager on arrival; no online payment is required to confirm a booking. The manager must record the actual cash collection against the booking. Maaref's commission becomes a receivable from the facility manager and is settled separately to Maaref. Keep the commission rate admin-configurable; do not invent a percentage. No booking is marked collected merely because its time passed.
+1. **Platform operations visibility** — read-only cross-facility booking queue, enforced by an admin-only RPC, plus browser coverage. (Implemented on this branch; pending CI rerun.)
+2. **On-site cash collection** — customer pays the facility manager on arrival; no online payment is required to confirm a booking. The manager records actual cash collection after the booking is completed. The rate is platform-admin configurable and snapshots onto each collection; Maaref's commission is a receivable from the facility manager and is settled separately to Maaref. Duplicate collection and over-settlement are rejected. The initial rate is 0% until management sets the facility's rate; no percentage is assumed.
 3. **Notification delivery** — verify actual push delivery on Android and the configured WhatsApp provider, including retries, deduplication, delivery failures and recipient privacy. Existing tests prove queue insertion/deduplication only.
 4. **Android device acceptance** — install the production-like APK on a real Android device; test login, search, booking, owner approval/rejection, cancellation, foreground/background push and deep links.
 5. **Operational acceptance** — execute a controlled real-world test with a test facility, owner and customer, including no-show, cancellation, rejected booking, maintenance blackout and support escalation.
@@ -32,6 +32,11 @@
 15. Player profiles, ratings, local groups and sports community.
 
 ## Implemented on this branch
+
+- Added an on-site cash collection record for each completed booking, recorded by the facility owner only after the customer has paid at the venue.
+- Added platform-admin commission-rate controls per facility (default 0% until explicitly configured), with the rate snapshotted when cash collection is recorded.
+- Added an admin-only commission receivables view and settlement recording; duplicate booking collections, duplicate idempotency keys and settlements above the outstanding balance are rejected.
+- Updated the owner/admin UI to record venue cash received and monitor/settle Maaref commission.
 
 - Added `sports_admin_list_bookings()`: platform-admin-only, read-only RPC, capped at 200 newest bookings, returns booking/facility/court/city/owner/customer IDs, times, amount, currency and status.
 - Added a platform-admin booking monitor to `sports-owner.html`. It does not expose the queue to facility owners and does not mutate bookings or money.
