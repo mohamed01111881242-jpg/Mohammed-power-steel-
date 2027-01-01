@@ -30,7 +30,7 @@ alter table public.sports_bookings
   drop constraint if exists sports_bookings_customer_phone_check;
 alter table public.sports_bookings
   add constraint sports_bookings_customer_name_check check (customer_name='' or char_length(trim(customer_name)) between 2 and 120),
-  add constraint sports_bookings_customer_phone_check check (customer_phone='' or (customer_phone ~ '^\\+?[0-9][0-9 ()-]{6,18}
+  add constraint sports_bookings_customer_phone_check check (customer_phone='' or (customer_phone ~ '^\+?[0-9][0-9 ()-]{6,18}
 
 -- New bookings enter the support queue, never the venue owner's queue directly.
 drop function if exists public.sports_create_booking(uuid,timestamptz,timestamptz,text);
@@ -45,7 +45,7 @@ declare
 begin
  if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
  if p_customer_name is null or char_length(trim(p_customer_name)) not between 2 and 120 then raise exception 'Enter your full name (2 to 120 characters)'; end if;
- if p_customer_phone is null or p_customer_phone !~ '^\\+?[0-9][0-9 ()-]{6,18} or p_ends_at is null or p_ends_at<=p_starts_at or p_starts_at<=now() then
+ if p_customer_phone is null or p_customer_phone !~ '^\+?[0-9][0-9 ()-]{6,18} or p_ends_at is null or p_ends_at<=p_starts_at or p_starts_at<=now() then
   raise exception 'Invalid booking time';
  end if;
  if p_starts_at<>date_trunc('minute',p_starts_at) or p_ends_at<>date_trunc('minute',p_ends_at) then
