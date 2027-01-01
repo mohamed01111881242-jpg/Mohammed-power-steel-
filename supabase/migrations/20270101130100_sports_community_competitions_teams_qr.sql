@@ -179,7 +179,8 @@ end $$;
 
 create or replace function public.sports_admin_set_match_result(p_match_id uuid,p_status text,p_home_score integer,p_away_score integer)
 returns void language plpgsql security definer set search_path=''
-as $function$1declare v_match public.sports_matches%rowtype; v_comp_title text; v_home text; v_away text;
+as $function$
+declare v_match public.sports_matches%rowtype; v_comp_title text; v_home text; v_away text;
 begin
  perform public.sports_community_require_enabled();
  if auth.uid() is null or not exists(select 1 from public.platform_admins a where a.user_id=auth.uid()) then
@@ -253,7 +254,8 @@ end $$;
 create or replace function public.sports_admin_create_match(
  p_competition_id uuid,p_home_team_id uuid,p_away_team_id uuid,p_starts_at timestamptz,p_venue_name text default ''
 ) returns uuid language plpgsql security definer set search_path=''
-as $function$1declare v_id uuid; v_title text; v_home text; v_away text;
+as $function$
+declare v_id uuid; v_title text; v_home text; v_away text;
 begin
  perform public.sports_community_require_enabled();
  if auth.uid() is null or not exists(select 1 from public.platform_admins a where a.user_id=auth.uid()) then
