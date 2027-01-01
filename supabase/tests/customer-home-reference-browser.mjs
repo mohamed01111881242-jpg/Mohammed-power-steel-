@@ -37,6 +37,13 @@ try {
   assert.equal(searchDirection.parentDirection, 'row', 'header search must remain a single horizontal row');
   const offerFilter = await page.locator('#marketPromotionFilters button.active').evaluate(el => ({ bg: getComputedStyle(el).backgroundColor, color: getComputedStyle(el).color }));
   assert.notEqual(offerFilter.bg, offerFilter.color, 'active offer filter must have readable contrast');
+  const promoBox = await page.locator('.maaref-promo-banner').evaluate(el => {
+    const box = el.getBoundingClientRect();
+    const actions = el.querySelector('.hero-actions').getBoundingClientRect();
+    return { boxBottom: box.bottom, actionsBottom: actions.bottom, height: box.height, overflow: getComputedStyle(el).overflow };
+  });
+  assert.ok(promoBox.actionsBottom <= promoBox.boxBottom + 1, 'promo actions must fit inside the banner without clipping');
+  assert.ok(promoBox.height >= 210, 'mobile promo banner must provide enough height for copy and actions');
   const promoCta = await page.locator('.maaref-promo-banner .hero-actions a').first().evaluate(el => ({ bg: getComputedStyle(el).backgroundColor, color: getComputedStyle(el).color }));
   assert.notEqual(promoCta.bg, promoCta.color, 'primary promotion action must have readable contrast');
   assert.equal(await page.locator('#customerRequestFold').evaluate(el => el.open), false, 'long request form must stay collapsed on the discovery home');
