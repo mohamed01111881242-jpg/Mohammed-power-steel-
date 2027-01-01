@@ -37,6 +37,7 @@ on:
       - "supabase/tests/maaref-browser-smoke.test.mjs"
       - "supabase/tests/maaref-live-tracking-postgres.test.sql"
       - "supabase/tests/maaref-courier-weekly-schedule-postgres.test.sql"
+      - "supabase/tests/courier-shift-conflict-postgres.test.sql"
       - "supabase/tests/maaref-food-order-postgres.test.sql"
       - "supabase/tests/maaref-platform-deals-postgres.test.sql"
       - ".github/workflows/maaref-takata-experience-checks.yml"
