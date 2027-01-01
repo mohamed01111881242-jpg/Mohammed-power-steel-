@@ -8,23 +8,23 @@ Branch: `feature/maaref-takata-experience-20261231`.
 ## Counts
 
 - Production ledger versions: **420**
-- Branch SQL migration files: **341**
-- Exact version overlap: **237**
-- Production versions missing from branch: **183**
+- Branch SQL migration files: **358**
+- Exact version overlap: **254**
+- Production versions missing from branch: **166**
 - Branch-only migration files: **104**
-- Missing production versions with a same-name branch candidate: **19**
+- Missing production versions with a same-name branch candidate: **2**
 - Missing production versions with no same-name branch candidate: **164**
 
-The same-name candidate list is not proof of SQL equivalence. Two same-name migrations were deliberately kept at later branch timestamps because branch-only prerequisite migrations change their expected function definitions:
-- `harden_temp_courier_and_bus_wallet_rpc_search_path` — retained after `restore_temp_courier_tracking_and_booking_actions`.
-- `allow_couriers_to_link_assigned_deliveries_to_support` — retained after the branch's support-case RPC changes.
+Same-name candidates do not prove SQL equivalence. Known order exceptions:
+- `20261213125007_harden_temp_courier_and_bus_wallet_rpc_search_path` is retained at branch version `20261213141000`, after `restore_temp_courier_tracking_and_booking_actions`.
+- `20261213171451` is recorded with a timestamp-prefixed ledger name; its equivalent branch migration remains at `20261213183300`, after branch-specific support RPC changes.
+- `20261202231438_guard_notification_dispatch_secret` is intentionally excluded: it calls `cron.alter_job(job_id := 2)`, while the production job ID is not created by any migration in the hosted ledger. The branch forward replacement at `20261203050000` manages the job by stable name.
 
 ## Production versions missing from the branch
 
 | Production version | Production migration name | Same-name branch candidate |
 |---|---|---|
 | 20261127172551 | `tighten_function_permissions` | — |
-| 20261127174258 | `offer_decision_workflow` | `20261127194500_offer_decision_workflow.sql` |
 | 20261127214952 | `add_restaurants_and_delivery_accounts` | — |
 | 20261127215046 | `restaurant_menus_and_delivery_coverage` | — |
 | 20261129085146 | `qafla_foundation` | — |
@@ -38,7 +38,6 @@ The same-name candidate list is not proof of SQL equivalence. Two same-name migr
 | 20261130080447 | `qafla_inbox_realtime_publication` | — |
 | 20261130080630 | `qafla_expose_schema_data_api` | — |
 | 20261201195500 | `restrict_delivery_price_calculation_to_service_role` | — |
-| 20261201203338 | `restaurant_external_delivery_dispatch` | `20261202060000_restaurant_external_delivery_dispatch.sql` |
 | 20261201211305 | `extend_provider_matching_to_service_areas` | — |
 | 20261201211327 | `guard_empty_city_in_provider_matching` | — |
 | 20261202082208 | `create_marketplace_promotions` | — |
@@ -46,7 +45,6 @@ The same-name candidate list is not proof of SQL equivalence. Two same-name migr
 | 20261202082429 | `add_marketplace_promotion_admin_read_policy` | — |
 | 20261202161256 | `protect_product_moderation_and_allow_org_edits` | — |
 | 20261202185317 | `add_secure_product_image_uploads` | — |
-| 20261202230442 | `platform_staff_permissions` | `20261203020000_platform_staff_permissions.sql` |
 | 20261202231438 | `guard_notification_dispatch_secret` | `20261203050000_guard_notification_dispatch_secret.sql` |
 | 20261203110107 | `owner_organization_control_center` | — |
 | 20261203114004 | `delivery_courier_application_profile_fields` | — |
@@ -92,9 +90,6 @@ The same-name candidate list is not proof of SQL equivalence. Two same-name migr
 | 20261204004822 | `temp_courier_booking_notifications_by_service_area` | — |
 | 20261204055247 | `create_platform_ad_campaigns` | — |
 | 20261204055542 | `harden_platform_ad_event_rpc` | — |
-| 20261204095623 | `admin_courier_control_center_tracking` | `20261204114500_admin_courier_control_center_tracking.sql` |
-| 20261205213802 | `fix_shared_courier_location_history_trigger` | `20261205220000_fix_shared_courier_location_history_trigger.sql` |
-| 20261205235650 | `courier_support_chat_reliability_and_notifications` | `20261206030001_courier_support_chat_reliability_and_notifications.sql` |
 | 20261206022010 | `enforce_scoped_bus_and_city_staff_permissions` | — |
 | 20261206023859 | `add_role_aware_supervisor_app_access` | — |
 | 20261206024308 | `enforce_staff_support_and_safety_permissions` | — |
@@ -124,7 +119,6 @@ The same-name candidate list is not proof of SQL equivalence. Two same-name migr
 | 20261206140643 | `snapshot_missing_frontend_rpc_definitions` | — |
 | 20261212145728 | `admin_dashboard_select_policies` | — |
 | 20261212152517 | `revoke_direct_access_to_platform_admins` | — |
-| 20261212170605 | `extend_request_timeline_business_delivery_events` | `20261212190000_extend_request_timeline_business_delivery_events.sql` |
 | 20261212204342 | `restaurant_requests_courier_only_when_ready` | — |
 | 20261212204829 | `restaurant_food_order_handoff_and_linked_dispatch` | — |
 | 20261212205015 | `food_order_delivery_city_for_checkout` | — |
@@ -135,19 +129,11 @@ The same-name candidate list is not proof of SQL equivalence. Two same-name migr
 | 20261213040204 | `grant_authenticated_conversation_access_helper` | — |
 | 20261213040401 | `remove_anonymous_usage_of_private_schema` | — |
 | 20261213040417 | `revoke_explicit_anonymous_private_schema_usage` | — |
-| 20261213123301 | `allow_delivery_handoff_to_individual_requester` | `20261213143000_allow_delivery_handoff_to_individual_requester.sql` |
 | 20261213125007 | `harden_temp_courier_and_bus_wallet_rpc_search_path` | `20261213141000_harden_temp_courier_and_bus_wallet_rpc_search_path.sql` |
 | 20261213143836 | `targeted_restaurant_order_matching` | — |
 | 20261213145025 | `restrict_direct_execution_of_trigger_helpers` | — |
 | 20261213151504 | `20261213150900_fix_restaurant_delivery_partner_handoff` | — |
-| 20261213154817 | `enforce_gps_verified_delivery_pickup` | `20261213151300_enforce_gps_verified_delivery_pickup.sql` |
-| 20261213154851 | `enforce_customer_geofence_on_handoff_proof` | `20261213151500_enforce_customer_geofence_on_handoff_proof.sql` |
 | 20261213155018 | `enforce_gps_verified_platform_delivery_pickup` | — |
-| 20261213155517 | `require_accurate_restaurant_pickup_gps` | `20261213151600_require_accurate_restaurant_pickup_gps.sql` |
-| 20261213155651 | `fix_delivery_handoff_customer_identity` | `20261213151700_fix_delivery_handoff_customer_identity.sql` |
-| 20261213155824 | `reject_missing_delivery_gps_coordinates` | `20261213151800_reject_missing_delivery_gps_coordinates.sql` |
-| 20261213155922 | `keep_customer_dropoff_details_private_for_restaurants` | `20261213151900_keep_customer_dropoff_details_private_for_restaurants.sql` |
-| 20261213162334 | `require_accurate_gps_at_delivery_proof` | `20261213152100_require_accurate_gps_at_delivery_proof.sql` |
 | 20261213164259 | `20261213170000_unified_support_ticketing_and_assignment` | — |
 | 20261213164425 | `20261213170500_support_agent_directory_and_reply_guard` | — |
 | 20261213164855 | `20261213171000_allow_support_agents_to_view_team_directory` | — |
@@ -166,8 +152,6 @@ The same-name candidate list is not proof of SQL equivalence. Two same-name migr
 | 20261213171220 | `20261213183000_link_support_cases_to_authorized_orders` | — |
 | 20261213171357 | `20261213183200_show_linked_order_in_support_console` | — |
 | 20261213171451 | `20261213183300_allow_couriers_to_link_assigned_deliveries_to_support` | — |
-| 20261213174358 | `add_maaref_exchange_growth_goals` | `20261213194500_add_maaref_exchange_growth_goals.sql` |
-| 20261213174439 | `refine_maaref_exchange_goal_progress` | `20261213195000_refine_maaref_exchange_goal_progress.sql` |
 | 20261214011431 | `create_maaref_ambassador_program` | — |
 | 20261214011551 | `secure_ambassador_referral_capture` | — |
 | 20261214011624 | `restrict_ambassador_tables_to_authenticated` | — |
