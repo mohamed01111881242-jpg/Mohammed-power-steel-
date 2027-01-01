@@ -17,13 +17,7 @@ try {
   assert.equal(await page.locator('#sectorButtons .sector').count(), 7, 'seven customer categories must be visible');
   assert.equal(await page.locator('#sectorButtons [aria-disabled="true"]').count(), 1, 'education must remain disabled until ready');
   assert.equal(await page.locator('#sectorButtons [data-sector="sports"]').count(), 0, 'sports must stay hidden until its acceptance gates pass');
-  await page.locator('#sectorButtons a[href="#maarefMoreServicesDirectory"]').click();
-  assert.equal(await page.locator('#maarefMoreServicesDirectory').evaluate(el => el.open), true, 'More must open the additional services directory');
-  assert.ok(await page.locator('#maarefMoreServicesDirectory a').count() >= 7, 'More must expose real service destinations');
-  await page.locator('#searchInput').fill('مطعم تجريبي');
-  await page.locator('#searchBtn').click();
-  assert.equal(await page.locator('#restaurantSearch').inputValue(), 'مطعم تجريبي', 'header search must pass the query to restaurant discovery');
-  assert.equal(await page.locator('#maarefMoreServicesDirectory').evaluate(el => el.open), true, 'search must not close the More services directory');
+
   assert.equal(await page.locator('.market-bottom-nav a, .market-bottom-nav button').count(), 5, 'bottom navigation must have five destinations');
   assert.equal(await page.locator('#customerFoodHome').evaluate(el => el.open), true, 'restaurant discovery must be open on the home screen');
   const order = await page.evaluate(() => ['#sectorButtons', '.maaref-promo-banner', '#customerFoodHome', '#marketPromotions'].map(selector => document.querySelector(selector)?.getBoundingClientRect().top));
@@ -75,6 +69,15 @@ try {
   await page.locator('#customerRequestFold > summary').click();
   assert.equal(await page.locator('#customerRequestFold').evaluate(el => el.open), true, 'customer must still be able to expand the full request form');
   await page.locator('#customerRequestFold > summary').click();
+  await page.locator('#sectorButtons a[href="#maarefMoreServicesDirectory"]').click();
+  assert.equal(await page.locator('#maarefMoreServicesDirectory').evaluate(el => el.open), true, 'More must open the additional services directory');
+  assert.ok(await page.locator('#maarefMoreServicesDirectory a').count() >= 7, 'More must expose real service destinations');
+  await page.locator('#searchInput').fill('مطعم تجريبي');
+  await page.locator('#searchBtn').click();
+  assert.equal(await page.locator('#restaurantSearch').inputValue(), 'مطعم تجريبي', 'header search must pass the query to restaurant discovery');
+  assert.equal(await page.locator('#maarefMoreServicesDirectory').evaluate(el => el.open), true, 'search must not close the More services directory');
+  await page.locator('#maarefMoreServicesDirectory > summary').click();
+  await page.locator('#customerFoodHome > summary').click();
   
   const gridDisplay = await page.locator('#sectorButtons').evaluate(el => getComputedStyle(el).display);
   assert.equal(gridDisplay, 'grid', 'mobile categories must use a grid');
