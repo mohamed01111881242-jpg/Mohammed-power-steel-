@@ -62,7 +62,7 @@
 <button type="button" class="sector maaref-temp-courier-sector" id="maarefTempCourierCategory" onclick="document.getElementById('maarefTempCourierLauncher')?.click()"><span>🛵</span><strong>مندوب مؤقت</strong></button>
 <div class="sector sector-coming-soon" aria-disabled="true"><span>🎓</span><strong>بدل التعليم</strong><small>قريبًا</small></div>
 <a class="sector" href="#providers"><span>🤝</span><strong>مقدمو الخدمة</strong></a>
-<a class="sector" href="#maarefMoreServicesDirectory" aria-controls="maarefMoreServicesDirectory"><span>▦</span><strong>المزيد</strong></a>
+<button type="button" class="sector" id="moreServicesShortcut" aria-controls="maarefMoreServicesDirectory" aria-expanded="false"><span>▦</span><strong>المزيد</strong></button>
 </div></section>
 <details class="customer-fold" id="maarefMoreServicesDirectory">
  <summary>خدمات وأقسام إضافية <span aria-hidden="true">＋</span></summary>
@@ -159,7 +159,7 @@
  </form>
 </dialog>
 </div></main><footer class="footer">© منصة المعارف — واجهة العميل.</footer><nav class="market-bottom-nav maaref-reference-nav" aria-label="التنقل الرئيسي">
-<a href="#account"><b>♙</b>حسابي</a><a href="#sectors"><b>☷</b>المزيد</a><a href="#restaurantCartBar" class="maaref-nav-cart"><b>🛒</b>طلباتي</a><button type="button" onclick="document.getElementById('mn-bell')?.click()"><b>♧</b>الإشعارات</button><a href="#" class="active"><b>⌂</b>الرئيسية</a>
+<a href="#account"><b>♙</b>حسابي</a><button type="button" id="bottomMoreShortcut"><b>☷</b>المزيد</button><a href="#customerInsights" class="maaref-nav-cart"><b>🛒</b>طلباتي</a><button type="button" onclick="document.getElementById('mn-bell')?.click()"><b>♧</b>الإشعارات</button><a href="#" class="active"><b>⌂</b>الرئيسية</a>
 </nav>
 <div id="maarefAiWidget" class="maaref-ai-widget">
   <button type="button" id="maarefAiToggle" class="maaref-ai-toggle" aria-label="فتح مساعد معارف"><span class="maaref-ai-avatar" aria-hidden="true"><i></i><i></i></span> مساعد معارف</button>
@@ -1135,6 +1135,34 @@ document.querySelectorAll('.customer-sidebar [data-support-action]').forEach(lin
 
 
 <script src="./maaref-runtime.js?v=20261217-ops-ux-1" defer></script>
+<script id="maaref-customer-navigation-root">
+(function(){
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const scrollToTarget=(target)=>{if(!target)return;const panel=target.closest('details.customer-fold');if(panel)panel.open=true;requestAnimationFrame(()=>target.scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'}));};
+ const more=document.getElementById('moreServicesShortcut');
+ const directory=document.getElementById('maarefMoreServicesDirectory');
+ function openMore(){if(!directory)return;directory.open=true;more?.setAttribute('aria-expanded','true');scrollToTarget(directory);}
+ more?.addEventListener('click',openMore);
+ document.getElementById('bottomMoreShortcut')?.addEventListener('click',openMore);
+ document.addEventListener('click',function(event){
+  const link=event.target.closest('a[href^="#"]');
+  if(!link)return;
+  const href=link.getAttribute('href');
+  if(!href||href==='#'){event.preventDefault();window.scrollTo({top:0,behavior:reduced?'auto':'smooth'});return;}
+  const target=document.getElementById(decodeURIComponent(href.slice(1)));
+  if(!target)return;
+  const panel=target.closest('details.customer-fold');
+  if(!panel)return;
+  event.preventDefault();
+  scrollToTarget(target);
+  if(history.replaceState)history.replaceState(null,'',href);
+ });
+ const accountLink=document.querySelector('.market-bottom-nav a[href="#account"]');
+ accountLink?.addEventListener('click',()=>{const d=accountLink.closest('details');if(d)d.open=true;});
+ const ordersLink=document.querySelector('.market-bottom-nav a[href="#customerInsights"]');
+ ordersLink?.addEventListener('click',()=>{const d=ordersLink.closest('details');if(d)d.open=true;});
+})();
+</script>
 </body>
 
 </html>
