@@ -75,7 +75,7 @@ async function createTeam(id){
  catch(e){say(e.message,'error')}
 }
 async function renderRoster(teamId){
- try{const rows=await call('sports_community_list_team',{p_team_id:teamId});$('teamPanel').className='item';const captain=rows.some(x=>x.member_role==='captain'&&x.member_user_id===user.id);$('teamPanel').innerHTML='<h3>قائمة الفريق</h3>'+rows.map(x=>'<div class="muted">'+(x.member_role==='captain'?'قائد الفريق':'لاعب')+' · '+esc(x.member_user_id)+(captain&&x.member_role==='player'?' <button class="light" data-remove="'+x.member_user_id+'">إزالة</button>':'')+'</div>').join('');$('teamPanel').querySelectorAll('[data-remove]').forEach(b=>b.onclick=async()=>{try{await call('sports_team_remove_member',{p_team_id:teamId,p_user_id:b.dataset.remove});await renderRoster(teamId);say('تم تحديث قائمة الفريق.','ok')}catch(e){say(e.message,'error')}})}
+ try{const rows=await call('sports_community_list_team',{p_team_id:teamId});$('teamPanel').className='item';const captain=rows.some(x=>x.member_role==='captain'&&x.member_user_id===user.id);$('teamPanel').innerHTML='<h3>قائمة الفريق</h3>'+rows.map(x=>'<div class="muted">'+(x.member_role==='captain'?'قائد الفريق':'لاعب')+' · '+(x.member_user_id===user.id?'أنت':'عضو')+(captain&&x.member_role==='player'?' <button class="light" data-remove="'+x.member_user_id+'">إزالة</button>':'')+'</div>').join('');$('teamPanel').querySelectorAll('[data-remove]').forEach(b=>b.onclick=async()=>{try{await call('sports_team_remove_member',{p_team_id:teamId,p_user_id:b.dataset.remove});await renderRoster(teamId);say('تم تحديث قائمة الفريق.','ok')}catch(e){say(e.message,'error')}})}
  catch(e){say(e.message,'error')}
 }
 function showInvite(code){
