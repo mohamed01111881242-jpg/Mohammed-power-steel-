@@ -1,6 +1,46 @@
 -- Data-backed courier income projection and concurrency-safe platform payout reservation.
 begin;
 
+-- Pending earnings are visible but never spendable until management approves them.
+create or replace function public.get_my_platform_courier_wallet_summary()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path=''
+as $
+declare
+ v_user uuid:=auth.uid();
+ v_credit numeric(12,2);
+ v_debit numeric(12,2);
+ v_pending numeric(12,2);
+ v_reserved numeric(12,2);
+begin
+ if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
+ select
+  coalesce(sum(case when entry_type in ('earning','bonus','adjustment') then amount_egp else 0 end)
+   filter(where status in ('approved','paid')),0),
+  coalesce(sum(case when entry_type='deduction' then amount_egp else 0 end)
+   filter(where status in ('approved','paid')),0),
+  coalesce(sum(amount_egp) filter(where status='pending'),0)
+ into v_credit,v_debit,v_pending
+ from public.platform_courier_wallet_ledger
+ where courier_user_id=v_user and status in ('pending','approved','paid');
+
+ select coalesce(sum(amount_egp),0) into v_reserved
+ from public.platform_courier_payout_requests
+ where courier_user_id=v_user and status in ('pending','approved','paid');
+
+ return jsonb_build_object(
+  'posted_credit',v_credit,'posted_debit',v_debit,'pending_entries',v_pending,
+  'reserved_payouts',v_reserved,
+  'available_balance',greatest(0,v_credit-v_debit-v_reserved)
+ );
+end;
+$;
+revoke all on function public.get_my_platform_courier_wallet_summary() from public,anon;
+grant execute on function public.get_my_platform_courier_wallet_summary() to authenticated;
+
 create or replace function private.guard_platform_courier_payout_balance()
 returns trigger
 language plpgsql
@@ -20,7 +60,7 @@ begin
  into v_credit,v_debit
  from public.platform_courier_wallet_ledger
  where courier_user_id=new.courier_user_id
-  and status in ('pending','approved','paid');
+  and status in ('approved','paid');
 
  select coalesce(sum(amount_egp),0) into v_reserved
  from public.platform_courier_payout_requests
