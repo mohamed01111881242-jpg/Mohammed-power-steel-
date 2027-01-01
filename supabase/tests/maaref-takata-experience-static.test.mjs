@@ -343,8 +343,8 @@ assert.match(courierPortal, /عنوان التسليم لم يُكشف بعد م
   'multi-stop planner must refuse to reveal a delivery destination before server authorization');
 
 const courierSosMigration = readFileSync('supabase/migrations/20261206020000_courier_sos_alerts.sql', 'utf8');
-const courierFinanceMigration = readFileSync('supabase/migrations/20261201270000_delivery_finance_ledger_review.sql', 'utf8');
-const courierWalletMigration = readFileSync('supabase/migrations/20261201240000_courier_leave_wallet_incentives.sql', 'utf8');
+const courierFinanceMigration = readFileSync('supabase/migrations/20261201195411_delivery_finance_ledger_review.sql', 'utf8');
+const courierWalletMigration = readFileSync('supabase/migrations/20261201195403_courier_leave_wallet_incentives.sql', 'utf8');
 assert.match(courierSosMigration, /create_courier_sos_alert[\s\S]*?p_latitude not between -90 and 90[\s\S]*?p_longitude not between -180 and 180/,
   'SOS creation must validate GPS coordinates server-side');
 assert.match(courierSosMigration, /admin_list_courier_sos_alerts[\s\S]*?private\.is_platform_admin/,
