@@ -66,7 +66,7 @@ alter table public.sports_competitions enable row level security;
 alter table public.sports_teams enable row level security;
 alter table public.sports_team_members enable row level security;
 alter table public.sports_matches enable row level security;
-revoke all on public.sports_competitions,public.sports_teams,public.sports_team_members,public.sports_matches from anon,authenticated;
+revoke all on public.sports_competitions,public.sports_teams,public.sports_team_members,public.sports_matches from public,anon,authenticated;
 
 create or replace function public.sports_community_require_enabled()
 returns void language plpgsql stable security definer set search_path=''
@@ -88,7 +88,7 @@ begin
  return query select c.id,c.title,c.description,c.sport_type,c.format,c.city,c.venue_name,c.starts_at,c.ends_at,c.team_size,c.max_teams,c.status,
   (select count(*) from public.sports_teams t where t.competition_id=c.id)
  from public.sports_competitions c
- where c.status in ('open','locked','completed')
+ where (c.status in ('open','locked','completed') or exists(select 1 from public.platform_admins a where a.user_id=auth.uid()))
  and (p_city is null or c.city ilike '%'||p_city||'%')
  and (p_sport is null or c.sport_type=p_sport)
  order by c.starts_at,c.id;
@@ -281,3 +281,35 @@ begin
 end $$;
 revoke all on function public.sports_admin_list_competition_teams(uuid) from public,anon,authenticated;
 grant execute on function public.sports_admin_list_competition_teams(uuid) to authenticated;
+
+create or replace function public.sports_community_standings(p_competition_id uuid)
+returns table(team_id uuid,team_name text,played bigint,wins bigint,draws bigint,losses bigint,goals_for bigint,goals_against bigint,points bigint)
+language plpgsql stable security definer set search_path=''
+as $$
+begin
+ perform public.sports_community_require_enabled();
+ return query
+ with teams as (
+  select t.id,t.name from public.sports_teams t where t.competition_id=p_competition_id
+ ), results as (
+  select m.home_team_id as team_id,m.home_score as gf,m.away_score as ga from public.sports_matches m
+   where m.competition_id=p_competition_id and m.status='completed'
+  union all
+  select m.away_team_id,m.away_score,m.home_score from public.sports_matches m
+   where m.competition_id=p_competition_id and m.status='completed'
+ ), totals as (
+  select r.team_id,count(*) played,
+   count(*) filter(where r.gf>r.ga) wins,
+   count(*) filter(where r.gf=r.ga) draws,
+   count(*) filter(where r.gf<r.ga) losses,
+   sum(r.gf) goals_for,sum(r.ga) goals_against,
+   sum(case when r.gf>r.ga then 3 when r.gf=r.ga then 1 else 0 end) points
+  from results r group by r.team_id
+ )
+ select t.id,t.name,coalesce(x.played,0),coalesce(x.wins,0),coalesce(x.draws,0),coalesce(x.losses,0),
+  coalesce(x.goals_for,0),coalesce(x.goals_against,0),coalesce(x.points,0)
+ from teams t left join totals x on x.team_id=t.id
+ order by coalesce(x.points,0) desc,coalesce(x.goals_for,0)-coalesce(x.goals_against,0) desc,coalesce(x.goals_for,0) desc,t.name;
+end $$;
+revoke all on function public.sports_community_standings(uuid) from public,anon;
+grant execute on function public.sports_community_standings(uuid) to authenticated;
