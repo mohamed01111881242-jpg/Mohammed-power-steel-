@@ -859,9 +859,9 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
 <button type="button" class="sector maaref-temp-courier-sector" id="maarefTempCourierCategory" onclick="document.getElementById('maarefTempCourierLauncher')?.click()"><span>🛵</span><strong>مندوب مؤقت</strong></button>
 <div class="sector sector-coming-soon" aria-disabled="true"><span>🎓</span><strong>بدل التعليم</strong><small>قريبًا</small></div>
 <a class="sector" href="#providers"><span>🤝</span><strong>مقدمو الخدمة</strong></a>
-<a class="sector" href="#deferredProviderDirectory" aria-controls="deferredProviderDirectory"><span>▦</span><strong>المزيد</strong></a>
+<a class="sector" href="#maarefMoreServicesDirectory" aria-controls="maarefMoreServicesDirectory"><span>▦</span><strong>المزيد</strong></a>
 </div></section>
-<details class="customer-fold" id="deferredProviderDirectory">
+<details class="customer-fold" id="maarefMoreServicesDirectory">
  <summary>خدمات وأقسام إضافية <span aria-hidden="true">＋</span></summary>
  <section class="section maaref-more-services-grid" aria-label="المزيد من خدمات معارف">
   <a class="card" href="./customer.html?section=professional">🛠️ الصنايعية والمهنيون</a>
@@ -2049,7 +2049,7 @@ input:focus,select:focus,textarea:focus{border-color:#58a77b!important;box-shado
 <style id="maaref-more-services-functional-v1">
 .maaref-more-services-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;padding:12px!important}
 .maaref-more-services-grid .card{display:flex!important;align-items:center!important;justify-content:center!important;min-height:58px!important;margin:0!important;padding:10px!important;border:1px solid #e1ebe4!important;border-radius:14px!important;background:#fff!important;color:#155438!important;font-size:12px!important;font-weight:800!important;text-align:center!important;text-decoration:none!important}
-#deferredProviderDirectory[open] .maaref-more-services-grid{animation:maaref-more-reveal .16s ease-out}
+#maarefMoreServicesDirectory[open] .maaref-more-services-grid{animation:maaref-more-reveal .16s ease-out}
 @keyframes maaref-more-reveal{from{opacity:.5;transform:translateY(-3px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#deferredProviderDirectory[open] .maaref-more-services-grid{animation:none}}
 </style><style id="maaref-functional-performance-final-v2">
