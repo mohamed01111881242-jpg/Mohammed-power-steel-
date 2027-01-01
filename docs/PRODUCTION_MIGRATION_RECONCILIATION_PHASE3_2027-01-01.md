@@ -12,9 +12,9 @@ Release-work branch: `feature/maaref-takata-experience-20261231`.
 After exact source reconciliation:
 
 - Production migration ledger: **420** versions.
-- Release-work branch: **341** SQL migration files.
-- Exact version overlap: **237**.
-- Production versions still absent from the branch: **183**.
+- Release-work branch: **358** SQL migration files.
+- Exact version overlap: **254**.
+- Production versions still absent from the branch: **166**.
 - Branch versions not present in production: **104**.
 
 The branch initially had 338 files and 162 exact version overlaps after the prior commercial source recovery.
@@ -27,8 +27,9 @@ There were 86 production-missing versions for which a branch file with the same 
 - **14** additional candidates differed only in leading/trailing whitespace; their internal SQL content matched exactly after trimming outer whitespace.
 - **24** same-name candidates were token-equivalent after conservative SQL normalization (comments and whitespace/case outside quoted literals; dollar-quoted function bodies preserved); one was retained at its later branch timestamp for dependency order, and **23** hosted versions were restored.
 - **8** additional renamed-source candidates were token-equivalent; one was retained at its later branch timestamp for dependency order, and **7** hosted versions were restored under their original IDs.
-- **18** same-name candidates still contain actual SQL-token differences and were deliberately not substituted.
-- The 72 source-matched hosted versions restored (28 byte-exact + 14 outer-whitespace-only + 23 same-name token-equivalent + 7 renamed token-equivalent) replaced 71 shifted branch files because the production ledger contains two identical, idempotent `harden_timeline_insert_audit_triggers` entries at separate versions; both hosted entries were preserved.
+- **17** additional hosted historical migrations were restored as separate versions while preserving their branch variants; these are documented below.
+- One remaining same-name production migration, `20261202231438_guard_notification_dispatch_secret`, is intentionally excluded from replay because it assumes a numeric cron job ID that is not created by any migration in the production ledger.
+- Current missing-version inventory: **166**. Two entries have branch candidates retained at later timestamps for dependency order (`harden_temp_courier_and_bus_wallet_rpc_search_path` and `allow_couriers_to_link_assigned_deliveries_to_support`); one has a branch forward replacement for the unsafe numeric cron job; 163 have no plausible branch source.
 - Three further production migrations were restored from the hosted ledger: `20261214145008_restaurant_pickup_location_and_delivery_status_v1`, `20261127174514_whatsapp_inbox_foundation`, and `20261127173746_cloud_marketplace_onboarding_and_matching`. The pickup migration restores `public.restaurant_pickup_locations`; the WhatsApp foundation must precede conversation history; the original marketplace migration creates `organizations.is_listed` before the public directory migration. The branch's later marketplace variant remains as a forward migration.
 - Two token-equivalent migrations were deliberately kept at later branch timestamps because the branch has prerequisite migrations absent from the production ledger: `harden_temp_courier_and_bus_wallet_rpc_search_path` (production version `20261213125007`) stays after `restore_temp_courier_tracking_and_booking_actions`; `allow_couriers_to_link_assigned_deliveries_to_support` (production version `20261213171451`, whose ledger name is timestamp-prefixed) stays after the branch's support-case RPC changes.
 
@@ -129,6 +130,29 @@ Additional renamed-source migrations restored:
 | 20261213170422 | fix_support_escalation_recipient_loop | 20261213181500_fix_support_escalation_recipient_loop.sql |
 
 
+
+Additional hosted historical versions restored while preserving branch variants:
+
+| Production version | Migration |
+|---|---|
+| 20261127174258 | offer_decision_workflow |
+| 20261201203338 | restaurant_external_delivery_dispatch |
+| 20261202230442 | platform_staff_permissions |
+| 20261204095623 | admin_courier_control_center_tracking |
+| 20261205213802 | fix_shared_courier_location_history_trigger |
+| 20261205235650 | courier_support_chat_reliability_and_notifications |
+| 20261212170605 | extend_request_timeline_business_delivery_events |
+| 20261213123301 | allow_delivery_handoff_to_individual_requester |
+| 20261213154817 | enforce_gps_verified_delivery_pickup |
+| 20261213154851 | enforce_customer_geofence_on_handoff_proof |
+| 20261213155517 | require_accurate_restaurant_pickup_gps |
+| 20261213155651 | fix_delivery_handoff_customer_identity |
+| 20261213155824 | reject_missing_delivery_gps_coordinates |
+| 20261213155922 | keep_customer_dropoff_details_private_for_restaurants |
+| 20261213162334 | require_accurate_gps_at_delivery_proof |
+| 20261213174358 | add_maaref_exchange_growth_goals |
+| 20261213174439 | refine_maaref_exchange_goal_progress |
+
 The additional exact production dependencies restored:
 
 | Production version | Migration |
@@ -153,8 +177,8 @@ The experience workflow then exposed stale static-test paths that still referenc
 
 ## Remaining reconciliation work
 
-1. Review the 18 same-name candidates whose SQL tokens differ from hosted production SQL. A filename match is not sufficient to rename or replay them.
-2. Recover or account for the 163 production versions with no plausible branch source after excluding the timestamp-prefixed courier-support migration retained at its branch timestamp. The raw inventory shows 164 missing versions without an exact name match; one is that known retained-order exception.
+1. Review the single same-name production migration excluded for numeric cron job ID and confirm the named-job forward replacement fully preserves intended behavior.
+2. Recover or account for the 163 production versions with no plausible branch source. Two further missing versions have branch-order exceptions and one has the cron replacement described above.
 3. Review the 2 token-equivalent production versions intentionally retained at branch-specific timestamps and the 104 branch-only migration versions; distinguish true forward migrations, alternate histories, and superseded files.
 4. Extend runtime commercial authorization tests across tenant admin/member, reseller, platform owner, support L1/L2, unrelated authenticated user, and anon.
 5. Compare security-critical function bodies and grants after the canonical replay.
@@ -168,9 +192,14 @@ Added `supabase/tests/commercial-tenant-role-matrix.test.sql` and wired it into 
 - an owner in tenant A cannot read tenant B's branch dashboard;
 - a tenant owner with `tenant.manage_restaurants` but without `tenant.manage_branches` cannot read the branch dashboard or create a branch.
 
-The role-matrix run exposed missing dependencies `restaurant_pickup_locations` and `whatsapp_inbox`, plus the missing `organizations.is_listed` prerequisite. Their hosted migrations were restored in historical order. The current full replay [53124902376](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/53124902376) passed with **341 expected / 341 applied** migrations, core objects, the commercial security contract, and the expanded tenant/platform/reseller/support role-matrix test. The customer/courier experience workflow [53124909006](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/53124909006) also passed. The role matrix verifies: authorized tenant owner succeeds; cross-tenant access is denied; restaurant-only permission cannot manage branches; tenant member cannot manage branches even when both capabilities are granted; non-platform user cannot change reseller status; non-reseller cannot issue a tenant license; and non-support user cannot request support assistance.
+The role-matrix run exposed missing dependencies `restaurant_pickup_locations` and `whatsapp_inbox`, plus the missing `organizations.is_listed` prerequisite. Their hosted migrations were restored in historical order. The last fully verified replay [53124902376](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/53124902376) passed with **341 expected / 341 applied** migrations, core objects, the commercial security contract, and the expanded tenant/platform/reseller/support role-matrix test. The experience workflow on the newer 358-file branch [53125954511](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/53125954511) passed. A fresh full replay after excluding the numeric cron-job migration is running and must pass before this newer inventory is considered validated. The role matrix verifies: authorized tenant owner succeeds; cross-tenant access is denied; restaurant-only permission cannot manage branches; tenant member cannot manage branches even when both capabilities are granted; non-platform user cannot change reseller status; non-reseller cannot issue a tenant license; and non-support user cannot request support assistance.
 
 5. Implement the courier partner-assist workflow as a separate feature: the courier requests assistance through support; support reviews and decides; a helper is not assigned automatically; the helper receives protected address details only after accepting; and the customer sees and approves the helper compensation before it is charged. The current schema/RPC inventory contains no dedicated courier partner-assist table or function. The existing commercial support-assist workflow is for support staff access to tenant workspaces and is not a substitute.
+
+
+## Notification dispatcher cron migration exception
+
+The hosted migration `20261202231438_guard_notification_dispatch_secret` calls `cron.alter_job(job_id := 2)`. The live production database currently has job ID 2 named `maaref-notification-dispatch-every-minute`, but no earlier migration in the hosted ledger creates that job. A disposable replay therefore fails with `Job 2 does not exist or you don't own it`. The branch's later `20261203050000_guard_notification_dispatch_secret.sql` is the safe forward replacement: it finds or creates the job by stable name and never assumes a generated numeric ID. The unsafe hosted migration file was removed from the replay branch; the live cron job was not changed.
 
 ## Live production permission gap
 
