@@ -1,0 +1,2 @@
+revoke execute on function public.calculate_delivery_price(uuid,text,numeric) from authenticated, anon, public;
+grant execute on function public.calculate_delivery_price(uuid,text,numeric) to service_role;
