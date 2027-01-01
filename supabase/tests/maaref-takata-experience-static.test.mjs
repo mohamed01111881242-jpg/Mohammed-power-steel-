@@ -279,8 +279,8 @@ assert.match(wholesaleDealsMigration, /create table public\.platform_deal_invoic
 assert.match(wholesaleDealsMigration, /create table public\.platform_deal_fulfillment/, 'Maaref must own the fulfillment lifecycle');
 assert.match(wholesaleDealsMigration, /create_maaref_deal_order_atomic_v2/, 'deal checkout must be one atomic server operation');
 assert.match(wholesaleDealsMigration, /private\.has_org_role\(p_buyer_organization_id/, 'restaurant buyer identity must be validated server-side');
-assert.match(wholesaleDealsMigration, /Restaurant wholesale purchasing is not approved/, 'unqualified restaurants must not obtain wholesale pricing');
-assert.match(wholesaleDealsMigration, /v_price:=case when p_buyer_type='restaurant' then v_deal\.wholesale_price_egp else v_deal\.customer_price_egp end/, 'server must derive wholesale versus retail price');
+assert.match(wholesaleDealsMigration, /p_buyer_type='restaurant'[\s\S]*?account_type[\s\S]*?restaurant/, 'restaurant buyers must be validated as restaurant organizations without becoming deal operators');
+assert.match(wholesaleDealsMigration, /v_price:=v_deal\.customer_price_egp/, 'customer and restaurant buyers must receive the same Maaref deal price');
 assert.match(wholesaleDealsMigration, /Insufficient Maaref stock/, 'stock availability must be enforced under a deal row lock');
 assert.match(wholesaleDealsMigration, /Idempotency key was already used with different deal order data/, 'idempotency keys must be bound to the immutable order payload');
 assert.match(wholesaleDealsMigration, /reserved_quantity=reserved_quantity\+p_quantity/, 'order creation must reserve Maaref stock atomically');
@@ -304,8 +304,8 @@ assert.match(workflow, /maaref-platform-deals-postgres\.test\.sql/, 'CI must run
 
 const platformDealsPostgresTest = readFileSync('supabase/tests/maaref-platform-deals-postgres.test.sql', 'utf8');
 assert.match(platformDealsPostgresTest, /customer did not receive Maaref retail price/, 'PostgreSQL test must enforce retail price for customers');
-assert.match(platformDealsPostgresTest, /approved restaurant did not receive wholesale price/, 'PostgreSQL test must enforce wholesale price for approved restaurant buyers');
-assert.match(platformDealsPostgresTest, /unapproved restaurant obtained wholesale access/, 'PostgreSQL test must reject unapproved restaurant buyers');
+assert.match(platformDealsPostgresTest, /restaurant did not receive the same Maaref price and terms as a customer/, 'PostgreSQL test must enforce identical Maaref price and terms for restaurant buyers');
+assert.match(platformDealsPostgresTest, /restaurant catalog did not return the same Maaref price as the customer catalog/, 'restaurant catalog must return the same deal price as customer catalog');
 assert.match(platformDealsPostgresTest, /customer spoofed restaurant wholesale identity/, 'PostgreSQL test must reject buyer-type spoofing');
 assert.match(platformDealsPostgresTest, /idempotent retry created a duplicate order/, 'PostgreSQL test must prove idempotent order creation');
 assert.match(platformDealsPostgresTest, /Maaref deal unexpectedly created a restaurant food order/, 'Maaref deal orders must not create restaurant food orders');
