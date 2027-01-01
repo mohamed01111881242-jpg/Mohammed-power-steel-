@@ -390,6 +390,8 @@ begin
 end;
 $function$;
 
+revoke all on function public.review_courier_payout_request(uuid,text,text) from public,anon;
+grant execute on function public.review_courier_payout_request(uuid,text,text) to authenticated;
 revoke all on function public.list_my_courier_wallet_entries(uuid) from public,anon;
 revoke all on function public.create_my_courier_wallet_dispute(uuid,uuid,text) from public,anon;
 revoke all on function public.list_my_courier_wallet_disputes() from public,anon;
