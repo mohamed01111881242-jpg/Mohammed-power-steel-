@@ -207,7 +207,7 @@ as $$
  join public.platform_courier_wallet_ledger l on l.id=d.ledger_entry_id
  where d.courier_user_id=(select auth.uid())
  order by d.created_at desc limit 50;
-$;
+$$;
 revoke all on function public.list_my_platform_courier_wallet_disputes() from public,anon;
 grant execute on function public.list_my_platform_courier_wallet_disputes() to authenticated;
 
