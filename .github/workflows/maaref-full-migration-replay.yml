@@ -1,0 +1,110 @@
+name: Maaref full migration replay — disposable Supabase
+
+on:
+  push:
+    branches:
+      - feature/maaref-takata-experience-20261231
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/commercial-production-security-contract.test.sql"
+      - "supabase/tests/commercial-tenant-role-matrix.test.sql"
+      - ".github/workflows/maaref-full-migration-replay.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maaref-full-migration-replay
+  cancel-in-progress: false
+
+jobs:
+  replay-all-migrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Check out Maaref feature branch
+        uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+
+      - name: Create disposable local Supabase configuration
+        run: |
+          supabase init --force
+          sed -i 's/^project_id = .*/project_id = "maarefledger"/' supabase/config.toml
+          sed -i '/^\[db\]/,/^\[/ s/^port = 54322$/port = 55432/' supabase/config.toml
+          grep -A 4 '^\[db\]' supabase/config.toml
+
+      - name: Start disposable local Supabase stack
+        run: supabase start --debug
+
+      - name: Replay every committed migration from an empty disposable database
+        run: supabase db reset --local --debug
+
+      - name: Verify complete migration history and Maaref core objects
+        shell: bash
+        run: |
+          set -euo pipefail
+          find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sed 's/_.*//' | sort > /tmp/expected-migration-versions.txt
+          duplicate_versions="$(cut -d'_' -f1 < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n') | sort | uniq -d)"
+          if [ -n "$duplicate_versions" ]; then
+            echo "Duplicate migration versions: $duplicate_versions"
+            exit 1
+          fi
+
+          docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc 'select version from supabase_migrations.schema_migrations order by version' > /tmp/applied-migration-versions.txt
+          echo "Expected migration versions: $(wc -l < /tmp/expected-migration-versions.txt)"
+          echo "Applied migration versions:  $(wc -l < /tmp/applied-migration-versions.txt)"
+          diff -u /tmp/expected-migration-versions.txt /tmp/applied-migration-versions.txt
+
+          docker exec supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          do $verify$
+          declare
+            v_missing text[];
+          begin
+            select array_agg(required.name order by required.name)
+              into v_missing
+            from (values
+              ('restaurant_menu_items'),
+              ('restaurant_order_operations'),
+              ('delivery_route_quotes'),
+              ('platform_deal_orders')
+            ) as required(name)
+            where to_regclass('public.' || required.name) is null;
+
+            if v_missing is not null then
+              raise exception 'Missing Maaref core tables after full replay: %', v_missing;
+            end if;
+
+            select array_agg(required.name order by required.name)
+              into v_missing
+            from (values
+              ('create_food_order_atomic_v2'),
+              ('approve_restaurant_food_order_delivery_quote_v2'),
+              ('create_maaref_deal_order_atomic_v2'),
+              ('admin_update_maaref_deal_fulfillment_v2')
+            ) as required(name)
+            where not exists (
+              select 1 from pg_proc p
+              join pg_namespace n on n.oid=p.pronamespace
+              where n.nspname='public' and p.proname=required.name
+            );
+
+            if v_missing is not null then
+              raise exception 'Missing Maaref core RPCs after full replay: %', v_missing;
+            end if;
+          end
+          $verify$;
+          SQL
+
+      - name: Run commercial schema and RPC security contract regression checks
+        run: |
+          docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/commercial-production-security-contract.test.sql
+          docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/commercial-tenant-role-matrix.test.sql
+
+      - name: Stop disposable local Supabase stack
+        if: always()
+        run: supabase stop --no-backup

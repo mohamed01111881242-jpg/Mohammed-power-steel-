@@ -65,7 +65,62 @@
   const value={distanceKm:route.distance/1000,durationMinutes:route.duration/60,geometry:route.geometry,steps:route.legs?.[0]?.steps||[],provider:'osrm'};
   if(routeCache.size>150)routeCache.delete(routeCache.keys().next().value);
   routeCache.set(key,{savedAt:Date.now(),value});
+
   return value;
+ }
+ async function getOptimizedMultiStopRoute(origin,stops,profile){
+  if(!valid(origin)||!Array.isArray(stops)||stops.length<2||stops.length>4)throw new Error('تحسين الجولة يتطلب موقعك ومهمتين إلى أربع نقاط توقف كحد أقصى');
+  const ids=new Set();
+  const normalized=stops.map(stop=>{
+   const id=String(stop?.id||'').trim(),p=stop?.point;
+   if(!id||ids.has(id)||!valid(p))throw new Error('بيانات نقاط الجولة غير مكتملة أو مكررة');
+   ids.add(id);
+   return Object.assign({},stop,{id,point:{lat:Number(p.lat),lng:Number(p.lng)},after:Array.isArray(stop.after)?stop.after.map(String):[]});
+  });
+  for(const stop of normalized)for(const dependency of stop.after)if(!ids.has(dependency)||dependency===stop.id)throw new Error('ترتيب الجولة يحتوي على اعتماد غير صالح');
+  const allPoints=[origin,...normalized.map(s=>s.point)];
+  const coordinates=allPoints.map(p=>Number(p.lng)+','+Number(p.lat)).join(';');
+  const mode=profile||'driving';
+  const request=async url=>{
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
+   let response;
+   try{response=await fetch(url,{headers:{'Accept':'application/json'},signal:controller.signal});}
+   finally{clearTimeout(timeout);}
+   if(!response.ok)throw new Error('خدمة تحسين الجولة غير متاحة الآن');
+   const data=await response.json();
+   if(data.code!=='Ok')throw new Error('تعذر حساب مصفوفة الطرق للجولة');
+   return data;
+  };
+  const table=await request(OSRM_BASE+'/table/v1/'+mode+'/'+coordinates+'?annotations=duration,distance');
+  const durations=table.durations,distances=table.distances;
+  if(!Array.isArray(durations)||!Array.isArray(distances))throw new Error('مصفوفة المسافات غير مكتملة');
+  let best=null;
+  const search=(order,remaining,totalDuration,totalDistance,last)=>{
+   if(!remaining.length){
+    if(!best||totalDuration<best.duration)best={order:order.slice(),duration:totalDuration,distance:totalDistance};
+    return;
+   }
+   for(const index of remaining){
+    const stop=normalized[index],visited=order.map(i=>normalized[i].id);
+    if(stop.after.some(dependency=>!visited.includes(dependency)))continue;
+    const duration=durations[last][index+1],distance=distances[last][index+1];
+    if(!Number.isFinite(duration)||!Number.isFinite(distance))continue;
+    if(best&&totalDuration+duration>=best.duration)continue;
+    search(order.concat(index),remaining.filter(i=>i!==index),totalDuration+duration,totalDistance+distance,index+1);
+   }
+  };
+  search([],normalized.map((_,i)=>i),0,0,0);
+  if(!best)throw new Error('لا يوجد ترتيب آمن يحقق أولوية الاستلام والتسليم');
+  const orderedStops=best.order.map(i=>normalized[i]);
+  const routeCoordinates=[origin,...orderedStops.map(s=>s.point)].map(p=>Number(p.lng)+','+Number(p.lat)).join(';');
+  const route=await request(OSRM_BASE+'/route/v1/'+mode+'/'+routeCoordinates+'?overview=simplified&geometries=geojson&steps=true');
+  const result=route.routes?.[0];
+  if(!result)throw new Error('تعذر رسم المسار المحسن');
+  return {
+   orderedStops,distanceKm:result.distance/1000,durationMinutes:result.duration/60,
+   geometry:result.geometry,steps:(result.legs||[]).flatMap(leg=>leg.steps||[]),
+   provider:'osrm',stopCount:orderedStops.length
+  };
  }
  async function mountMap(containerId,options){
   const el=document.getElementById(containerId);if(!el)return null;
@@ -101,6 +156,7 @@
   if(valid(opts.current))addMarker('current',opts.current,'موقعك الحالي');
   if(valid(opts.pickup))addMarker('pickup',opts.pickup,'نقطة الاستلام',opts.editable==='pickup');
   if(valid(opts.dropoff))addMarker('dropoff',opts.dropoff,'نقطة التسليم',opts.editable==='dropoff');
+  if(Array.isArray(opts.stops))opts.stops.forEach((stop,index)=>addMarker('stop_'+String(stop.id||index),stop.point,stop.label||('نقطة توقف '+(index+1)),false));
   if(opts.editable==='pickup'||opts.editable==='dropoff'){
    map._maarefClickHandler=e=>{const p={lat:e.latlng.lat,lng:e.latlng.lng};addMarker(opts.editable,p,opts.editable==='pickup'?'نقطة الاستلام':'نقطة التسليم',true);opts.onPointChange?.(p);};
    map.on('click',map._maarefClickHandler);
@@ -108,7 +164,11 @@
   const points=Object.values(result.markers).map(m=>m.getLatLng());
   if(points.length>1)map.fitBounds(L.latLngBounds(points).pad(.2));
   else if(points.length===1)map.setView(points[0],opts.zoom||15,{animate:false});
-  if(valid(opts.from)&&valid(opts.to)){
+  if(opts.optimizedRoute?.geometry){
+   result.route=opts.optimizedRoute;
+   result.routeLayer=L.geoJSON(opts.optimizedRoute.geometry,{style:{color:'#176b4a',weight:5,opacity:.82}}).addTo(map);
+   if(points.length)map.fitBounds(L.latLngBounds(points).pad(.2));
+  }else if(valid(opts.from)&&valid(opts.to)){
    getRoadRoute(opts.from,opts.to,opts.profile||'driving').then(route=>{
     if(maps.get(containerId)!==map||mapResults.get(containerId)!==result||!el.isConnected)return;
     result.route=route;result.routeLayer=L.geoJSON(route.geometry,{style:{color:'#176b4a',weight:5,opacity:.82}}).addTo(map);
@@ -129,5 +189,5 @@
   const base='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(Number(destination.lat)+','+Number(destination.lng));
   return base+(valid(origin)?'&origin='+encodeURIComponent(Number(origin.lat)+','+Number(origin.lng))+'&travelmode=driving':'');
  }
- window.MaarefRouting={getCurrentPosition,getRoadRoute,mountMap,navigationUrl,isValidPoint:valid};
+ window.MaarefRouting={getCurrentPosition,getRoadRoute,getOptimizedMultiStopRoute,mountMap,navigationUrl,isValidPoint:valid};
 })();

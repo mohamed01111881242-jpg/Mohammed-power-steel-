@@ -1,0 +1,1 @@
+revoke all on function public.add_delivery_courier_by_email(uuid,text) from public,anon,authenticated;

@@ -1,0 +1,1 @@
+drop trigger if exists enqueue_restaurant_external_delivery_partners_after_delivery_in on public.service_requests;

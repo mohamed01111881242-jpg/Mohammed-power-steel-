@@ -79,6 +79,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
    <button data-page="orders">الطلبات والتجهيز</button>
    <button data-page="menu">المنيو والأسعار</button>
    <button data-page="hours">مواعيد العمل</button>
+   <button data-page="platformDeals">شراء بالجملة من معارف</button>
   </nav>
   <div class="aside-foot">معارف تفصل بين تشغيل المطعم وإدارة التوصيل. رسوم التوصيل والمندوب مسؤولية شركة التوصيل.</div>
  </aside>
@@ -87,7 +88,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   <div class="wrap">
    <section class="hero"><div><div class="eyebrow">YOUR RESTAURANT · YOUR OPERATIONS</div><h1>إدارة مطعمك من مكان واحد</h1><p>تابع الطلبات، حدّث المنيو، واضبط ساعات التشغيل.</p></div><div class="hero-actions"><button onclick="location.href='./business-tools.html'">إدارة استلام المندوب</button><button onclick="location.href='./provider.html'">الطلبات الجديدة والعروض</button></div></section>
    <section class="page active" id="dashboard">
-    <div class="stats"><div class="stat"><small>إجمالي الطلبات المقبولة</small><strong id="statAll">—</strong></div><div class="stat"><small>بانتظار التجهيز</small><strong id="statConfirmed">—</strong></div><div class="stat"><small>قيد التحضير</small><strong id="statPreparing">—</strong></div><div class="stat"><small>جاهزة للاستلام</small><strong id="statReady">—</strong></div><div class="stat"><small>قيمة الطلبات المقبولة</small><strong id="metricValue">—</strong><small>جنيه · ليست صافي مستحقات</small></div><div class="stat"><small>متوسط قيمة الطلب</small><strong id="metricAverage">—</strong><small>جنيه</small></div><div class="stat"><small>متوسط تقييم المطعم</small><strong id="metricRating">—</strong><small id="metricRatingCount">لا توجد تقييمات معتمدة</small></div></div>
+    <div class="stats"><div class="stat"><small>إجمالي الطلبات المقبولة</small><strong id="statAll">—</strong></div><div class="stat"><small>طلبات جديدة تنتظر قرارك</small><strong id="statPending">—</strong></div><div class="stat"><small>بانتظار التجهيز</small><strong id="statConfirmed">—</strong></div><div class="stat"><small>قيد التحضير</small><strong id="statPreparing">—</strong></div><div class="stat"><small>جاهزة للاستلام</small><strong id="statReady">—</strong></div><div class="stat"><small>قيمة الطلبات المقبولة</small><strong id="metricValue">—</strong><small>جنيه · ليست صافي مستحقات</small></div><div class="stat"><small>متوسط قيمة الطلب</small><strong id="metricAverage">—</strong><small>جنيه</small></div><div class="stat"><small>متوسط تقييم المطعم</small><strong id="metricRating">—</strong><small id="metricRatingCount">لا توجد تقييمات معتمدة</small></div></div>
     <div class="panel" style="margin-bottom:13px"><div class="head"><h2>حركة الطلبات آخر 7 أيام</h2><button class="light" id="refreshMetrics">تحديث التقرير</button></div><div id="dailyMetrics" class="list"><div class="empty">جارٍ تحميل التقرير...</div></div><p class="footer-note">القيم تعرض إجمالي قيمة أصناف الطلبات المقبولة قبل أي عمولات أو تسويات أو مبالغ مستردة.</p></div>
     <div class="panel"><div class="head"><h2>آخر الطلبات</h2><button class="light" id="refreshDashboard">تحديث</button></div><div id="recentOrders" class="list"><div class="empty">جارٍ تحميل الطلبات...</div></div></div>
     <p class="footer-note">الطلبات الجديدة التي لم يعتمد العميل عرض المطعم عليها تظهر في بوابة مقدم الخدمة. بعد اعتماد العميل تظهر هنا لإدارة التجهيز.</p>
@@ -96,7 +97,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     <div class="head"><h2>الطلبات والتجهيز</h2><button class="light" id="refreshOrders">تحديث الطلبات</button></div>
     <div class="panel" style="margin-bottom:13px"><div class="head"><h2>نقطة استلام طلبات المطعم</h2><span class="pill" id="pickupLocationState">لم يتم الحفظ</span></div><div class="grid"><label class="field full">عنوان استلام المندوب<input id="pickupAddress" maxlength="300" placeholder="اسم المطعم، الشارع، المنطقة"></label></div><input id="pickupLat" type="hidden"><input id="pickupLng" type="hidden"><input id="pickupAccuracy" type="hidden"><div class="actions"><button type="button" class="light" id="detectPickupLocation">تحديد GPS للمطعم</button><button type="button" id="savePickupLocation">حفظ نقطة الاستلام</button></div><p class="muted" id="pickupGpsStatus">احفظ موقع المطعم مرة واحدة بدقة 100 متر أو أفضل. سيُستخدم تلقائيًا عند تجهيز الطلبات بدل طلب GPS جديد كل مرة.</p></div>
     <div class="panel" style="margin-bottom:13px"><div class="head"><h2>شركات التوصيل المرتبطة بالمطعم</h2><span class="muted">ترتيب الأولوية من 1 إلى 20</span></div><div class="grid"><label class="field">شركة تغطي منطقة المطعم<select id="deliveryPartnerSelect"><option value="">جارٍ تحميل الشركات...</option></select></label><label class="field">أولوية الشركة<input id="deliveryPartnerPriority" type="number" min="1" max="20" value="1"></label></div><div class="actions"><button type="button" id="addDeliveryPartner">ربط شركة التوصيل</button></div><div id="deliveryPartnersList" class="list" style="margin-top:12px"><div class="empty">جارٍ تحميل الشركات المرتبطة...</div></div><p class="muted">تظهر الشركات المدرجة التي أعلنت تغطية مدينة المطعم. بعد الربط تستقبل طلبات التوصيل الجديدة تلقائيًا، ويظل المندوب الحر مسارًا إضافيًا عند توافره.</p></div>
-    <div class="tabs" id="orderFilters"><button class="active" data-filter="all">الكل</button><button data-filter="confirmed">بانتظار التجهيز</button><button data-filter="preparing">قيد التحضير</button><button data-filter="ready">جاهز</button></div>
+    <div class="tabs" id="orderFilters"><button class="active" data-filter="all">الكل</button><button data-filter="pending">طلبات جديدة</button><button data-filter="confirmed">بانتظار التجهيز</button><button data-filter="preparing">قيد التحضير</button><button data-filter="ready">جاهز</button><button data-filter="rejected">مرفوض</button><button data-filter="cancelled">ملغي</button></div>
     <div id="ordersList" class="list" style="margin-top:13px"><div class="empty">جارٍ تحميل الطلبات...</div></div>
     <div class="notice">لا تعرض هذه اللوحة عنوان العميل أو هاتفه. بيانات التسليم تُتاح فقط ضمن مسار التوصيل المصرح به.</div>
    </section>
@@ -124,6 +125,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     <div class="head"><h2>ساعات العمل الأسبوعية</h2><span class="muted">التوقيت المحلي: القاهرة</span></div>
     <div class="panel"><p class="muted">حدد مواعيد كل يوم. يمكن إغلاق يوم كامل. إعداد المواعيد يساعد العميل على معرفة مواعيد المطعم.</p><div id="hoursRows"></div><div class="actions"><button id="saveHours">حفظ مواعيد العمل</button><button class="light" id="reloadHours">إعادة تحميل</button></div><p id="hoursStatus" class="notice">جارٍ تحميل المواعيد...</p></div>
    </section>
+<section class="page" id="platformDeals">
+ <div class="head"><div><h2>شراء بالجملة من معارف</h2><p class="muted">معارف هي المورد والبائع وصاحبة المخزون. المطعم يشتري مباشرة لحسابه التجاري بسعر الجملة بعد اعتماد أهلية الشراء، ولا يشارك في إنشاء الصفقة أو تنفيذها.</p></div><button class="light" id="refreshPlatformDeals" type="button">تحديث الصفقات</button></div>
+ <div id="restaurantPlatformDeals" class="list"><div class="empty">جارٍ تحميل كتالوج الجملة من معارف...</div></div>
+</section>
   </div>
  </main>
 </div>
@@ -134,10 +139,11 @@ const SUPABASE_KEY='sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const MAAREF_PREVIEW_READ_ONLY=/^[a-f0-9]{8}-/i.test(location.hostname);
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let user=null,orgs=[],current=null,orders=[],menuRows=[],filter='all',knownOrderIds=new Set(),ordersBaselineLoaded=false,soundEnabled=localStorage.getItem('maaref_restaurant_sound')==='1',restaurantMetrics=null,pickupLocation=null,deliveryStatuses={},deliveryPartnerOptions=[],deliveryPartners=[];
+let restaurantDealClockOffsetMs=0,restaurantDealCountdownTimer=null;
+let user=null,orgs=[],current=null,orders=[],menuRows=[],inventoryRows=[],restaurantOrderChannel=null,restaurantRealtimeRetryTimer=null,restaurantRealtimeFallbackTimer=null,restaurantRealtimeGeneration=0,restaurantRealtimeBackoff=1000,filter='all',knownOrderIds=new Set(),ordersBaselineLoaded=false,soundEnabled=localStorage.getItem('maaref_restaurant_sound')==='1',restaurantMetrics=null,pickupLocation=null,deliveryStatuses={},deliveryPartnerOptions=[],deliveryPartners=[];
 const days=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-function statusName(s){return ({confirmed:'بانتظار بدء التجهيز',preparing:'قيد التحضير',ready:'جاهز للاستلام'})[s]||s||'—';}
-function statusClass(s){return s==='ready'?'green':s==='preparing'?'red':'';}
+function statusName(s){return ({pending:'طلب جديد — ينتظر قرار المطعم',confirmed:'بانتظار بدء التجهيز',preparing:'قيد التحضير',ready:'جاهز للاستلام',rejected:'مرفوض',cancelled:'ملغي'})[s]||s||'—';}
+function statusClass(s){return ['ready','confirmed'].includes(s)?'green':['rejected','cancelled'].includes(s)?'red':s==='preparing'?'red':'';}
 function showPage(id){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===id));}
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
 function authMessage(msg,bad=false){$('#authStatus').textContent=msg;$('#authStatus').style.background=bad?'#fff0ee':'#fff7df';}
@@ -165,13 +171,138 @@ $('#showPublicMenuQr')?.addEventListener('click',()=>{
  wrap.hidden=false;
  $('#menuQrStatus').textContent='امسح الرمز بكاميرا الهاتف لفتح منيو هذا المطعم.';
 });
-async function chooseOrg(){current=orgs[Number($('#orgSelect').value)||0];if(!current)return;refreshMenuShare();const o=current.organizations;$('#orgName').textContent=o.name;$('#orgMeta').textContent=(o.city||'')+' · '+(['owner','admin','manager'].includes(current.member_role)?'صلاحية إدارة':'صلاحية عرض فقط');const can=['owner','admin','manager'].includes(current.member_role);document.querySelectorAll('#menuForm input,#menuForm textarea,#menuForm button,#hoursRows input,#saveHours,#pickupAddress,#detectPickupLocation,#savePickupLocation,#deliveryPartnerSelect,#deliveryPartnerPriority,#addDeliveryPartner').forEach(el=>el.disabled=!can);await Promise.all([loadOrders(),loadMenu(),loadHours(),loadMetrics(),loadPickupLocation(),loadDeliveryPartners()]);}
+async function chooseOrg(){current=orgs[Number($('#orgSelect').value)||0];if(!current)return;subscribeRestaurantOrderChanges();refreshMenuShare();const o=current.organizations;$('#orgName').textContent=o.name;$('#orgMeta').textContent=(o.city||'')+' · '+(['owner','admin','manager'].includes(current.member_role)?'صلاحية إدارة':'صلاحية عرض فقط');const can=['owner','admin','manager'].includes(current.member_role);document.querySelectorAll('#menuForm input,#menuForm textarea,#menuForm button,#hoursRows input,#saveHours,#pickupAddress,#detectPickupLocation,#savePickupLocation,#deliveryPartnerSelect,#deliveryPartnerPriority,#addDeliveryPartner').forEach(el=>el.disabled=!can);await Promise.all([loadOrders(),loadMenu(),loadHours(),loadMetrics(),loadPickupLocation(),loadDeliveryPartners(),loadRestaurantPlatformDeals()]);}
+
+async function loadRestaurantPlatformDeals(){
+ const host=$('#restaurantPlatformDeals');if(!host||!current)return;
+ host.innerHTML='<div class="empty">جارٍ تحميل أسعار الجملة ومخزون معارف...</div>';
+ const [{data:eligibility,error:eligibilityError},{data:deals,error:dealsError},clock]=await Promise.all([
+  db.from('platform_wholesale_buyers').select('is_approved,notes').eq('organization_id',current.organization_id).maybeSingle(),
+  db.rpc('list_my_maaref_wholesale_deals_v1',{p_buyer_organization_id:current.organization_id}),
+  db.rpc('platform_deal_server_now')
+ ]);
+ if(!clock.error&&clock.data)restaurantDealClockOffsetMs=Date.parse(clock.data)-Date.now();
+ if(eligibilityError&&eligibilityError.code!=='PGRST116'){host.innerHTML='<div class="notice">تعذر التحقق من أهلية الشراء: '+esc(eligibilityError.message)+'</div>';return;}
+ const approved=eligibility?.is_approved===true;
+ if(!approved){
+  host.innerHTML='<div class="notice">حساب المطعم غير معتمد بعد للشراء بالجملة. معارف تراجع أهلية الحساب التجاري؛ هذا اعتماد مشتري فقط وليس مشاركة في تنفيذ الصفقات.</div>';
+  return;
+ }
+ if(dealsError){host.innerHTML='<div class="notice">تعذر تحميل كتالوج معارف: '+esc(dealsError.message)+'</div>';return;}
+ host.innerHTML=(deals||[]).filter(d=>d.wholesale_price_egp!=null).map(d=>{
+  const parts=(d.components||[]).map(x=>typeof x==='string'?x:(x.name||x.title||'')).filter(Boolean);
+  const available=Number(d.stock_quantity)-Number(d.reserved_quantity||0)-Number(d.sold_quantity||0);
+  const max=Math.min(available,Number(d.max_quantity_per_order||50));
+  return '<article class="order"><div class="order-top"><div><h3>'+esc(d.title)+'</h3><p class="muted">توريد مباشر من معارف · '+esc(d.deal_type)+'</p></div><span class="pill green">مورد: معارف</span></div><p>'+esc(d.description||'')+'</p><ul>'+parts.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p><strong>سعر الجملة: '+Number(d.wholesale_price_egp).toLocaleString('ar-EG')+' جنيه / '+esc(d.quantity_unit||'وحدة')+'</strong></p><p class="muted">المتاح: '+Math.max(0,available).toLocaleString('ar-EG')+' · الحد الأدنى: '+Number(d.minimum_order_quantity||1)+' · آخر موعد: '+new Date(d.ends_at).toLocaleString('ar-EG')+'</p><p class="notice" data-restaurant-deal-countdown="'+d.id+'" data-ends-at="'+esc(d.ends_at)+'">جارٍ حساب الوقت المتبقي...</p><details class="maaref-deal-checkout"><summary>إتمام شراء الجملة من معارف</summary><form data-maaref-wholesale-form data-deal-id="'+d.id+'"><label class="field">الكمية المطلوبة<input name="quantity" type="number" min="'+Number(d.minimum_order_quantity||1)+'" max="'+max+'" value="'+Number(d.minimum_order_quantity||1)+'" step="1" required '+(max<Number(d.minimum_order_quantity||1)?'disabled':'')+'></label><label class="field">اسم مستلم التوريد<input name="contact_name" maxlength="120" required></label><label class="field">رقم هاتف المستلم<input name="contact_phone" type="tel" maxlength="30" required></label><label class="field">عنوان استلام التوريد<input name="delivery_address" maxlength="500" required></label><label class="field">المدينة / المنطقة<input name="delivery_city" maxlength="100" value="'+esc(current.organizations?.city||'العبور')+'" required></label><button type="submit" '+(max<Number(d.minimum_order_quantity||1)?'disabled':'')+'>تأكيد شراء الجملة من معارف</button><p class="notice" data-wholesale-checkout-status aria-live="polite"></p></form></details></article>';
+ }).join('')||'<div class="empty">لا توجد صفقات جملة متاحة حاليًا.</div>';
+ tickRestaurantDealCountdowns();
+ if(restaurantDealCountdownTimer===null)restaurantDealCountdownTimer=window.setInterval(tickRestaurantDealCountdowns,1000);
+}
+function tickRestaurantDealCountdowns(){
+ const now=Date.now()+restaurantDealClockOffsetMs;
+ document.querySelectorAll('[data-restaurant-deal-countdown]').forEach(el=>{
+  const end=Date.parse(el.dataset.endsAt),left=Math.floor((end-now)/1000);
+  if(!Number.isFinite(end)||left<=0){el.textContent='انتهت مدة الصفقة';el.closest('article')?.remove();return;}
+  const pad=n=>String(n).padStart(2,'0');
+  el.textContent='العد التنازلي — متبقي '+Math.floor(left/86400)+' يوم · '+pad(Math.floor(left%86400/3600))+':'+pad(Math.floor(left%3600/60))+':'+pad(left%60);
+ });
+}
+$('#refreshPlatformDeals')?.addEventListener('click',loadRestaurantPlatformDeals);
+$('#restaurantPlatformDeals')?.addEventListener('submit',async e=>{
+ const form=e.target.closest('[data-maaref-wholesale-form]');if(!form)return;
+ e.preventDefault();
+ const status=form.querySelector('[data-wholesale-checkout-status]'),button=form.querySelector('[type="submit"]');
+ if(!current||!['owner','admin','manager'].includes(current.member_role)){status.textContent='تحتاج صلاحية مالك أو مدير لإتمام شراء الجملة.';return;}
+ const dealId=form.dataset.dealId,fd=new FormData(form),quantity=Number(fd.get('quantity'));
+ if(!Number.isInteger(quantity)||quantity<1){status.textContent='أدخل كمية صحيحة.';return;}
+ if(!crypto?.randomUUID){status.textContent='المتصفح لا يدعم حماية تكرار الطلب.';return;}
+ button.disabled=true;status.textContent='جارٍ تسجيل طلب التوريد...';
+ try{
+  const {data,error}=await db.rpc('create_maaref_deal_order_atomic_v2',{
+   p_deal_id:dealId,p_idempotency_key:crypto.randomUUID(),p_buyer_type:'restaurant',
+   p_buyer_organization_id:current.organization_id,p_quantity:quantity,
+   p_contact_name:String(fd.get('contact_name')).trim(),p_contact_phone:String(fd.get('contact_phone')).trim(),
+   p_delivery_address:String(fd.get('delivery_address')).trim(),p_delivery_city:String(fd.get('delivery_city')).trim(),
+   p_delivery_latitude:null,p_delivery_longitude:null,p_order_note:'شراء جملة لحساب المطعم'
+  });
+  if(error)throw error;
+  status.textContent='تم تسجيل طلب التوريد من معارف. رقم الطلب: '+data+' — بانتظار تجهيز معارف.';
+  form.reset();await loadRestaurantPlatformDeals();
+ }catch(error){status.textContent='تعذر تسجيل طلب الجملة: '+(error.message||String(error));}
+ finally{button.disabled=false;}
+});
+
+function clearRestaurantRealtimeTimers(){
+ if(restaurantRealtimeRetryTimer){clearTimeout(restaurantRealtimeRetryTimer);restaurantRealtimeRetryTimer=null;}
+ if(restaurantRealtimeFallbackTimer){clearInterval(restaurantRealtimeFallbackTimer);restaurantRealtimeFallbackTimer=null;}
+}
+function scheduleRestaurantRealtimeRecovery(generation,organizationId){
+ if(generation!==restaurantRealtimeGeneration||current?.organization_id!==organizationId)return;
+ if(!restaurantRealtimeFallbackTimer){
+  restaurantRealtimeFallbackTimer=setInterval(()=>{
+   if(document.visibilityState==='visible'&&current?.organization_id===organizationId)loadOrders();
+  },45000);
+ }
+ if(restaurantRealtimeRetryTimer)return;
+ const delay=Math.min(30000,restaurantRealtimeBackoff);
+ restaurantRealtimeBackoff=Math.min(30000,restaurantRealtimeBackoff*2);
+ restaurantRealtimeRetryTimer=setTimeout(()=>{
+  restaurantRealtimeRetryTimer=null;
+  if(generation===restaurantRealtimeGeneration&&current?.organization_id===organizationId)subscribeRestaurantOrderChanges();
+ },delay);
+}
+function subscribeRestaurantOrderChanges(){
+ restaurantRealtimeGeneration++;
+ const generation=restaurantRealtimeGeneration;
+ clearRestaurantRealtimeTimers();
+ if(restaurantOrderChannel){db.removeChannel(restaurantOrderChannel);restaurantOrderChannel=null;}
+ if(!current)return;
+ const organizationId=current.organization_id;
+ restaurantOrderChannel=db.channel('maaref-restaurant-orders-'+organizationId)
+  .on('postgres_changes',{event:'*',schema:'public',table:'restaurant_order_operations',filter:'restaurant_organization_id=eq.'+organizationId},()=>{if(generation===restaurantRealtimeGeneration)loadOrders();})
+  .subscribe(status=>{
+   if(generation!==restaurantRealtimeGeneration)return;
+   if(status==='SUBSCRIBED'){
+    restaurantRealtimeBackoff=1000;
+    clearRestaurantRealtimeTimers();
+    return;
+   }
+   if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
+    console.warn('Restaurant realtime connection interrupted; retrying with bounded backoff and temporary polling.');
+    scheduleRestaurantRealtimeRecovery(generation,organizationId);
+   }
+  });
+}
 function parseLines(raw){return raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(line=>{const i=line.lastIndexOf(':');if(i<1)throw new Error('اكتب كل سطر بالشكل: الاسم: السعر');const name=line.slice(0,i).trim(),price=Number(line.slice(i+1).trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.'));if(!name||!Number.isFinite(price)||price<0)throw new Error('راجع اسم وسعر كل اختيار أو إضافة.');return {name,price};}).slice(0,30);}
-async function loadOrders(){if(!current)return;$('#ordersList').innerHTML='<div class="empty">جارٍ تحميل الطلبات...</div>';const {data,error}=await db.rpc('list_restaurant_orders',{p_restaurant_organization_id:current.organization_id,p_limit:100});if(error){$('#ordersList').innerHTML='<div class="notice">تعذر تحميل الطلبات: '+esc(error.message)+'</div>';return;}orders=data||[];deliveryStatuses={};await Promise.all(orders.filter(x=>x.order_status==='ready').map(async x=>{try{const {data:s,error:se}=await db.rpc('get_restaurant_food_order_delivery_status',{p_food_order_request_id:x.request_id});if(!se)deliveryStatuses[x.request_id]=s||{};}catch(_){}}));const ids=new Set(orders.map(x=>x.request_id));if(ordersBaselineLoaded){const added=orders.filter(x=>!knownOrderIds.has(x.request_id));if(added.length){if(soundEnabled)beep();notifyNewRestaurantOrders(added.filter(x=>x.order_status==='confirmed'));}}knownOrderIds=ids;ordersBaselineLoaded=true;renderOrders();renderStats();}
-function renderStats(){$('#statAll').textContent=orders.length;$('#statConfirmed').textContent=orders.filter(x=>x.order_status==='confirmed').length;$('#statPreparing').textContent=orders.filter(x=>x.order_status==='preparing').length;$('#statReady').textContent=orders.filter(x=>x.order_status==='ready').length;}
+async function loadOrders(){if(!current)return;$('#ordersList').innerHTML='<div class="empty">جارٍ تحميل الطلبات...</div>';const {data,error}=await db.rpc('list_restaurant_orders_v2',{p_restaurant_organization_id:current.organization_id,p_limit:100});if(error){$('#ordersList').innerHTML='<div class="notice">تعذر تحميل الطلبات: '+esc(error.message)+'</div>';return;}orders=data||[];deliveryStatuses={};await Promise.all(orders.filter(x=>x.order_status==='ready').map(async x=>{try{const {data:s,error:se}=await db.rpc('get_restaurant_food_order_delivery_status',{p_food_order_request_id:x.request_id});if(!se)deliveryStatuses[x.request_id]=s||{};}catch(_){}}));const ids=new Set(orders.map(x=>x.request_id));if(ordersBaselineLoaded){const added=orders.filter(x=>!knownOrderIds.has(x.request_id));if(added.length){if(soundEnabled)beep();notifyNewRestaurantOrders(added.filter(x=>x.order_status==='pending'));}}knownOrderIds=ids;ordersBaselineLoaded=true;renderOrders();renderStats();}
+function renderStats(){$('#statAll').textContent=orders.length;$('#statPending').textContent=orders.filter(x=>x.order_status==='pending').length;$('#statConfirmed').textContent=orders.filter(x=>x.order_status==='confirmed').length;$('#statPreparing').textContent=orders.filter(x=>x.order_status==='preparing').length;$('#statReady').textContent=orders.filter(x=>x.order_status==='ready').length;}
 async function loadMetrics(){if(!current)return;$('#dailyMetrics').innerHTML='<div class="empty">جارٍ تحميل التقرير...</div>';const {data,error}=await db.rpc('get_restaurant_dashboard_metrics',{p_restaurant_organization_id:current.organization_id,p_days:7});if(error){$('#dailyMetrics').innerHTML='<div class="notice">تعذر تحميل التقرير: '+esc(error.message)+'</div>';return;}restaurantMetrics=data||{};$('#metricValue').textContent=Number(restaurantMetrics.food_value_total||0).toLocaleString('ar-EG',{maximumFractionDigits:2});$('#metricAverage').textContent=Number(restaurantMetrics.average_order_value||0).toLocaleString('ar-EG',{maximumFractionDigits:2});$('#metricRating').textContent=Number(restaurantMetrics.average_rating||0).toFixed(1)+' / 5';$('#metricRatingCount').textContent=Number(restaurantMetrics.ratings_count||0)+' تقييم معتمد';const daily=restaurantMetrics.daily||[],max=Math.max(1,...daily.map(x=>Number(x.food_value||0)));$('#dailyMetrics').innerHTML=daily.map(x=>'<div class="metric-row"><span class="metric-day">'+new Date(x.day+'T12:00:00').toLocaleDateString('ar-EG',{weekday:'short',day:'numeric'})+'</span><div><div class="metric-track"><div class="metric-fill" style="width:'+Math.max(0,Math.min(100,Number(x.food_value||0)/max*100))+'%"></div></div><small class="muted">'+Number(x.orders||0)+' طلب</small></div><span class="metric-value">'+Number(x.food_value||0).toLocaleString('ar-EG',{maximumFractionDigits:0})+' ج</span></div>').join('')||'<div class="empty">لا توجد طلبات في الفترة المحددة.</div>';}
 function deliveryStateLabel(s){return ({not_created:'لم تُنشأ مهمة توصيل بعد',waiting_for_courier:'مهمة مسجلة — بانتظار مندوب معارف متاح',waiting_company_partner:'تم إرسال الطلب لشركات التوصيل المرتبطة حسب الأولوية',company_partner_accepted:'شركة التوصيل قبلت المهمة',offered:'تم إرسال المهمة — بانتظار قبول المندوب',accepted:'المندوب قبل المهمة',heading_to_pickup:'المندوب في طريقه للمطعم',picked_up:'تم استلام الطلب',heading_to_customer:'المندوب في طريقه للعميل',delivered:'تم التسليم',cancelled:'مهمة التوصيل ملغاة',declined:'تم رفض العرض — جارٍ البحث عن بديل',failed:'تعذر تنفيذ التوصيل'})[s]||s||'حالة التوصيل غير متاحة';}
-function renderOrders(){const rows=orders.filter(x=>filter==='all'||x.order_status===filter);const html=rows.map(x=>{let items=Array.isArray(x.items)?x.items:[];const lines=items.map(i=>'<div class="line"><span>'+esc(i.name)+' · '+esc(i.variant||'أساسي')+' × '+Number(i.quantity)+'</span><strong>'+Number(i.line_total||0).toFixed(2)+' ج</strong></div>').join('');const next=x.order_status==='confirmed'?'preparing':x.order_status==='preparing'?'ready':null;const ds=deliveryStatuses[x.request_id]||{};const partnerLine=Array.isArray(ds.company_partners)&&ds.company_partners.length?' · الشركات: '+ds.company_partners.map(p=>esc(p.company_name)+' ('+esc(({pending:'بانتظار رد الشركة',accepted:'قبلت',rejected:'اعتذرت',cancelled:'ألغيت',no_coverage:'لا تغطي المنطقة',waiting_turn:'بانتظار دورها'})[p.status]||p.status)+')').join('، '):'';const deliveryLine=x.order_status==='ready'?'<div class="notice"><b>متابعة التوصيل:</b> '+esc(deliveryStateLabel(ds.state||'not_created'))+(ds.courier_name?' · المندوب: '+esc(ds.courier_name):'')+(ds.dispatch_attempts?' · محاولات الإسناد: '+Number(ds.dispatch_attempts):'')+partnerLine+'</div>':'';return '<article class="order"><div class="order-top"><div><strong>'+esc(x.request_title||'طلب مطعم')+'</strong><div class="muted">'+new Date(x.request_created_at).toLocaleString('ar-EG')+' · '+esc(x.request_city||'')+'</div></div><span class="pill '+statusClass(x.order_status)+'">'+statusName(x.order_status)+'</span></div><div class="order-lines">'+(lines||'<div class="muted">لا توجد تفاصيل أصناف محفوظة.</div>')+'<div class="line"><strong>إجمالي الطعام</strong><strong>'+Number(x.food_total||0).toFixed(2)+' جنيه</strong></div></div>'+deliveryLine+'<div class="grid"><label class="field">وقت التجهيز المتوقع بالدقائق<input type="number" min="5" max="240" step="5" value="'+Number(x.prep_minutes||20)+'" id="prep-'+esc(x.request_id)+'"></label><label class="field">ملاحظة للمطبخ<input maxlength="1000" value="'+esc(x.kitchen_note||'')+'" id="note-'+esc(x.request_id)+'" placeholder="مثال: بدون بصل"></label></div><div class="actions">'+(next?'<button data-next="'+esc(x.request_id)+'" data-status="'+next+'">'+(next==='preparing'?'بدء التحضير':'تأكيد أن الطلب جاهز')+'</button>':'<span class="pill green">اكتمل تجهيز المطعم</span><button class="light" data-send-courier="'+esc(x.request_id)+'">'+(ds.state&&ds.state!=='not_created'?'تحديث / إعادة محاولة الإسناد':'طلب مندوب الآن')+'</button>')+'<a class="light" style="padding:10px 13px;border-radius:11px" href="./business-tools.html">إجراءات استلام المندوب</a></div><div class="muted">رقم الطلب: '+esc(x.request_id)+'</div></article>';}).join('');$('#ordersList').innerHTML=html||'<div class="empty">لا توجد طلبات في هذا التصنيف.</div>';$('#recentOrders').innerHTML=orders.slice(0,5).map(x=>'<div class="line"><span>'+esc(x.request_title)+'<small class="muted"> · '+statusName(x.order_status)+'</small></span><strong>'+Number(x.food_total||0).toFixed(2)+' ج</strong></div>').join('')||'<div class="empty">لا توجد طلبات مقبولة حتى الآن.</div>';}
+function renderOrders(){
+ const rows=orders.filter(x=>filter==='all'||x.order_status===filter);
+ const html=rows.map(x=>{
+  const items=Array.isArray(x.items)?x.items:[];
+  const lines=items.map(i=>'<div class="line"><span>'+esc(i.name)+' · '+esc(i.variant||'أساسي')+' × '+Number(i.quantity)+'</span><strong>'+Number(i.line_total||0).toFixed(2)+' ج</strong></div>').join('');
+  const ds=deliveryStatuses[x.request_id]||{};
+  const partnerLine=Array.isArray(ds.company_partners)&&ds.company_partners.length?' · الشركات: '+ds.company_partners.map(p=>esc(p.company_name)+' ('+esc(({pending:'بانتظار رد الشركة',accepted:'قبلت',rejected:'اعتذرت',cancelled:'ألغيت',no_coverage:'لا تغطي المنطقة',waiting_turn:'بانتظار دورها'})[p.status]||p.status)+')').join('، '):'';
+  const deliveryLine=x.order_status==='ready'?'<div class="notice"><b>متابعة التوصيل:</b> '+esc(deliveryStateLabel(ds.state||'not_created'))+(ds.courier_name?' · المندوب: '+esc(ds.courier_name):'')+(ds.dispatch_attempts?' · محاولات الإسناد: '+Number(ds.dispatch_attempts):'')+partnerLine+'</div>':'';
+  let actions='';
+  if(x.order_status==='pending'){
+   actions='<button data-next="'+esc(x.request_id)+'" data-status="confirmed">قبول الطلب</button><button class="danger" data-next="'+esc(x.request_id)+'" data-status="rejected">رفض الطلب مع السبب</button>';
+  }else if(x.order_status==='confirmed'){
+   actions='<button data-next="'+esc(x.request_id)+'" data-status="preparing">بدء التحضير</button><button class="danger" data-next="'+esc(x.request_id)+'" data-status="cancelled">إلغاء مع السبب</button>';
+  }else if(x.order_status==='preparing'){
+   actions='<button data-next="'+esc(x.request_id)+'" data-status="ready">تأكيد أن الطلب جاهز</button><button class="danger" data-next="'+esc(x.request_id)+'" data-status="cancelled">إلغاء مع السبب</button>';
+  }else if(x.order_status==='ready'){
+   actions='<span class="pill green">اكتمل تجهيز المطعم</span><span class="muted">تُدار مهمة التوصيل وموافقة العميل من مسار الطلب الموحد.</span>';
+  }else{
+   actions='<span class="pill red">'+esc(statusName(x.order_status))+'</span>';
+  }
+  return '<article class="order"><div class="order-top"><div><strong>'+esc(x.request_title||'طلب مطعم')+'</strong><div class="muted">'+new Date(x.request_created_at).toLocaleString('ar-EG')+' · '+esc(x.request_city||'')+'</div></div><span class="pill '+statusClass(x.order_status)+'">'+statusName(x.order_status)+'</span></div><div class="order-lines">'+(lines||'<div class="muted">لا توجد تفاصيل أصناف محفوظة.</div>')+'<div class="line"><strong>إجمالي الطعام</strong><strong>'+Number(x.food_total||0).toFixed(2)+' جنيه</strong></div></div>'+deliveryLine+'<div class="grid"><label class="field">وقت التجهيز المتوقع بالدقائق<input type="number" min="5" max="240" step="5" value="'+Number(x.prep_minutes||20)+'" id="prep-'+esc(x.request_id)+'"></label><label class="field">ملاحظة للمطبخ<input maxlength="1000" value="'+esc(x.kitchen_note||'')+'" id="note-'+esc(x.request_id)+'" placeholder="مثال: بدون بصل"></label></div><div class="actions">'+actions+'<a class="light" style="padding:10px 13px;border-radius:11px" href="./business-tools.html">إجراءات استلام المندوب</a></div><div class="muted">رقم الطلب: '+esc(x.request_id)+(x.rejection_reason?' · سبب الرفض: '+esc(x.rejection_reason):'')+(x.cancellation_reason?' · سبب الإلغاء: '+esc(x.cancellation_reason):'')+'</div></article>';
+ }).join('');
+ $('#ordersList').innerHTML=html||'<div class="empty">لا توجد طلبات في هذا التصنيف.</div>';
+ $('#recentOrders').innerHTML=orders.slice(0,5).map(x=>'<div class="line"><span>'+esc(x.request_title)+'<small class="muted"> · '+statusName(x.order_status)+'</small></span><strong>'+Number(x.food_total||0).toFixed(2)+' ج</strong></div>').join('')||'<div class="empty">لا توجد طلبات حتى الآن.</div>';
+}
 $('#orderFilters').addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));renderOrders();});
 async function loadDeliveryPartners(){if(!current)return;const [options,linked]=await Promise.all([db.rpc('list_restaurant_delivery_company_options',{p_restaurant_organization_id:current.organization_id}),db.rpc('list_restaurant_delivery_partners',{p_restaurant_organization_id:current.organization_id})]);if(options.error){$('#deliveryPartnerSelect').innerHTML='<option value="">تعذر تحميل الشركات</option>';$('#deliveryPartnersList').innerHTML='<div class="notice">تعذر تحميل الشركات المتاحة: '+esc(options.error.message)+'</div>';return;}if(linked.error){$('#deliveryPartnersList').innerHTML='<div class="notice">تعذر تحميل الشركات المرتبطة: '+esc(linked.error.message)+'</div>';return;}deliveryPartnerOptions=options.data||[];deliveryPartners=linked.data||[];$('#deliveryPartnerSelect').innerHTML='<option value="">اختر شركة توصيل</option>'+deliveryPartnerOptions.map(x=>'<option value="'+esc(x.delivery_organization_id)+'">'+esc(x.company_name)+' — '+esc((x.coverage_cities||[]).join('، '))+'</option>').join('');$('#deliveryPartnersList').innerHTML=deliveryPartners.map(x=>'<article class="item"><div class="order-top"><strong>'+esc(x.company_name)+'</strong><span class="pill '+(x.is_active?'green':'')+'">'+(x.is_active?'مفعلة':'متوقفة')+'</span></div><p class="muted">المدينة: '+esc(x.city||'غير محددة')+' · الأولوية: '+Number(x.priority)+'</p><div class="actions"><button type="button" class="danger" data-remove-partner="'+esc(x.partner_id)+'">إلغاء الربط</button></div></article>').join('')||'<div class="empty">'+(deliveryPartnerOptions.length?'لم تربط أي شركة بعد. اختر شركة من القائمة وأضفها.':'لا توجد شركة توصيل مدرجة بتغطية مسجلة لمدينة المطعم حتى الآن. يلزم إضافة شركات التوصيل وتغطية المدينة من الإدارة.')+'</div>';}
 $('#addDeliveryPartner')?.addEventListener('click',async()=>{if(MAAREF_PREVIEW_READ_ONLY){alert('نسخة المعاينة للقراءة فقط؛ لم يتم ربط شركة.');return;}const company=$('#deliveryPartnerSelect').value,priority=Number($('#deliveryPartnerPriority').value||1);if(!company){alert('اختر شركة توصيل أولًا.');return;}if(!Number.isInteger(priority)||priority<1||priority>20){alert('الأولوية يجب أن تكون من 1 إلى 20.');return;}const b=$('#addDeliveryPartner');b.disabled=true;const {error}=await db.rpc('save_restaurant_delivery_partner',{p_restaurant_organization_id:current.organization_id,p_delivery_organization_id:company,p_priority:priority,p_is_active:true});b.disabled=false;if(error){alert('تعذر ربط الشركة: '+error.message);return;}await loadDeliveryPartners();alert('تم ربط شركة التوصيل. ستظهر لها طلبات المطعم الجديدة المطابقة لتغطيتها.');});
@@ -181,9 +312,83 @@ async function loadPickupLocation(){if(!current)return;const {data,error}=await 
 async function savePickupLocation(){if(MAAREF_PREVIEW_READ_ONLY)throw new Error('نسخة المعاينة للقراءة فقط؛ لم يتم حفظ أي موقع.');if(!current||!['owner','admin','manager'].includes(current.member_role))throw new Error('تحتاج صلاحية مدير المطعم.');let lat=Number($('#pickupLat').value),lng=Number($('#pickupLng').value),accuracy=Number($('#pickupAccuracy').value);if(!Number.isFinite(lat)||!Number.isFinite(lng)||!Number.isFinite(accuracy)||lat < -90||lat > 90||lng < -180||lng > 180||(lat===0&&lng===0)||accuracy<0||accuracy>100){const p=await detectRestaurantPickupGps();lat=p.lat;lng=p.lng;accuracy=p.accuracy;}const address=$('#pickupAddress').value.trim();if(address.length<3)throw new Error('اكتب عنوان نقطة الاستلام.');const {data,error}=await db.rpc('save_restaurant_pickup_location',{p_restaurant_organization_id:current.organization_id,p_pickup_address:address,p_latitude:lat,p_longitude:lng,p_accuracy_m:accuracy});if(error)throw error;pickupLocation=data;$('#pickupLocationState').textContent='محفوظ';$('#pickupGpsStatus').textContent='تم حفظ موقع الاستلام بنجاح. سيُستخدم تلقائيًا مع الطلبات القادمة.';return data;}
 $('#detectPickupLocation')?.addEventListener('click',async()=>{try{await detectRestaurantPickupGps();}catch(e){$('#pickupGpsStatus').textContent=e.message;alert(e.message);}});
 $('#savePickupLocation')?.addEventListener('click',async()=>{const b=$('#savePickupLocation');b.disabled=true;try{await savePickupLocation();}catch(e){alert('تعذر حفظ الموقع: '+e.message);}finally{b.disabled=false;}});
-async function createRestaurantCourierTask(requestId,button){if(MAAREF_PREVIEW_READ_ONLY)throw new Error('نسخة المعاينة للقراءة فقط؛ لم يتم إنشاء مهمة توصيل.');if(!current||!['owner','admin','manager'].includes(current.member_role))throw new Error('تحتاج صلاحية مدير المطعم.');if(button){button.disabled=true;button.textContent='جارٍ تجهيز مهمة التوصيل...';}try{if(!pickupLocation||Number(pickupLocation.pickup_latitude)===0&&Number(pickupLocation.pickup_longitude)===0){await savePickupLocation();}const org=current.organizations;const {data,error}=await db.rpc('create_restaurant_food_order_delivery_request',{p_restaurant_organization_id:current.organization_id,p_food_order_request_id:requestId,p_title:'توصيل طلب مطعم جاهز',p_pickup_address:pickupLocation.pickup_address,p_pickup_latitude:Number(pickupLocation.pickup_latitude),p_pickup_longitude:Number(pickupLocation.pickup_longitude),p_pickup_accuracy_m:Number(pickupLocation.gps_accuracy_m),p_ready_at:new Date().toISOString(),p_dropoff_city:org.city||'',p_notes:'تم طلب المندوب تلقائيًا بعد تجهيز طلب الطعام.'});if(error)throw error;const {data:status,error:statusError}=await db.rpc('get_restaurant_food_order_delivery_status',{p_food_order_request_id:requestId});if(statusError)console.warn(statusError.message);deliveryStatuses[requestId]=status||{};await loadOrders();const state=status?.state||deliveryStatuses[requestId]?.state||'waiting_for_courier';const message=state==='offered'?'تم إرسال المهمة لمندوب، وفي انتظار قبوله.':state==='accepted'?'المندوب قبل المهمة بالفعل.':state==='waiting_for_courier'?'تم تسجيل مهمة التوصيل، لكن لا يوجد مندوب متاح الآن. سيُعاد فحص الإسناد عند اتصال مندوب متاح.':'تم تسجيل مهمة التوصيل. الحالة الحالية: '+deliveryStateLabel(state);alert(message+' رقم مهمة التوصيل: '+data);return data;}finally{if(button){button.disabled=false;button.textContent='طلب مندوب الآن';}}}
-$('#ordersList').addEventListener('click',async e=>{if(MAAREF_PREVIEW_READ_ONLY&&e.target.closest('[data-send-courier],[data-next]')){alert('نسخة المعاينة للقراءة فقط؛ لم يتم تحديث الطلب أو إنشاء مهمة.');return;}const courierButton=e.target.closest('[data-send-courier]');if(courierButton){try{await createRestaurantCourierTask(courierButton.dataset.sendCourier,courierButton);}catch(err){alert('لم يتم إرسال طلب المندوب: '+(err?.message||String(err))+' — يمكنك استخدام «إجراءات استلام المندوب» لتحديد موقع الاستلام يدويًا.');}return;}const b=e.target.closest('[data-next]');if(!b||!current)return;const id=b.dataset.next,stage=b.dataset.status,prep=Number($('#prep-'+id).value||20),note=$('#note-'+id).value.trim();if(!['owner','admin','manager'].includes(current.member_role)){alert('لا تملك صلاحية تعديل الطلبات.');return;}if(stage==='ready'&&!confirm('تأكيد أن الطلب أصبح جاهزًا للاستلام؟'))return;b.disabled=true;const {data,error}=await db.rpc('update_restaurant_order_stage',{p_restaurant_organization_id:current.organization_id,p_request_id:id,p_status:stage,p_prep_minutes:prep,p_kitchen_note:note});if(error){alert('تعذر تحديث حالة الطلب: '+error.message);b.disabled=false;return;}await loadOrders();if(stage==='ready'){try{await createRestaurantCourierTask(id,null);}catch(err){alert('تم تسجيل الطلب كجاهز، لكن لم يتم إنشاء مهمة المندوب: '+(err?.message||String(err))+' — اضغط «طلب مندوب الآن» بعد ضبط GPS المطعم.');}}});
-async function loadMenu(){if(!current)return;const {data,error}=await db.from('restaurant_menu_items').select('id,name,description,category,price_egp,image_url,is_available,display_order,price_options,addons').eq('organization_id',current.organization_id).order('display_order').order('created_at',{ascending:false});if(error){$('#menuList').innerHTML='<div class="notice">تعذر تحميل المنيو: '+esc(error.message)+'</div>';return;}menuRows=data||[];$('#menuList').innerHTML=menuRows.map(x=>'<article class="menu-item"><div class="order-top"><div><strong>'+esc(x.name)+'</strong><div class="muted">'+esc(x.category)+' · '+Number(x.price_egp).toFixed(2)+' جنيه</div></div><span class="pill '+(x.is_available?'green':'red')+'">'+(x.is_available?'متاح للطلب':'متوقف مؤقتًا')+'</span></div><p class="muted">'+esc(x.description||'')+'</p>'+(x.image_url?'<img src="'+esc(x.image_url)+'" alt="" style="width:90px;height:70px;object-fit:cover;border-radius:9px">':'')+'<div class="muted">الأحجام: '+(x.price_options||[]).map(o=>esc(o.name)+' '+Number(o.price)+' ج').join(' · ')+'<br>الإضافات: '+(x.addons||[]).map(a=>esc(a.name)+' '+Number(a.price)+' ج').join(' · ')+'</div><div class="actions"><button class="light" data-edit="'+esc(x.id)+'">تعديل</button><button class="light" data-toggle="'+esc(x.id)+'">'+(x.is_available?'إيقاف مؤقت':'إتاحة الصنف')+'</button><button class="danger" data-delete="'+esc(x.id)+'">حذف</button></div></article>').join('')||'<div class="empty">لم تتم إضافة أصناف بعد. ابدأ بإضافة أول صنف.</div>';}
+async function markRestaurantReadyAndDispatch(requestId,button,prep,note){
+ if(MAAREF_PREVIEW_READ_ONLY)throw new Error('نسخة المعاينة للقراءة فقط؛ لم يتم تحديث الطلب أو إنشاء مهمة توصيل.');
+ if(!current||!['owner','admin','manager'].includes(current.member_role))throw new Error('تحتاج صلاحية مدير المطعم.');
+ if(button){button.disabled=true;button.textContent='جارٍ تجهيز الطلب وإنشاء مهمة التوصيل...';}
+ try{
+  if(!pickupLocation||Number(pickupLocation.pickup_latitude)===0&&Number(pickupLocation.pickup_longitude)===0)await savePickupLocation();
+  const org=current.organizations;
+  const {data,error}=await db.rpc('mark_restaurant_food_order_ready_and_prepare_delivery_v2',{
+   p_restaurant_organization_id:current.organization_id,p_food_order_request_id:requestId,
+   p_prep_minutes:prep,p_kitchen_note:note||null,
+   p_pickup_address:pickupLocation.pickup_address,
+   p_pickup_latitude:Number(pickupLocation.pickup_latitude),
+   p_pickup_longitude:Number(pickupLocation.pickup_longitude),
+   p_pickup_accuracy_m:Number(pickupLocation.gps_accuracy_m),
+   p_ready_at:new Date().toISOString(),
+   p_dropoff_city:orders.find(x=>x.request_id===requestId)?.dropoff_city||org.city||'',
+   p_notes:'تم تجهيز الطلب وإنشاء مهمة التوصيل داخل معاملة واحدة.'
+  });
+  if(error)throw error;
+  if(!data)throw new Error('لم يرجع الخادم رقم مهمة التوصيل.');
+  const {data:status,error:statusError}=await db.rpc('get_restaurant_food_order_delivery_status',{p_food_order_request_id:requestId});
+  if(statusError)console.warn(statusError.message);
+  deliveryStatuses[requestId]=status||{};
+  return data;
+ }finally{if(button){button.disabled=false;button.textContent='تحديث حالة الطلب';}}
+}
+$('#ordersList').addEventListener('click',async e=>{
+ if(MAAREF_PREVIEW_READ_ONLY&&e.target.closest('[data-next]')){alert('نسخة المعاينة للقراءة فقط؛ لم يتم تحديث الطلب أو إنشاء مهمة.');return;}
+ const b=e.target.closest('[data-next]');if(!b||!current)return;
+ const id=b.dataset.next,stage=b.dataset.status,prep=Number($('#prep-'+id).value||20),note=$('#note-'+id).value.trim();
+ if(!['owner','admin','manager'].includes(current.member_role)){alert('لا تملك صلاحية تعديل الطلبات.');return;}
+ let reason=null;
+ if(stage==='rejected'||stage==='cancelled'){
+  reason=prompt(stage==='rejected'?'اكتب سبب رفض الطلب (إلزامي):':'اكتب سبب إلغاء الطلب (إلزامي):');
+  if(!reason||!reason.trim())return;
+ }
+ if(stage==='ready'){
+  if(!confirm('تأكيد جاهزية الطلب؟ سيتم إنشاء مهمة التوصيل أولًا، ولن يُرسل المندوب قبل ظهور أجرة الطريق وموافقة العميل.'))return;
+  try{
+   const deliveryId=await markRestaurantReadyAndDispatch(id,b,prep,note);
+   await loadOrders();
+   const {data:status}=await db.rpc('get_restaurant_food_order_delivery_status',{p_food_order_request_id:id});
+   deliveryStatuses[id]=status||deliveryStatuses[id]||{};
+   const state=deliveryStatuses[id]?.state||'waiting_for_courier';
+   alert('تم تأكيد جاهزية الطلب وإنشاء مهمة التوصيل. الخطوة التالية: حساب أجرة الطريق وانتظار موافقة العميل قبل إرسال المندوب. رقم المهمة: '+deliveryId);
+  }catch(err){alert('لم يتم اعتماد جاهزية الطلب أو إنشاء مهمة التوصيل. تم التراجع عن العملية بالكامل: '+(err?.message||String(err)));}
+  return;
+ }
+ b.disabled=true;
+ const {data,error}=await db.rpc('update_restaurant_order_stage_v2',{
+  p_restaurant_organization_id:current.organization_id,p_request_id:id,p_status:stage,
+  p_prep_minutes:prep,p_kitchen_note:note,p_reason:reason
+ });
+ if(error){alert('تعذر تحديث حالة الطلب: '+error.message);b.disabled=false;return;}
+ await loadOrders();
+});
+async function loadMenu(){
+ if(!current)return;
+ const [menuResult,inventoryResult]=await Promise.all([
+  db.from('restaurant_menu_items').select('id,name,description,category,price_egp,image_url,is_available,display_order,price_options,addons').eq('organization_id',current.organization_id).order('display_order').order('created_at',{ascending:false}),
+  db.from('restaurant_menu_item_inventory').select('menu_item_id,restaurant_organization_id,variant_name,track_inventory,quantity_on_hand,is_available').eq('restaurant_organization_id',current.organization_id)
+ ]);
+ if(menuResult.error){$('#menuList').innerHTML='<div class="notice">تعذر تحميل المنيو: '+esc(menuResult.error.message)+'</div>';return;}
+ const inventoryReady=!inventoryResult.error;
+ if(!inventoryReady){inventoryRows=[];console.warn('Restaurant inventory unavailable:',inventoryResult.error.message);}
+ else inventoryRows=inventoryResult.data||[];
+ menuRows=menuResult.data||[];
+ $('#menuList').innerHTML=menuRows.map(x=>{
+  const variants=Array.isArray(x.price_options)&&x.price_options.length?x.price_options:[{name:'السعر الأساسي',price:x.price_egp}];
+  const stockControls=inventoryReady?variants.map(v=>{
+   const variantName=v.name||'السعر الأساسي';
+   const stock=inventoryRows.find(i=>i.menu_item_id===x.id&&i.variant_name===variantName)||{};
+   return '<div class="line" data-inventory-row><div><strong>'+esc(variantName)+'</strong><div class="grid"><label class="muted"><input type="checkbox" data-stock-track '+(stock.track_inventory?'checked':'')+'> تتبع الكمية</label><label class="muted">المتاح <input type="number" min="0" max="100000" step="1" data-stock-quantity value="'+Number(stock.quantity_on_hand||0)+'"></label><label class="muted"><input type="checkbox" data-stock-available '+(stock.is_available!==false?'checked':'')+'> متاح للبيع</label></div></div><button type="button" class="light" data-stock-save="'+esc(x.id)+'" data-stock-variant="'+esc(variantName)+'">حفظ المخزون</button></div>';
+  }).join(''):'<p class="notice">إدارة المخزون ستظهر بعد تطبيق ترحيل قاعدة البيانات الخاص بالمخزون. لم يتم حفظ أي تغيير.</p>';
+  return '<article class="menu-item"><div class="order-top"><div><strong>'+esc(x.name)+'</strong><div class="muted">'+esc(x.category)+' · '+Number(x.price_egp).toFixed(2)+' جنيه</div></div><span class="pill '+(x.is_available?'green':'red')+'">'+(x.is_available?'متاح للطلب':'متوقف مؤقتًا')+'</span></div><p class="muted">'+esc(x.description||'')+'</p>'+(x.image_url?'<img src="'+esc(x.image_url)+'" alt="" style="width:90px;height:70px;object-fit:cover;border-radius:9px">':'')+'<div class="muted">الأحجام: '+(x.price_options||[]).map(o=>esc(o.name)+' '+Number(o.price)+' ج').join(' · ')+'<br>الإضافات: '+(x.addons||[]).map(a=>esc(a.name)+' '+Number(a.price)+' ج').join(' · ')+'</div><section class="panel"><strong>المخزون والتوفر حسب الحجم</strong><p class="muted">عند تفعيل تتبع الكمية، يمنع النظام بيع كمية أكبر من الرصيد داخل معاملة إنشاء الطلب.</p>'+stockControls+'</section><div class="actions"><button class="light" data-edit="'+esc(x.id)+'">تعديل</button><button class="light" data-toggle="'+esc(x.id)+'">'+(x.is_available?'إيقاف مؤقت':'إتاحة الصنف')+'</button><button class="danger" data-delete="'+esc(x.id)+'">حذف</button></div></article>';
+ }).join('')||'<div class="empty">لم تتم إضافة أصناف بعد. ابدأ بإضافة أول صنف.</div>';
+}
 function setMenuImagePreview(url){const wrap=$('#menuImagePreview'),img=wrap?.querySelector('img');if(!wrap||!img)return;img.src=url||'';wrap.hidden=!url;}
 function resetMenu(){$('#menuForm').reset();$('#menuId').value='';$('#menuImage').value='';setMenuImagePreview('');$('#menuCategory').value='عام';$('#saveMenu').textContent='حفظ الصنف';}
 async function uploadRestaurantMenuImage(file){
@@ -219,7 +424,22 @@ $('#menuForm').addEventListener('submit',async e=>{
  finally{button.disabled=false;button.textContent=$('#menuId').value?'حفظ التعديل':'حفظ الصنف';}
 });
 $('#cancelMenu').addEventListener('click',resetMenu);
-$('#menuList').addEventListener('click',async e=>{const b=e.target.closest('button');if(MAAREF_PREVIEW_READ_ONLY&&b&&(b.dataset.toggle||b.dataset.delete)){alert('نسخة المعاينة للقراءة فقط؛ لم يتم تغيير المنيو.');return;}if(!b||!current||!['owner','admin','manager'].includes(current.member_role))return;const id=b.dataset.edit||b.dataset.toggle||b.dataset.delete,row=menuRows.find(x=>x.id===id);if(!row)return;if(b.dataset.edit){$('#menuId').value=id;$('#menuName').value=row.name;$('#menuCategory').value=row.category;$('#menuPrice').value=row.price_egp;$('#menuImage').value=row.image_url||'';setMenuImagePreview(row.image_url||'');$('#menuImageFile').value='';$('#menuDescription').value=row.description||'';$('#menuOptions').value=(row.price_options||[]).map(x=>x.name+': '+x.price).join('\n');$('#menuAddons').value=(row.addons||[]).map(x=>x.name+': '+x.price).join('\n');$('#saveMenu').textContent='حفظ التعديل';showPage('menu');return;}if(b.dataset.toggle){const {error}=await db.from('restaurant_menu_items').update({is_available:!row.is_available}).eq('id',id).eq('organization_id',current.organization_id);if(error)alert(error.message);else await loadMenu();return;}if(b.dataset.delete&&confirm('حذف الصنف نهائيًا؟')){const {error}=await db.from('restaurant_menu_items').delete().eq('id',id).eq('organization_id',current.organization_id);if(error)alert(error.message);else await loadMenu();}});
+$('#menuList').addEventListener('click',async e=>{
+ const b=e.target.closest('button');
+ if(b?.dataset.stockSave){
+  if(MAAREF_PREVIEW_READ_ONLY){alert('نسخة المعاينة للقراءة فقط؛ لم يتم تغيير المخزون.');return;}
+  if(!current||!['owner','admin','manager'].includes(current.member_role))return;
+  const row=b.closest('[data-inventory-row]'),quantity=Number(row?.querySelector('[data-stock-quantity]')?.value);
+  if(!Number.isInteger(quantity)||quantity<0||quantity>100000){alert('أدخل كمية صحيحة بين صفر و100000.');return;}
+  b.disabled=true;
+  const {error}=await db.from('restaurant_menu_item_inventory').upsert({
+   menu_item_id:b.dataset.stockSave,restaurant_organization_id:current.organization_id,
+   variant_name:b.dataset.stockVariant,track_inventory:!!row.querySelector('[data-stock-track]')?.checked,
+   quantity_on_hand:quantity,is_available:!!row.querySelector('[data-stock-available]')?.checked,updated_by:user?.id||null
+  },{onConflict:'menu_item_id,variant_name'});
+  if(error){alert('تعذر حفظ المخزون: '+error.message);b.disabled=false;return;}
+  await loadMenu();return;
+ }if(MAAREF_PREVIEW_READ_ONLY&&b&&(b.dataset.toggle||b.dataset.delete)){alert('نسخة المعاينة للقراءة فقط؛ لم يتم تغيير المنيو.');return;}if(!b||!current||!['owner','admin','manager'].includes(current.member_role))return;const id=b.dataset.edit||b.dataset.toggle||b.dataset.delete,row=menuRows.find(x=>x.id===id);if(!row)return;if(b.dataset.edit){$('#menuId').value=id;$('#menuName').value=row.name;$('#menuCategory').value=row.category;$('#menuPrice').value=row.price_egp;$('#menuImage').value=row.image_url||'';setMenuImagePreview(row.image_url||'');$('#menuImageFile').value='';$('#menuDescription').value=row.description||'';$('#menuOptions').value=(row.price_options||[]).map(x=>x.name+': '+x.price).join('\n');$('#menuAddons').value=(row.addons||[]).map(x=>x.name+': '+x.price).join('\n');$('#saveMenu').textContent='حفظ التعديل';showPage('menu');return;}if(b.dataset.toggle){const {error}=await db.from('restaurant_menu_items').update({is_available:!row.is_available}).eq('id',id).eq('organization_id',current.organization_id);if(error)alert(error.message);else await loadMenu();return;}if(b.dataset.delete&&confirm('حذف الصنف نهائيًا؟')){const {error}=await db.from('restaurant_menu_items').delete().eq('id',id).eq('organization_id',current.organization_id);if(error)alert(error.message);else await loadMenu();}});
 async function loadHours(){if(!current)return;$('#hoursStatus').textContent='جارٍ تحميل المواعيد...';const {data,error}=await db.rpc('get_restaurant_weekly_hours',{p_restaurant_organization_id:current.organization_id});if(error){$('#hoursStatus').textContent='تعذر تحميل المواعيد: '+error.message;return;}const map=new Map((data||[]).map(x=>[Number(x.weekday),x]));$('#hoursRows').innerHTML=days.map((day,i)=>{const x=map.get(i)||{};return '<div class="hours-row"><strong class="day">'+day+'</strong><label class="field">من<input type="time" data-open="'+i+'" value="'+esc(x.opens_at||'10:00')+'"></label><label class="field">إلى<input type="time" data-close="'+i+'" value="'+esc(x.closes_at||'23:00')+'"></label><label style="display:flex;gap:7px;align-items:center"><input type="checkbox" data-closed="'+i+'" '+(x.is_closed?'checked':'')+'> مغلق</label></div>';}).join('');$('#hoursStatus').textContent='تم تحميل مواعيد العمل.';}
 async function saveHours(){if(MAAREF_PREVIEW_READ_ONLY){$('#hoursStatus').textContent='نسخة المعاينة للقراءة فقط؛ لم يتم حفظ المواعيد.';return;}if(!current||!['owner','admin','manager'].includes(current.member_role))return;const hours=days.map((_,i)=>({weekday:i,opens_at:document.querySelector('[data-open="'+i+'"]').value,closes_at:document.querySelector('[data-close="'+i+'"]').value,is_closed:document.querySelector('[data-closed="'+i+'"]').checked,timezone:'Africa/Cairo'}));$('#saveHours').disabled=true;const {data,error}=await db.rpc('save_restaurant_weekly_hours',{p_restaurant_organization_id:current.organization_id,p_hours:hours});$('#saveHours').disabled=false;$('#hoursStatus').textContent=error?'تعذر حفظ المواعيد: '+error.message:'تم حفظ مواعيد العمل ('+data+' أيام).';}
 function notifyNewRestaurantOrders(rows){if(!('Notification' in window)||Notification.permission!=='granted')return;rows.slice(0,3).forEach(x=>{try{const n=new Notification('طلب جديد على معارف',{body:(x.request_title||'طلب مطعم')+' · '+Number(x.food_total||0).toFixed(2)+' جنيه',tag:'maaref-restaurant-'+x.request_id,renotify:false});n.onclick=()=>{window.focus();showPage('orders');n.close();};}catch(_){}});}
@@ -237,6 +457,7 @@ window.addEventListener('online',()=>{if(user&&current)loadOrders();});
 window.MAAREF_TEMP_DB=db;
 </script>
 <script src="./maaref-temp-courier.js?v=20261231-restaurant-only-1"></script>
+<script src="./maaref-restaurant-kitchen-queue.js?v=20261231-1" defer></script>
 <script src="./maaref-notifications.js?v=20261217-sound-test-2"></script>
 <script src="./maaref-pwa.js?v=20261217-alerts-1"></script>
 <script src="./maaref-runtime.js?v=20261217-ops-ux-1" defer></script>

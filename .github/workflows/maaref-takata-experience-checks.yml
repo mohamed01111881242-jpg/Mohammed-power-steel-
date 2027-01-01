@@ -1,0 +1,130 @@
+name: Maaref customer and courier experience checks
+# Keep platform-deal schema, RLS and countdown contracts in this validation workflow.
+
+on:
+  push:
+    branches:
+      - feature/maaref-takata-experience-20261231
+    paths:
+      - "customer.html"
+      - "courier.html"
+      - "admin.html"
+      - "provider.html"
+      - "restaurant.html"
+      - "restaurant-checkout.html"
+      - "maaref-restaurant-kitchen-queue.js"
+      - "supabase/migrations/**"
+      - "supabase/migrations/20270101133000_maaref_wholesale_deal_direct_sales.sql"
+      - "maaref-takata-experience.css"
+      - "supabase/tests/maaref-takata-experience-static.test.mjs"
+      - "supabase/tests/maaref-browser-smoke.test.mjs"
+      - "supabase/tests/maaref-delivery-routing.test.mjs"
+      - "supabase/tests/maaref-live-tracking-postgres.test.sql"
+      - "supabase/tests/maaref-courier-weekly-schedule-postgres.test.sql"
+      - "supabase/tests/courier-shift-conflict-postgres.test.sql"
+      - "supabase/tests/courier-income-forecast-postgres.test.sql"
+      - "supabase/tests/platform-courier-route-access-postgres.test.sql"
+      - "supabase/tests/courier-sos-lifecycle-integration-postgres.test.sql"
+      - "supabase/tests/maaref-temp-courier-sos-postgres.test.sql"
+      - "supabase/tests/courier-route-batch-postgres.test.sql"
+      - "supabase/tests/courier-wallet-disputes-postgres.test.sql"
+      - "supabase/tests/courier-wallet-lock-concurrency.sh"
+      - "supabase/tests/maaref-food-order-postgres.test.sql"
+      - "supabase/tests/maaref-platform-deals-postgres.test.sql"
+      - ".github/workflows/maaref-takata-experience-checks.yml"
+  pull_request:
+    branches:
+      - feature/maaref-restaurant-menu-preview-20261231
+    paths:
+      - "customer.html"
+      - "courier.html"
+      - "admin.html"
+      - "provider.html"
+      - "restaurant.html"
+      - "restaurant-checkout.html"
+      - "maaref-restaurant-kitchen-queue.js"
+      - "supabase/migrations/**"
+      - "maaref-takata-experience.css"
+      - "supabase/tests/maaref-takata-experience-static.test.mjs"
+      - "supabase/tests/maaref-browser-smoke.test.mjs"
+      - "supabase/tests/maaref-delivery-routing.test.mjs"
+      - "supabase/tests/maaref-live-tracking-postgres.test.sql"
+      - "supabase/tests/maaref-courier-weekly-schedule-postgres.test.sql"
+      - "supabase/tests/courier-shift-conflict-postgres.test.sql"
+      - "supabase/tests/courier-income-forecast-postgres.test.sql"
+      - "supabase/tests/platform-courier-route-access-postgres.test.sql"
+      - "supabase/tests/courier-sos-lifecycle-integration-postgres.test.sql"
+      - "supabase/tests/courier-route-batch-postgres.test.sql"
+      - "supabase/tests/courier-wallet-disputes-postgres.test.sql"
+      - "supabase/tests/courier-wallet-lock-concurrency.sh"
+      - "supabase/tests/maaref-food-order-postgres.test.sql"
+      - "supabase/tests/maaref-platform-deals-postgres.test.sql"
+      - ".github/workflows/maaref-takata-experience-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  customer-courier-experience:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: maaref_tracking_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d maaref_tracking_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Check out Maaref
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate migration SQL with PostgreSQL parser
+        run: |
+          python -m pip install --disable-pip-version-check pglast
+          python supabase/tests/validate_maaref_migration_sql.py
+      - name: Run isolated PostgreSQL live-tracking integration tests
+        env:
+          PGPASSWORD: postgres
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          psql -h 127.0.0.1 -U postgres -d maaref_tracking_test -v ON_ERROR_STOP=1 -f supabase/tests/maaref-live-tracking-postgres.test.sql
+          psql -h 127.0.0.1 -U postgres -d maaref_tracking_test -v ON_ERROR_STOP=1 -f supabase/tests/maaref-courier-weekly-schedule-postgres.test.sql
+          createdb -h 127.0.0.1 -U postgres maaref_courier_shift_test
+          psql -h 127.0.0.1 -U postgres -d maaref_courier_shift_test -v ON_ERROR_STOP=1 -f supabase/tests/courier-shift-conflict-postgres.test.sql
+          createdb -h 127.0.0.1 -U postgres maaref_courier_income_test
+          psql -h 127.0.0.1 -U postgres -d maaref_courier_income_test -v ON_ERROR_STOP=1 -f supabase/tests/courier-income-forecast-postgres.test.sql
+          createdb -h 127.0.0.1 -U postgres maaref_platform_route_test
+          psql -h 127.0.0.1 -U postgres -d maaref_platform_route_test -v ON_ERROR_STOP=1 -f supabase/tests/platform-courier-route-access-postgres.test.sql
+          createdb -h 127.0.0.1 -U postgres maaref_courier_sos_test
+          psql -h 127.0.0.1 -U postgres -d maaref_courier_sos_test -v ON_ERROR_STOP=1 -f supabase/tests/courier-sos-lifecycle-integration-postgres.test.sql
+          createdb -h 127.0.0.1 -U postgres maaref_temp_courier_sos_test
+          psql -h 127.0.0.1 -U postgres -d maaref_temp_courier_sos_test -v ON_ERROR_STOP=1 -f supabase/tests/maaref-temp-courier-sos-postgres.test.sql
+          createdb -h 127.0.0.1 -U postgres maaref_courier_route_batch_test
+          psql -h 127.0.0.1 -U postgres -d maaref_courier_route_batch_test -v ON_ERROR_STOP=1 -f supabase/tests/courier-route-batch-postgres.test.sql
+          createdb -h 127.0.0.1 -U postgres maaref_courier_wallet_disputes_test
+          psql -h 127.0.0.1 -U postgres -d maaref_courier_wallet_disputes_test -v ON_ERROR_STOP=1 -f supabase/tests/courier-wallet-disputes-postgres.test.sql
+          bash supabase/tests/courier-wallet-lock-concurrency.sh
+          createdb -h 127.0.0.1 -U postgres maaref_food_order_test
+          psql -h 127.0.0.1 -U postgres -d maaref_food_order_test -v ON_ERROR_STOP=1 -f supabase/tests/maaref-food-order-postgres.test.sql
+          createdb -h 127.0.0.1 -U postgres maaref_deals_test
+          psql -h 127.0.0.1 -U postgres -d maaref_deals_test -v ON_ERROR_STOP=1 -f supabase/tests/maaref-platform-deals-postgres.test.sql
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Run deterministic multi-stop routing tests
+        run: node supabase/tests/maaref-delivery-routing.test.mjs
+      - name: Run offline Chromium smoke tests
+        run: node supabase/tests/maaref-browser-smoke.test.mjs
+      - name: Verify shared experience layer and operational controls
+        run: node supabase/tests/maaref-takata-experience-static.test.mjs

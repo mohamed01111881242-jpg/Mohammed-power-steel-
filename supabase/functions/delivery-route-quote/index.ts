@@ -29,18 +29,46 @@ Deno.serve(async (req: Request) => {
 
   let payload: any;
   try { payload = await req.json(); } catch { return json({ error: "بيانات الطلب غير صحيحة." }, 400); }
-  const requestId = String(payload?.delivery_request_id ?? "");
+  let requestId = String(payload?.delivery_request_id ?? "");
+  const foodOrderId = String(payload?.food_order_request_id ?? "");
   const companyId = payload?.company_organization_id ? String(payload.company_organization_id) : null;
-  if (!/^[0-9a-f-]{36}$/i.test(requestId) || (companyId && !/^[0-9a-f-]{36}$/i.test(companyId))) {
-    return json({ error: "معرّف طلب التوصيل أو الشركة غير صحيح." }, 400);
+  if ((!requestId && !foodOrderId) ||
+      (requestId && !/^[0-9a-f-]{36}$/i.test(requestId)) ||
+      (foodOrderId && !/^[0-9a-f-]{36}$/i.test(foodOrderId)) ||
+      (companyId && !/^[0-9a-f-]{36}$/i.test(companyId))) {
+    return json({ error: "معرّف طلب التوصيل أو طلب الطعام أو الشركة غير صحيح." }, 400);
   }
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  if (foodOrderId) {
+    const { data: foodOrder } = await admin.from("service_requests")
+      .select("id,created_by,request_type")
+      .eq("id", foodOrderId).maybeSingle();
+    if (foodOrder?.request_type !== "food_order" || foodOrder.created_by !== authData.user.id) {
+      return json({ error: "لا يمكنك طلب تسعير توصيل طلب لا تملكه." }, 403);
+    }
+    const { data: deliveryTask } = await admin.from("service_requests")
+      .select("id")
+      .eq("parent_request_id", foodOrderId)
+      .eq("request_type", "delivery")
+      .order("created_at", { ascending: false })
+      .limit(1).maybeSingle();
+    if (!deliveryTask?.id) return json({ error: "مهمة التوصيل لم تُنشأ بعد." }, 409);
+    requestId = deliveryTask.id;
+  }
   const { data: request, error: requestError } = await admin.from("service_requests")
-    .select("id,created_by,request_type,is_public,status").eq("id", requestId).maybeSingle();
+    .select("id,created_by,request_type,is_public,status,parent_request_id,delivery_fee_egp").eq("id", requestId).maybeSingle();
   if (requestError || !request || request.request_type !== "delivery") return json({ error: "طلب التوصيل غير موجود." }, 404);
 
-  const isRequester = request.created_by === authData.user.id;
+  let isFoodOrderCustomer = false;
+  if (request.parent_request_id) {
+    const { data: parentOrder } = await admin.from("service_requests")
+      .select("id,created_by,request_type")
+      .eq("id", request.parent_request_id).maybeSingle();
+    isFoodOrderCustomer = parentOrder?.request_type === "food_order" &&
+      parentOrder.created_by === authData.user.id;
+  }
+  const isRequester = request.created_by === authData.user.id || isFoodOrderCustomer;
   let isCompanyManager = false;
   if (companyId) {
     const { data: org } = await admin.from("organizations").select("id,account_type").eq("id", companyId).maybeSingle();
@@ -61,9 +89,15 @@ Deno.serve(async (req: Request) => {
       (request.is_public === true || isPartnerDispatch))) {
     return json({ error: "ليس لديك صلاحية تسعير هذا الطلب." }, 403);
   }
+  if (request.delivery_fee_egp !== null && request.delivery_fee_egp !== undefined) {
+    return json({ error: "تم اعتماد أجرة التوصيل لهذا الطلب بالفعل. لا يمكن إصدار سعر جديد بعد الموافقة." }, 409);
+  }
+  if (!["open", "in_progress"].includes(String(request.status))) {
+    return json({ error: "لا يمكن تسعير مهمة توصيل مغلقة أو مكتملة." }, 409);
+  }
 
   const { data: route, error: routeError } = await admin.from("delivery_route_details")
-    .select("trip_type,pickup_address,pickup_latitude,pickup_longitude,dropoff_address,dropoff_latitude,dropoff_longitude")
+    .select("trip_type,pickup_address,pickup_latitude,pickup_longitude,dropoff_address,dropoff_latitude,dropoff_longitude,updated_at")
     .eq("delivery_request_id", requestId).maybeSingle();
   if (routeError || !route) return json({ error: "بيانات الاستلام والتسليم غير مكتملة." }, 409);
 
@@ -81,32 +115,31 @@ Deno.serve(async (req: Request) => {
     }
 
     const distanceKm = Math.round((road.distance / 1000) * 100) / 100;
-    const { data: priceRows, error: priceError } = await admin.rpc("calculate_delivery_price", {
-      p_organization_id: companyId,
-      p_trip_type: route.trip_type,
-      p_road_distance_km: distanceKm,
-    });
-    if (priceError || !priceRows?.length) {
-      return json({ error: "لا توجد تعريفة نشطة لهذه الشركة ونوع الرحلة. اطلب من الشركة أو إدارة معارف ضبط سعر الكيلومتر." }, 409);
-    }
-    const price = priceRows[0];
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-    const { data: quoteId, error: quoteSaveError } = await admin.rpc("save_delivery_route_quote", {
+
+    // Persist the route snapshot, active tariff result and quote row in one database transaction.
+    // The RPC locks the request and route row, checks the route version, and rolls back all writes on failure.
+    const { data: savedQuote, error: quoteSaveError } = await admin.rpc("save_delivery_route_quote_atomic", {
       p_delivery_request_id: requestId,
       p_organization_id: companyId,
-      p_pricing_rule_id: price.pricing_rule_id,
-      p_road_distance_km: distanceKm,
-      p_delivery_fee_egp: price.delivery_fee_egp,
+      p_expected_route_updated_at: route.updated_at,
+      p_road_distance_meters: Math.round(road.distance),
+      p_road_duration_seconds: Math.ceil(road.duration),
+      p_route_geometry: road.geometry,
       p_quote_expires_at: expiresAt,
     });
-    if (quoteSaveError) return json({ error: "تم حساب السعر لكن تعذر حفظ عرض الشركة بشكل مستقل." }, 500);
-
+    if (quoteSaveError || !savedQuote?.success) {
+      console.error("Atomic delivery quote persistence failed", quoteSaveError);
+      return json({ error: "تغير مسار الطلب أو تعذر تثبيت عرض السعر بالكامل. أعد حساب الطريق." }, 409);
+    }
+    const price = savedQuote.pricing;
     // The exact route geometry is returned only to the customer who created the request.
     // A company receives distance and price only while a public request is open or it is an active partner recipient.
 
     return json({
       success: true,
-      quote_id: quoteId,
+      quote_id: isFoodOrderCustomer ? null : savedQuote.quote_id,
+      quote_token: isFoodOrderCustomer ? savedQuote.quote_token : null,
       company_organization_id: companyId,
       trip_type: route.trip_type,
       road_distance_km: distanceKm,
@@ -115,7 +148,7 @@ Deno.serve(async (req: Request) => {
       price_per_km_egp: price.price_per_km_egp,
       minimum_fee_egp: price.minimum_fee_egp,
       delivery_fee_egp: price.delivery_fee_egp,
-      quote_expires_at: expiresAt,
+      quote_expires_at: savedQuote.quote_expires_at,
       route_geometry: isRequester ? road.geometry : null,
       route_provider: isRequester ? "osrm" : null,
       note: "المسافة محسوبة على الطريق. السعر صالح لمدة 15 دقيقة، ويعاد حسابه عند تغيير المسار أو التعريفة.",

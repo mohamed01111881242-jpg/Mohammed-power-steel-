@@ -1,0 +1,134 @@
+/* Maaref Takata-style experience layer — original Maaref UI, orange/charcoal palette. */
+:root{
+  --mrf-accent:#ff5a00;--mrf-accent-dark:#e64f00;--mrf-charcoal:#313131;
+  --mrf-canvas:#f7f7f7;--mrf-surface:#fff;--mrf-border:#e8e8e8;
+  --mrf-text:#242424;--mrf-muted:#777;--mrf-radius:16px;
+  --mrf-shadow:0 5px 18px rgba(30,30,30,.07);
+}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{background:var(--mrf-canvas);color:var(--mrf-text)}
+button,.button,.promo-contact{background:var(--mrf-accent);color:#fff}
+button:hover:not(:disabled),.button:hover{filter:brightness(.96)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ff5a0040;outline-offset:2px}
+.card,.task,.stat,.formbox,.sector,.market-promo-card,.restaurant-store-card{
+  border:1px solid var(--mrf-border);border-radius:var(--mrf-radius);box-shadow:var(--mrf-shadow)
+}
+.card:hover,.task:hover,.sector:hover{border-color:#ffc29f;box-shadow:0 9px 25px rgba(49,49,49,.10)}
+.pill,.verify{background:#fff0e8;color:#c94300}
+.field input:focus,.field select:focus,.field textarea:focus,input:focus,select:focus,textarea:focus{
+  border-color:var(--mrf-accent);box-shadow:0 0 0 3px #ff5a0020
+}
+.header{background:rgba(49,49,49,.97);backdrop-filter:blur(14px)}
+.brand:before{background:linear-gradient(145deg,#ff8a4c,#ff5a00);color:#fff}
+.hero{background:linear-gradient(115deg,#313131 0%,#454545 55%,#ff5a00 100%)}
+.hero p{color:#f2e8e2}
+.market-nav a:first-child{color:var(--mrf-accent);background:#fff}
+.market-bottom-nav{border-top-color:#e8e8e8}
+.market-bottom-nav a[aria-current=page],.market-bottom-nav a[data-nav-primary=true]{background:var(--mrf-accent);color:#fff}
+.customer-sidebar{border-radius:18px;box-shadow:var(--mrf-shadow)}
+.customer-nav-group{border-color:#eee;background:#fff}
+.customer-nav-group[open] summary{color:var(--mrf-accent);border-color:#ffe0cf}
+.customer-sidebar a:hover,.customer-sidebar a:focus{background:#fff0e8;color:#c94300}
+.sector.active{border-color:var(--mrf-accent);background:#fff4ee;color:#c94300}
+.market-promo-strip a{border-color:#ffe0cf;background:linear-gradient(120deg,#fff0e8,#fff)}
+#restaurantCartBar{background:var(--mrf-charcoal);border-color:var(--mrf-accent)}
+#restaurantCartBar button{background:var(--mrf-accent)}
+/* Courier: task-first workflow, high-contrast status and touch targets. */
+.courier-layout{gap:16px}
+.courier-sidebar{background:var(--mrf-charcoal);border:1px solid #454545;box-shadow:0 12px 30px #0002}
+.courier-sidebar a{border-radius:11px;min-height:42px}
+.courier-sidebar a:hover,.courier-sidebar a:focus-visible{background:#4a4a4a;color:#fff}
+.courier-nav-group{background:#3b3b3b;border-color:#555}
+.courier-nav-group summary{color:#fff}
+.courier-nav-group[open] summary{color:#ffb38c;border-color:#666}
+.courier-command{background:linear-gradient(125deg,#313131,#4a4a4a 62%,#ff5a00);border-color:#555}
+.courier-command-top span{color:#ffd0b8}
+.courier-command-actions button{background:var(--mrf-accent);color:#fff}
+.courier-command-actions button.light{background:#ffffff18;color:#fff;border-color:#ffffff45}
+#courierOperations button:not(.light):not(.courier-sos-button){background:var(--mrf-accent);color:#fff}
+#courierOperations .light{background:#f1f1f1;color:#313131}
+#courierOperations .pill{background:#fff0e8;color:#c94300}
+#courierMobileNav{background:rgba(255,255,255,.97);border-top:1px solid #e8e8e8;box-shadow:0 -8px 24px #00000012}
+#courierMobileNav a[aria-current=page],#courierMobileNav button[aria-current=page]{color:var(--mrf-accent)}
+#courierOperations .task{border-radius:17px;background:#fff}
+#courierOperations .task .actions button{min-height:46px}
+.courier-sos-button{background:#b42318!important;color:#fff!important}
+@media(max-width:760px){
+  .customer-content{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+  .market-bottom-nav{padding-bottom:calc(7px + env(safe-area-inset-bottom))}
+  .courier-layout{gap:10px}
+  .courier-sidebar{border-radius:15px}
+  #courierOperations{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+  #courierOperations .task .actions{gap:8px}
+  #courierOperations .task .actions button{flex:1 1 125px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+
+/* Keep the courier's primary mobile action orange while preserving SOS danger red. */
+#courierMobileNav button[data-primary="true"]{background:#ff5a00!important;color:#fff!important;box-shadow:0 4px 12px #ff5a0035!important}
+#courierMobileNav button[aria-current="page"]{background:#fff0e8!important;color:#c94300!important}
+#courierOperations button:not(.light):not(.courier-sos-button){background:#ff5a00!important;color:#fff!important}
+#courierOperations .courier-sos-button{background:#b42318!important;color:#fff!important}
+#courierOperations .task .actions button:disabled{filter:grayscale(.25);opacity:.58}
+
+/* Navigation and live-state clarity for the customer and courier apps. */
+.customer-content section[id],#courierOperations section[id]{scroll-margin-top:88px}
+.market-bottom-nav a[aria-current="page"]{outline:2px solid #ff5a0020;outline-offset:-2px}
+#courierMobileNav button[aria-current="page"]{background:#fff0e8!important;color:#c94300!important}
+#courierMobileNav button[data-primary="true"]{background:#ff5a00!important;color:#fff!important}
+#courierConnectionBanner{box-shadow:0 5px 18px rgba(49,49,49,.08);border:1px solid #ffd5c2}
+@media(max-width:760px){
+ .customer-content section[id],#courierOperations section[id]{scroll-margin-top:74px}
+ #courierConnectionBanner{margin:7px 0 10px!important}
+}
+
+/* Accessible marketplace search suggestions. */
+.maaref-hero .search{position:relative;z-index:35}
+.maaref-search-suggestions{position:absolute;top:calc(100% + 9px);right:0;left:0;z-index:120;max-height:min(62vh,390px);overflow:auto;padding:7px;border:1px solid #eee;border-radius:16px;background:#fff;box-shadow:0 16px 38px rgba(31,31,31,.18);text-align:right}
+.maaref-search-suggestions[hidden]{display:none}
+.maaref-search-suggestions [role=option]{display:flex;width:100%;align-items:center;gap:11px;padding:11px 10px;border:0;border-radius:11px;background:#fff;color:#313131;text-align:right}
+.maaref-search-suggestions [role=option]:hover,.maaref-search-suggestions [role=option][aria-selected=true]{background:#fff0e8;color:#a83c00}
+.maaref-search-suggestions [role=option]>span:nth-child(2){display:grid;gap:2px;flex:1;min-width:0}
+.maaref-search-suggestions [role=option] strong{font-size:13px}
+.maaref-search-suggestions [role=option] small{font-size:11px;color:#777}
+.maaref-search-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:#fff0e8}
+.maaref-search-enter{color:#999;font-size:17px}
+.maaref-search-empty{padding:14px;color:#777;font-size:12px;line-height:1.7}
+@media(max-width:760px){.maaref-search-suggestions{max-height:52vh}.maaref-search-suggestions [role=option]{min-height:48px}}
+
+/* Curated Maaref partner deals */
+.maaref-deal-note{margin:10px 0 14px;padding:11px 14px;border:1px solid #dce9e0;border-radius:12px;background:#f4faf6;color:#456253;font-size:12px;line-height:1.8}
+.market-promo-partner{display:inline-flex;align-items:center;padding:3px 8px;border-radius:20px;background:#e8f3ff;color:#245b8d;font-size:10px;font-weight:800}
+.promo-saving{display:inline-flex;align-items:center;margin-inline-start:7px;padding:4px 8px;border-radius:8px;background:#fff4d8;color:#8a5700;font-size:11px;font-weight:900}
+.market-promo-card .promo-prices{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.market-promo-card .promo-contact{display:inline-flex;justify-content:center;align-items:center;min-height:42px;padding:9px 14px;border-radius:11px;background:#176b4a;color:#fff;text-decoration:none;font-weight:800}
+.market-promo-card .promo-contact:focus-visible{outline:3px solid #ffb25b;outline-offset:3px}
+@media(max-width:560px){.maaref-deal-note{font-size:11px;padding:9px 10px}.market-promo-partner,.promo-saving{font-size:9px}}
+.market-promo-featured{display:inline-flex;align-items:center;padding:3px 8px;border-radius:20px;background:#fff0e8;color:#a83c00;font-size:10px;font-weight:900}
+
+/* Platform-owned Maaref deals */
+.maaref-platform-deal{overflow:hidden;border:1px solid #d9e9df}
+.maaref-platform-deal .market-promo-content{display:grid;gap:9px}
+.maaref-deal-components{margin:0;padding:0 20px;display:grid;gap:4px}
+.maaref-deal-partners{display:grid;gap:5px;padding:10px;border-radius:12px;background:#f0f8f3}
+.maaref-deal-partners span{font-size:13px}
+.maaref-platform-deal .promo-countdown{font-weight:800;color:#a24b00;font-variant-numeric:tabular-nums}
+#platformDealAdminForm .full{grid-column:1/-1}
+
+.maaref-deal-partner-link{display:block;padding:7px 9px;border-radius:9px;background:#fff;color:#165c3d;font-weight:700}
+.maaref-deal-partner-link:hover{background:#e5f5eb}
+
+.maaref-deal-journey{display:flex;gap:7px;flex-wrap:wrap;padding:9px;border-radius:11px;background:#f3f8f4;color:#285c42;font-size:12px;font-weight:700}
+.maaref-deal-journey span{flex:1 1 110px;text-align:center}
+
+/* Maaref direct-deal buyer checkout */
+.maaref-deal-checkout{margin-top:12px;border:1px solid var(--mrf-line,#dfe8e2);border-radius:14px;padding:12px;background:#f8fbf9}
+.maaref-deal-checkout>summary{cursor:pointer;font-weight:800;color:var(--mrf-ink,#25342b)}
+.maaref-deal-checkout form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.maaref-deal-checkout .field{display:flex;flex-direction:column;gap:5px;min-width:0;font-weight:700}
+.maaref-deal-checkout input{width:100%;min-width:0;border:1px solid var(--mrf-line,#dfe8e2);border-radius:9px;padding:9px;background:#fff;color:inherit}
+.maaref-deal-checkout button{grid-column:1/-1}
+@media(max-width:640px){.maaref-deal-checkout form{grid-template-columns:1fr}}

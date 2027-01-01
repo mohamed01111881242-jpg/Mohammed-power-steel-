@@ -55,6 +55,12 @@ button{background:#ff5a00}
 <div class="field"><label for="floorNumber">الدور والشقة (اختياري)</label><input id="floorNumber" maxlength="60" placeholder="مثال: الدور الثالث، شقة 8"></div>
 <div class="field full"><label for="dropoffAddress">الشارع والعلامة المميزة</label><textarea id="dropoffAddress" maxlength="500" placeholder="سيحاول النظام قراءة اسم الشارع والمنطقة من الخريطة؛ راجع البيانات وأضف علامة مميزة." required></textarea></div>
 <input id="latitude" type="hidden"><input id="longitude" type="hidden">
+<div class="field full" id="savedAddressBook">
+<label for="savedAddressName">عناوينك المحفوظة في حسابك</label>
+<div class="grid"><input id="savedAddressName" maxlength="40" placeholder="اسم العنوان: المنزل، العمل..."><select id="savedAddressSelect" aria-label="اختر عنوانًا محفوظًا"><option value="">لا توجد عناوين محفوظة</option></select></div>
+<div class="actions"><button type="button" id="saveDeliveryAddress" class="secondary">حفظ العنوان الحالي</button><button type="button" id="applyDeliveryAddress" class="secondary">استخدام العنوان المحدد</button><button type="button" id="makeDefaultDeliveryAddress" class="secondary">اجعل العنوان المحدد افتراضيًا</button><button type="button" id="deleteDeliveryAddress" class="secondary">حذف العنوان المحدد</button></div>
+<p class="muted" id="savedAddressStatus">العناوين محفوظة بأمان في حسابك، ويمكنك استخدامها بعد تسجيل الدخول من جهاز آخر.</p>
+</div>
 <div class="field full"><label for="orderNote">ملاحظات للمطعم أو المندوب (اختياري)</label><textarea id="orderNote" maxlength="1000" placeholder="أي تعليمات إضافية..."></textarea></div>
 </div>
 <div class="hint" style="margin:14px 0">راجع الأصناف والعنوان قبل التأكيد. لا يوجد دفع إلكتروني داخل معارف؛ يتم الاتفاق والدفع مباشرة حسب آلية المطعم.</div>
@@ -74,6 +80,68 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let cartState=null,activeUser=null,submitting=false,orderCreatedId=null,orderFinalized=false;
 try{cartState=JSON.parse(sessionStorage.getItem('maaref_restaurant_checkout_cart')||'null');}catch(_){}
+const ADDRESS_BOOK_LIMIT=8;
+let savedAddressRows=[];
+async function renderAddressBook(){
+ const select=$('savedAddressSelect');if(!select)return;
+ if(!activeUser){savedAddressRows=[];return;}
+ const {data,error}=await db.from('customer_delivery_addresses')
+  .select('id,label,contact_name,contact_phone,city,address_line,building_number,floor,latitude,longitude,is_default,updated_at')
+  .eq('user_id',activeUser.id).order('is_default',{ascending:false}).order('updated_at',{ascending:false});
+ if(error){savedAddressRows=[];$('savedAddressStatus').textContent='تعذر تحميل عناوين حسابك: '+error.message;return;}
+ savedAddressRows=data||[];
+ select.replaceChildren();
+ const empty=document.createElement('option');empty.value='';empty.textContent=savedAddressRows.length?'اختر عنوانًا محفوظًا':'لا توجد عناوين محفوظة';select.append(empty);
+ savedAddressRows.forEach(row=>{const option=document.createElement('option');option.value=row.id;option.textContent=row.label+' — '+row.city+(row.is_default?' · افتراضي':'');select.append(option);});
+ const defaultAddress=savedAddressRows.find(row=>row.is_default);if(defaultAddress)select.value=defaultAddress.id;
+ $('savedAddressStatus').textContent='العناوين محفوظة في حسابك وتظهر بعد تسجيل الدخول من أجهزتك الأخرى.';
+}
+function captureDeliveryAddress(){
+ const lat=Number($('latitude').value),lng=Number($('longitude').value),city=$('dropoffCity').value.trim(),address=$('dropoffAddress').value.trim(),building=$('buildingNumber').value.trim();
+ if(!city||!address||!building||!$('latitude').value||!$('longitude').value||!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180)throw new Error('أكمل المنطقة والشارع ورقم العمارة وحدد الموقع على الخريطة أولًا.');
+ return{label:$('savedAddressName').value.trim(),contactName:$('contactName').value.trim(),phone:$('contactPhone').value.trim(),city,address,building,floor:$('floorNumber').value.trim(),lat,lng};
+}
+$('saveDeliveryAddress')?.addEventListener('click',async()=>{
+ try{
+  const row=captureDeliveryAddress();if(!row.label)throw new Error('اكتب اسمًا للعنوان مثل المنزل أو العمل.');
+  const existing=savedAddressRows.find(x=>x.label.toLowerCase()===row.label.toLowerCase());
+  if(!existing&&savedAddressRows.length>=ADDRESS_BOOK_LIMIT)throw new Error('وصلت للحد الأقصى: 8 عناوين. احذف عنوانًا قديمًا أولًا.');
+  const {data,error}=await db.rpc('save_customer_delivery_address',{
+   p_address_id:existing?.id||null,p_label:row.label,p_contact_name:row.contactName,p_contact_phone:row.phone,
+   p_city:row.city,p_address_line:row.address,p_building_number:row.building,p_floor:row.floor,
+   p_latitude:row.lat,p_longitude:row.lng,p_is_default:savedAddressRows.length===0
+  });
+  if(error)throw error;
+  await renderAddressBook();$('savedAddressSelect').value=String(data||existing?.id||'');
+  $('savedAddressStatus').textContent='تم حفظ العنوان بأمان في حسابك.';
+ }catch(error){$('savedAddressStatus').textContent=error.message||'تعذر حفظ العنوان.';}
+});
+$('applyDeliveryAddress')?.addEventListener('click',()=>{
+ const row=savedAddressRows.find(x=>x.id===$('savedAddressSelect').value);
+ if(!row){$('savedAddressStatus').textContent='اختر عنوانًا محفوظًا صالحًا أولًا.';return;}
+ $('dropoffCity').value=row.city;$('dropoffAddress').value=row.address_line;$('buildingNumber').value=row.building_number;
+ $('floorNumber').value=row.floor||'';$('contactName').value=row.contact_name;$('contactPhone').value=row.contact_phone;
+ $('latitude').value=String(row.latitude);$('longitude').value=String(row.longitude);
+ $('savedAddressStatus').textContent='تم ملء بيانات العنوان. راجع العلامة على الخريطة قبل تأكيد الطلب.';
+ if(typeof setDeliveryPin==='function')setDeliveryPin(Number(row.latitude),Number(row.longitude));
+});
+$('makeDefaultDeliveryAddress')?.addEventListener('click',async()=>{
+ const row=savedAddressRows.find(x=>x.id===$('savedAddressSelect').value);
+ if(!row){$('savedAddressStatus').textContent='اختر عنوانًا محفوظًا أولًا.';return;}
+ const {error}=await db.rpc('save_customer_delivery_address',{
+  p_address_id:row.id,p_label:row.label,p_contact_name:row.contact_name,p_contact_phone:row.contact_phone,
+  p_city:row.city,p_address_line:row.address_line,p_building_number:row.building_number,p_floor:row.floor||'',
+  p_latitude:Number(row.latitude),p_longitude:Number(row.longitude),p_is_default:true
+ });
+ if(error){$('savedAddressStatus').textContent='تعذر تغيير العنوان الافتراضي: '+error.message;return;}
+ await renderAddressBook();$('savedAddressSelect').value=row.id;$('savedAddressStatus').textContent='تم تعيين العنوان الافتراضي لحسابك.';
+});
+$('deleteDeliveryAddress')?.addEventListener('click',async()=>{
+ const id=$('savedAddressSelect').value;if(!id)return;
+ const {data,error}=await db.rpc('delete_customer_delivery_address',{p_address_id:id});
+ if(error){$('savedAddressStatus').textContent='تعذر حذف العنوان: '+error.message;return;}
+ await renderAddressBook();$('savedAddressStatus').textContent=data?'تم حذف العنوان من حسابك.':'العنوان غير موجود أو سبق حذفه.';
+});
 function money(n){return Number(n||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2})+' جنيه';}
 function cartTotal(){return(cartState?.items||[]).reduce((n,x)=>n+Number(x.lineTotal||0),0);}
 function renderCart(){
@@ -83,8 +151,9 @@ function renderCart(){
  $('cartTotal').textContent=money(cartTotal());
 }
 function setStatus(el,msg,kind=''){el.textContent=msg;el.className='status'+(kind?' '+kind:'');}
-function showCheckout(user){activeUser=user||null;$('checkoutForm').classList.toggle('hidden',!activeUser);$('authCard').classList.toggle('hidden',!!activeUser);if(activeUser){$('authStatus').textContent='';if(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED){$('confirmOrder').disabled=true;$('confirmOrder').textContent='إتمام الطلب متوقف مؤقتًا لحماية طلبك';setStatus($('orderStatus'),'إرسال طلبات الطعام متوقف مؤقتًا حتى اكتمال مسار الحفظ الذري واختباره. لم يتم إنشاء أي طلب أو حفظ أي بيانات.','error');}setTimeout(()=>{initDeliveryMap();deliveryMap?.invalidateSize();},250);}}
-async function refreshSession(){if(!db){setStatus($('authStatus'),'تعذر الاتصال بالخدمة حاليًا.','error');return;}const {data,error}=await db.auth.getSession();if(error){setStatus($('authStatus'),error.message,'error');return;}showCheckout(data.session?.user||null);}
+function showCheckout(user){activeUser=user||null;renderAddressBook();$('checkoutForm').classList.toggle('hidden',!activeUser);$('authCard').classList.toggle('hidden',!!activeUser);if(activeUser){$('authStatus').textContent='';if(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED){$('confirmOrder').disabled=true;$('confirmOrder').textContent='إتمام الطلب متوقف مؤقتًا لحماية طلبك';setStatus($('orderStatus'),'إرسال طلبات الطعام متوقف مؤقتًا حتى اكتمال مسار الحفظ الذري واختباره. لم يتم إنشاء أي طلب أو حفظ أي بيانات.','error');}setTimeout(()=>{initDeliveryMap();deliveryMap?.invalidateSize();},250);}}
+async function refreshSession(){
+if(!db){setStatus($('authStatus'),'تعذر الاتصال بالخدمة حاليًا.','error');return;}const {data,error}=await db.auth.getSession();if(error){setStatus($('authStatus'),error.message,'error');return;}showCheckout(data.session?.user||null);}
 $('signIn').addEventListener('click',async()=>{const email=$('email').value.trim(),password=$('password').value;if(!email||!password){setStatus($('authStatus'),'أدخل البريد الإلكتروني وكلمة المرور.','error');return;}const {data,error}=await db.auth.signInWithPassword({email,password});if(error){setStatus($('authStatus'),'تعذر تسجيل الدخول: '+error.message,'error');return;}showCheckout(data.user);});
 $('signUp').addEventListener('click',async()=>{const email=$('email').value.trim(),password=$('password').value;if(!email||password.length<8){setStatus($('authStatus'),'أدخل بريدًا صحيحًا وكلمة مرور من 8 أحرف على الأقل.','error');return;}const {data,error}=await db.auth.signUp({email,password});if(error){setStatus($('authStatus'),'تعذر إنشاء الحساب: '+error.message,'error');return;}if(data.session)showCheckout(data.user);else setStatus($('authStatus'),'تم إنشاء الحساب. افتح رسالة تأكيد البريد إن وصلتك، ثم سجّل الدخول لإكمال الطلب.','success');});
 let deliveryMap=null,deliveryMarker=null,mapReady=false,reverseLookupBusy=false,lastAutoAddress='';
@@ -151,19 +220,25 @@ $('checkoutForm').addEventListener('submit',async e=>{
   const {data:session,error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;
   const user=session.session?.user||activeUser;if(!user)throw new Error('انتهت جلسة الدخول. سجّل الدخول مرة أخرى.');
   const orgId=await ensureCustomerOrg(user),total=cartTotal();
-  // Keep the same idempotency key across ambiguous network retries.
-  let idempotencyKey=sessionStorage.getItem('maaref_food_order_idempotency_key');
-  if(!idempotencyKey){
-   if(!globalThis.crypto?.randomUUID)throw new Error('هذا المتصفح لا يدعم مفتاح حماية الطلب. حدّث المتصفح ثم حاول مرة أخرى.');
-   idempotencyKey=crypto.randomUUID();
-   sessionStorage.setItem('maaref_food_order_idempotency_key',idempotencyKey);
-  }
   const rpcItems=cartState.items.map(x=>({
    menu_item_id:x.itemId||null,
    quantity:Number(x.quantity||0),
    variant_name:x.variantName||'السعر الأساسي',
    addons:(x.addons||[]).map(a=>String(a.name||''))
   }));
+  const orderPayload={customer_organization_id:orgId,restaurant_organization_id:cartState.restaurantId,
+   contact_name:$('contactName').value.trim(),contact_phone:phone,dropoff_address:fullDropoffAddress,
+   dropoff_latitude:lat,dropoff_longitude:lng,dropoff_city:$('dropoffCity').value.trim(),
+   items:rpcItems,order_note:$('orderNote').value.trim()||null};
+  const payloadFingerprint=JSON.stringify(orderPayload);
+  let idempotencyKey=sessionStorage.getItem('maaref_food_order_idempotency_key');
+  const priorFingerprint=sessionStorage.getItem('maaref_food_order_payload_fingerprint');
+  if(!idempotencyKey||priorFingerprint!==payloadFingerprint){
+   if(!globalThis.crypto?.randomUUID)throw new Error('هذا المتصفح لا يدعم مفتاح حماية الطلب. حدّث المتصفح ثم حاول مرة أخرى.');
+   idempotencyKey=crypto.randomUUID();
+   sessionStorage.setItem('maaref_food_order_idempotency_key',idempotencyKey);
+   sessionStorage.setItem('maaref_food_order_payload_fingerprint',payloadFingerprint);
+  }
   const {data:created,error:atomicError}=await db.rpc('create_food_order_atomic_v2',{
    p_idempotency_key:idempotencyKey,
    p_customer_organization_id:orgId,
@@ -182,13 +257,13 @@ $('checkoutForm').addEventListener('submit',async e=>{
   orderCreatedId=created;
   orderFinalized=true;
   sessionStorage.removeItem('maaref_restaurant_checkout_cart');
-  sessionStorage.removeItem('maaref_food_order_idempotency_key');
+  sessionStorage.removeItem('maaref_food_order_idempotency_key');sessionStorage.removeItem('maaref_food_order_payload_fingerprint');
   $('checkoutForm').classList.add('hidden');$('doneCard').classList.remove('hidden');
   $('doneText').textContent='تم إرسال طلبك إلى '+(cartState.restaurantName||'المطعم')+'. رقم الطلب: '+orderCreatedId+'. يمكنك متابعة حالة الطلب من صفحة طلباتي.';
   setStatus($('orderStatus'),'تم تأكيد الطلب بنجاح.','success');
  }catch(err){setStatus($('orderStatus'),'لم يتم تأكيد الطلب: '+(err?.message||String(err))+' — بيانات السلة ما زالت محفوظة.','error');}
  finally{submitting=false;if(orderCreatedId&&!orderFinalized){$('confirmOrder').disabled=true;$('confirmOrder').textContent='الطلب '+orderCreatedId+' مسجل ويحتاج مراجعة الدعم';setStatus($('orderStatus'),'تم تسجيل الطلب رقم '+orderCreatedId+' لكن لم تكتمل كل تفاصيله. أوقفنا إعادة الإرسال حتى لا يتكرر الطلب؛ تواصل مع الدعم واذكر رقم الطلب.','error');}else{$('confirmOrder').disabled=false;$('confirmOrder').textContent='تأكيد الطلب وإرساله للمطعم';}}
 });
-renderCart();refreshSession();
+renderCart();refreshSession().then(()=>renderAddressBook()).catch(()=>renderAddressBook());
 </script>
 </body></html>
