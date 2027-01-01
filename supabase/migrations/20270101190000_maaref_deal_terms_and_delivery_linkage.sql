@@ -25,7 +25,7 @@ begin
   or not private.has_org_role(p_buyer_organization_id,array['owner','admin','manager'])
   or not exists(select 1 from public.organizations o where o.id=p_buyer_organization_id and o.account_type='restaurant')
  then
-  raise exception 'Approved restaurant buyer permission required' using errcode='42501';
+  raise exception 'Restaurant buyer permission required' using errcode='42501';
  end if;
  return query
  select d.id,d.title,d.description,d.deal_type,d.components,d.customer_price_egp,
@@ -33,7 +33,6 @@ begin
   d.image_url,d.stock_quantity,d.reserved_quantity,d.sold_quantity,d.fulfillment_notes
  from public.platform_deals d
  where d.status='active' and d.starts_at<=now() and d.ends_at>now()
-  and d.wholesale_price_egp is not null
  order by d.ends_at asc;
 end;
 $function$;
