@@ -325,3 +325,14 @@ assert.match(courierShiftGuard, /courier_leave_requests[\\s\\S]*?l\\.status in \
   'delivery-company courier shift approval must reject approved leave conflicts');
 assert.match(courierShiftGuard, /for update[\\s\\S]*?p_decision='approved'[\\s\\S]*?update public\\.courier_shift_requests/,
   'shift review must lock the request and validate conflicts before approval');
+
+const deliveryRouting = readFileSync('maaref-delivery-routing.js', 'utf8');
+const courierPortal = readFileSync('courier.html', 'utf8');
+assert.match(deliveryRouting, /getOptimizedMultiStopRoute[\\s\\S]*?stop\\.after[\\s\\S]*?pg_advisory_xact_lock|stop\\.after/,
+  'multi-stop route optimizer must support explicit stop dependencies');
+assert.match(deliveryRouting, /table\\/v1\\/[\\s\\S]*?route\\/v1\\//,
+  'multi-stop route optimizer must use road-network duration matrix and final road route');
+assert.match(courierPortal, /activeCompanyTasks[\\s\\S]*?activeFreeTasks[\\s\\S]*?getOptimizedMultiStopRoute/,
+  'courier portal must build a route only from already accepted tasks and use the optimizer');
+assert.match(courierPortal, /عنوان التسليم لم يُكشف بعد من الخادم/,
+  'multi-stop planner must refuse to reveal a delivery destination before server authorization');
