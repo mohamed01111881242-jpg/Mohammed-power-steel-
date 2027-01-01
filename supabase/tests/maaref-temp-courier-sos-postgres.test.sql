@@ -87,6 +87,7 @@ end;
 $$;
 
 \i supabase/migrations/20261204003405_maaref_temp_courier_sos_alert.sql
+\i supabase/migrations/20261213140950_restore_temp_courier_tracking_and_booking_actions.sql
 
 insert into auth.users(id,email) values
  ('00000000-0000-4000-8000-000000000001','mohamed01111881242@gmail.com'),
