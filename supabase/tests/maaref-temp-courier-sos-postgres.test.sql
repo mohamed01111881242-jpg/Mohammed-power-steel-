@@ -104,8 +104,19 @@ values
  ('20000000-0000-4000-8000-000000000002','pending'),
  ('20000000-0000-4000-8000-000000000003','pending');
 
+do $
+begin
+  if not has_function_privilege('authenticated','public.trigger_temp_courier_sos(uuid,double precision,double precision,text)'::regprocedure,'EXECUTE')
+     or not has_function_privilege('authenticated','public.cancel_temp_courier_booking(uuid,text)'::regprocedure,'EXECUTE')
+     or not has_function_privilege('authenticated','public.confirm_temp_courier_booking(uuid)'::regprocedure,'EXECUTE')
+     or not has_function_privilege('authenticated','public.get_temp_courier_live_location(uuid)'::regprocedure,'EXECUTE')
+     or not has_function_privilege('authenticated','public.update_temp_courier_live_location(uuid,double precision,double precision,double precision)'::regprocedure,'EXECUTE') then
+    raise exception 'Temporary courier RPC grants are incomplete';
+  end if;
+end
+$;
+
 -- An unassigned user and invalid GPS coordinates must not create an SOS record.
-set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',false);
 select set_config('request.jwt.claims','{"email":"outsider@example.test"}',false);
 do $$
@@ -160,6 +171,7 @@ begin
 end
 $$;
 
+set role authenticated;
 -- Participants can read the incident; unrelated accounts cannot.
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
 select set_config('request.jwt.claims','{"email":"requester@example.test"}',false);
@@ -180,6 +192,7 @@ begin
 end
 $$;
 
+reset role;
 -- Only the primary platform owner can list and resolve incidents.
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 select set_config('request.jwt.claims','{"email":"mohamed01111881242@gmail.com"}',false);
@@ -199,7 +212,6 @@ end
 $$;
 
 -- Cancellation reverses a disputed booking and its pending settlement exactly once.
-reset role;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
 select set_config('request.jwt.claims','{"email":"courier@example.test"}',false);
 do $$
@@ -210,8 +222,6 @@ begin
   perform set_config('test.temp_sos_cancel_incident',v_incident::text,false);
 end
 $$;
-reset role;
-set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 select set_config('request.jwt.claims','{"email":"mohamed01111881242@gmail.com"}',false);
 do $$
@@ -226,7 +236,6 @@ begin
 end
 $$;
 
-reset role;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
 select set_config('request.jwt.claims','{"email":"courier@example.test"}',false);
 do $$
@@ -249,11 +258,9 @@ begin
   perform set_config('test.temp_sos_complete_incident',v_incident::text,false);
 end
 $$;
-reset role;
 update public.maaref_temp_courier_bookings
 set checked_out_at=now()
 where id='20000000-0000-4000-8000-000000000003';
-set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 select set_config('request.jwt.claims','{"email":"mohamed01111881242@gmail.com"}',false);
 do $$
@@ -265,5 +272,4 @@ begin
 end
 $$;
 
-reset role;
 \echo 'Maaref temporary courier SOS and incident lifecycle tests passed.'
