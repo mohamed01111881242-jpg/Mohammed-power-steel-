@@ -23,6 +23,13 @@ $$;
 create or replace function private.queue_maaref_notification(uuid,text,text,text,text,text,jsonb)
 returns void language plpgsql as $notify$ begin return; end; $notify$;
 
+create table public.courier_payout_requests(
+ id uuid primary key default gen_random_uuid(),organization_id uuid not null references public.organizations(id),
+ courier_user_id uuid not null references auth.users(id),amount_egp numeric(12,2) not null check(amount_egp>0),
+ status text not null default 'pending' check(status in ('pending','approved','rejected','paid')),
+ payout_note text,reviewer_user_id uuid references auth.users(id),reviewed_at timestamptz,
+ created_at timestamptz not null default now()
+);
 create table public.courier_wallet_ledger(
  id uuid primary key default gen_random_uuid(),
  organization_id uuid not null,
@@ -33,6 +40,7 @@ create table public.courier_wallet_ledger(
  status text not null default 'pending_review' check(status in ('pending_review','posted','reversed','disputed')),
  description text not null,idempotency_key text,created_by uuid,created_at timestamptz not null default now(),
  reviewed_by uuid,reviewed_at timestamptz,reversal_of uuid references public.courier_wallet_ledger(id),
+ payout_request_id uuid references public.courier_payout_requests(id),
  unique(organization_id,idempotency_key)
 );
 create table public.platform_courier_wallet_ledger(
@@ -73,6 +81,8 @@ insert into auth.users values
  ('00000000-0000-4000-8000-000000000003');
 insert into public.platform_courier_profiles(user_id,display_name,phone,approval_status)
 values('00000000-0000-4000-8000-000000000002','مندوب حر للاختبار','01000000002','approved');
+insert into public.platform_courier_payout_requests(id,courier_user_id,amount_egp,note,status)
+values('32000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002',16,'حجز سحب سابق قبل الاعتراض','approved');
 insert into public.platform_courier_wallet_ledger(id,courier_user_id,entry_type,amount_egp,status,description)
 values
  ('31000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','earning',30,'approved','أجرة توصيل'),
@@ -88,6 +98,9 @@ insert into public.memberships values
  ('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003'),
  ('10000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000002'),
  ('10000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000003');
+insert into public.courier_payout_requests(id,organization_id,courier_user_id,amount_egp,status,payout_note)
+values('22000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',
+ '00000000-0000-4000-8000-000000000002',18,'approved','حجز سحب سابق قبل الاعتراض');
 insert into public.courier_wallet_ledger(id,organization_id,courier_user_id,entry_type,amount_egp,status,description,idempotency_key)
 values
  ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','earning',25,'posted','أجرة توصيل','earning-1'),
