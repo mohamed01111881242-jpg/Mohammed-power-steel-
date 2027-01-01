@@ -296,6 +296,7 @@ begin
   raise exception 'Maaref order accepted a nonexistent delivery task';
  exception when others then
   if sqlerrm='Maaref order accepted a nonexistent delivery task' then raise; end if;
+  if sqlerrm not like 'Delivery task must be a valid, unlinked delivery request%' then raise; end if;
  end;
 end $dispatch_guard$;
 reset role;
