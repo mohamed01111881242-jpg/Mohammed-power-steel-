@@ -171,9 +171,10 @@ begin
     raise exception 'Platform support access required' using errcode='42501';
   end if;
   return query
-  select b.id,f.name,c.name,f.city,b.customer_user_id,b.customer_name,u.email,
-    b.customer_phone,f.owner_user_id,b.starts_at,b.ends_at,b.amount,b.currency,
-    b.status,b.customer_note,b.support_note,b.created_at
+  select b.id,f.name::text,c.name::text,f.city::text,b.customer_user_id,
+    b.customer_name::text,u.email::text,b.customer_phone::text,f.owner_user_id,
+    b.starts_at,b.ends_at,b.amount,b.currency::text,b.status::text,
+    b.customer_note::text,b.support_note::text,b.created_at
   from public.sports_bookings b
   join public.sports_courts c on c.id=b.court_id
   join public.sports_facilities f on f.id=c.facility_id
