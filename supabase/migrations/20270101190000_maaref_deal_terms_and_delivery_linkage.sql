@@ -24,6 +24,7 @@ begin
  if (select auth.uid()) is null
   or not private.has_org_role(p_buyer_organization_id,array['owner','admin','manager'])
   or not exists(select 1 from public.organizations o where o.id=p_buyer_organization_id and o.account_type='restaurant')
+  or not exists(select 1 from public.platform_wholesale_buyers b where b.organization_id=p_buyer_organization_id and b.is_approved)
  then
   raise exception 'Restaurant buyer permission required' using errcode='42501';
  end if;
@@ -86,6 +87,9 @@ begin
    end if;
    select account_type into v_org_type from public.organizations where id=p_buyer_organization_id;
    if v_org_type is distinct from 'restaurant' then raise exception 'Only a restaurant business account can buy wholesale'; end if;
+   if not exists(select 1 from public.platform_wholesale_buyers b where b.organization_id=p_buyer_organization_id and b.is_approved) then
+     raise exception 'Restaurant wholesale purchasing is not approved' using errcode='42501';
+   end if;
    -- Restaurants and customers buy the same Maaref offer on identical terms.
  end if;
 
