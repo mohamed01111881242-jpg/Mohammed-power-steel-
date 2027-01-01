@@ -1,0 +1,63 @@
+name: Maaref official customer home browser acceptance
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'customer.html'
+      - 'app.html'
+      - 'maaref-design-system.css'
+      - 'customer-home.css'
+      - 'supabase/tests/customer-home-reference-browser.mjs'
+      - '.github/workflows/customer-home-reference-browser.yml'
+  push:
+    branches: [feature/customer-home-refresh-android-20270101]
+    paths:
+      - 'customer.html'
+      - 'app.html'
+      - 'maaref-design-system.css'
+      - 'customer-home.css'
+      - 'supabase/tests/customer-home-reference-browser.mjs'
+      - '.github/workflows/customer-home-reference-browser.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  customer-home-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out exact candidate
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Chromium browser test
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Start local static preview
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/maaref-customer-preview.log 2>&1 &
+          echo $! > /tmp/maaref-customer-preview.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/customer.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/maaref-customer-preview.log
+          exit 1
+      - name: Run official mobile storefront acceptance
+        run: node supabase/tests/customer-home-reference-browser.mjs
+      - name: Upload mobile screenshot and server log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maaref-customer-home-browser-${{ github.run_id }}
+          path: |
+            artifacts/
+            /tmp/maaref-customer-preview.log
+          if-no-files-found: warn
+          retention-days: 7

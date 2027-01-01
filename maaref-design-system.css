@@ -1,0 +1,32 @@
+/* Maaref official cross-role design tokens — 2027-01-01 reference */
+:root{
+ --maaref-green:#087b4b;--maaref-green-deep:#075b3b;--maaref-green-soft:#e4f6eb;
+ --maaref-gold:#f5d34c;--maaref-ink:#163c2d;--maaref-muted:#718078;
+ --maaref-line:#e3ebe6;--maaref-surface:#fff;--maaref-bg:#f5f8f7;
+ --green:var(--maaref-green);--g:var(--maaref-green);--dark:var(--maaref-green-deep);
+ --d:var(--maaref-green-deep);--bg:var(--maaref-bg);--ink:var(--maaref-ink);
+ --muted:var(--maaref-muted);--line:var(--maaref-line);--maaref-danger:#b4232a;--maaref-danger-strong:#8f171e;--gold:var(--maaref-gold);
+}
+html{scroll-behavior:smooth}
+body{background:var(--maaref-bg)}
+button{background:var(--maaref-green);border-radius:13px;transition:background .15s,transform .15s,box-shadow .15s}
+button:not(:disabled):active{transform:scale(.98)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #f5d34c99;outline-offset:2px}
+a{color:var(--maaref-green)}
+.card,.task,.task-card,.panel,.workspace-card{border-color:var(--maaref-line);border-radius:18px;box-shadow:0 5px 18px #123b2c0c}
+.top,.header,.topbar{background:linear-gradient(110deg,#00623d,#008d50 70%,#00a45c);color:#fff}
+.side,.sidebar{background:var(--maaref-green-deep);color:#fff}
+.brand{color:inherit}
+.brand small{color:#d5eee0}
+.nav button.active,.nav a.active,.primary-nav button.active{background:#ffffff20;color:#fff}
+input,select,textarea{border-color:var(--maaref-line);border-radius:11px}
+.pill,.badge,.status-pill{border-radius:999px}
+@media(max-width:760px){
+ .top,.topbar{position:sticky;top:0;z-index:50}
+ .wrap{max-width:100%}
+ .card,.task,.task-card{border-radius:16px}
+}
+
+/* Upcoming tiles are informative only and never submit unsupported requests. */
+.sector-coming-soon{cursor:default;opacity:.78}
+.sector-coming-soon small{color:#7b8c82;font-size:10px}

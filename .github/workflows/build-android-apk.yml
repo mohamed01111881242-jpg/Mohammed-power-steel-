@@ -1,8 +1,18 @@
 name: Build Maaref Android APK
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '*.html'
+      - '*.js'
+      - '*.css'
+      - '*.svg'
+      - '*.webmanifest'
+      - 'capacitor.config.json'
+      - '.github/workflows/build-android-apk.yml'
   push:
-    branches: [main, promotion/restaurant-delivery-priority-sla-main-2026-12-26]
+    branches: [main, promotion/restaurant-delivery-priority-sla-main-2026-12-26, feature/customer-home-refresh-android-20270101]
     paths:
       - '*.html'
       - '*.js'
