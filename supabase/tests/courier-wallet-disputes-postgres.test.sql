@@ -178,7 +178,7 @@ end $$;
 reset role;
 do $$
 begin
- if (select status from public.courier_wallet_ledger where id='20000000-0000-4000-8000-000000000001')<>'reversed' then
+ if (select status from public.courier_wallet_ledger where id='20000000-0000-4000-8000-000000000001')<>'posted' then
   raise exception 'original ledger entry was not marked reversed';
  end if;
  if (select amount_egp from public.courier_wallet_ledger where reversal_of='20000000-0000-4000-8000-000000000001' and status='posted')<>-25 then
@@ -228,6 +228,36 @@ begin
   raise exception 'upholding dispute did not restore the original pending state';
  end if;
 end $$;
+
+-- A disputed posted deduction stays charged while open; reversal appends the opposite amount without double-crediting.
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+do $
+declare v_dispute uuid;
+begin
+ v_dispute:=public.create_my_courier_wallet_dispute(
+  '10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000002','الخصم المسجل لا يخص هذا الطلب'
+ );
+ if not exists(select 1 from public.list_my_courier_wallet_entries('10000000-0000-4000-8000-000000000001') e
+  where e.id='20000000-0000-4000-8000-000000000002' and e.status='posted' and e.dispute_status='open') then
+  raise exception 'open dispute on a posted deduction must keep the debit charged';
+ end if;
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+ perform public.review_company_courier_wallet_dispute(v_dispute,'reverse','تم إلغاء الخصم بعد المراجعة');
+end $;
+reset role;
+do $
+begin
+ if (select status from public.courier_wallet_ledger where id='20000000-0000-4000-8000-000000000002')<>'posted' then
+  raise exception 'posted deduction must remain in the ledger after an append-only reversal';
+ end if;
+ if (select amount_egp from public.courier_wallet_ledger where reversal_of='20000000-0000-4000-8000-000000000002' and status='posted')<>5 then
+  raise exception 'deduction reversal must append a positive offset of exactly 5';
+ end if;
+ if (select count(*) from public.courier_wallet_ledger where reversal_of='20000000-0000-4000-8000-000000000002')<>1 then
+  raise exception 'deduction reversal must be appended exactly once';
+ end if;
+end $;
 
 -- Reversing a pending_review amount must not create a posted debit because it never entered the posted balance.
 set role authenticated;
