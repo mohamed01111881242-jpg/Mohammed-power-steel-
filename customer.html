@@ -820,7 +820,14 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
 </style>
 </head>
 <body>
-<header class="header"><div class="wrap headrow"><div class="brand">🌿 منصة المعارف<small>سوق واحد يوصلك بمقدم الخدمة المناسب</small></div><div class="customer-session-tools" id="customerSessionTools" hidden><span id="customerSessionLabel">حسابك نشط</span><button type="button" id="customerSignOut" class="light">تسجيل الخروج</button></div><button type="button" id="customerMenuToggle" class="customer-menu-toggle" aria-controls="customerSidebar" aria-expanded="false" aria-label="فتح قائمة العميل">☰ القائمة</button></div></header>
+<header class="header maaref-market-header"><div class="wrap maaref-header-inner">
+ <div class="maaref-header-top"><button type="button" class="maaref-location" id="maarefLocationButton" aria-label="تحديد المنطقة">⌖ <span>حدد منطقتك</span> <b>⌄</b></button>
+ <div class="brand maaref-brand"><span>معارف</span> <b aria-hidden="true">🌿</b><small>سوق واحد .. واجهة واحدة</small></div>
+ <button type="button" class="maaref-notification-shortcut" aria-label="فتح الإشعارات" onclick="document.getElementById('mn-bell')?.click()">♧</button></div>
+ <div class="search maaref-header-search"><span aria-hidden="true">⌕</span><input id="searchInput" aria-label="ابحث عن خدمة أو نشاط" placeholder="ابحث عن خدمة، مطعم أو منطقة..."><button id="searchBtn" type="button" aria-label="بحث">⌕</button></div>
+ <div class="customer-session-tools" id="customerSessionTools" hidden><span id="customerSessionLabel">حسابك نشط</span><button type="button" id="customerSignOut" class="light">تسجيل الخروج</button></div>
+ <button type="button" id="customerMenuToggle" class="customer-menu-toggle" aria-controls="customerSidebar" aria-expanded="false" aria-label="فتح قائمة العميل">☰ القائمة</button>
+ </div></header>
 <main class="wrap customer-layout">
 <aside class="customer-sidebar" id="customerSidebar" aria-label="قائمة العميل">
 <strong>القائمة الرئيسية</strong>
@@ -845,14 +852,19 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
  <div class="customer-section-title"><span class="eyebrow">سوق معارف</span><h1 id="customerSectionTitle">القسم</h1><p id="customerSectionDescription" class="muted">تصفح الأنشطة والخدمات المتاحة في هذا القسم.</p></div>
  <div id="customerSectionContent"></div>
 </section>
-<section class="hero maaref-hero"><div class="hero-copy"><span class="hero-kicker">معارف • خدمات التشغيل اليومية</span><h1>أكلك ومشاويرك،<br><em>في مكان واحد.</em></h1><p>اطلب من المطاعم، تابع مندوبك لحظة بلحظة، أو احجز مقعدك في الباص بسهولة.</p><div class="search"><span aria-hidden="true">⌕</span><input id="searchInput" aria-label="ابحث عن خدمة أو نشاط" placeholder="ابحث عن خدمة، منتج، مطعم أو منطقة"><button id="searchBtn">ابحث الآن</button></div><div class="hero-actions"><a href="#restaurantCatalog">اطلب من المطاعم <b>←</b></a><a href="./bus.html">احجز رحلة باص <b>＋</b></a></div></div><div class="hero-art" aria-hidden="true"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-showcase"><span>✦</span><strong>معارف</strong><small>سوقك… في مكان واحد</small><div class="showcase-icons"><i>🛍️</i><i>🛠️</i><i>🚚</i></div></div><div class="hero-float float-top">🎁 <span>عروض مميزة</span></div><div class="hero-float float-bottom">📍 <span>اختيارات حسب منطقتك</span></div></div></section>
-<section class="section top-discovery-section" id="sectors"><div class="section-heading"><div><span class="eyebrow">ابدأ من هنا</span><h2>تدور على إيه النهارده؟</h2><p class="muted">اختار القسم المناسب، وشوف الخدمات والعروض المتاحة بسهولة.</p></div><span class="discovery-mark" aria-hidden="true">⌕</span></div><div class="sectors discovery-grid" id="sectorButtons" aria-label="الخدمات المتاحة حاليًا">
-<a class="sector active" href="./customer.html?section=restaurant" data-sector="restaurant"><span>🍽️</span><strong>مطاعم ومطابخ</strong><small class="muted">اختار وجبتك واطلب بسهولة</small></a>
-<a class="sector" href="./customer.html?section=delivery" data-sector="delivery"><span>🛵</span><strong>توصيل الطلبات</strong><small class="muted">تابع المندوب وطلبك</small></a>
-<a class="sector" href="./bus.html"><span>🚌</span><strong>الباص</strong><small class="muted">الرحلات والمقاعد</small></a>
-<a class="sector" href="#request"><span>📝</span><strong>اطلب خدمة</strong><small class="muted">حدد احتياجك وتابع طلبك</small></a>
-<a class="sector" href="#providers"><span>🤝</span><strong>مقدمو الخدمات</strong><small class="muted">اكتشف الأنشطة والخدمات</small></a>
-<a class="sector" href="#marketPromotions"><span>🎁</span><strong>العروض والسوق</strong><small class="muted">عروض ومنتجات معتمدة</small></a>
+<section class="hero maaref-hero maaref-promo-banner" aria-label="عروض معارف">
+ <div class="hero-copy"><span class="hero-kicker">معارف • سوقك في مكان واحد</span><h1>اطلب الآن<br><em>من مطاعم معارف</em></h1><p>وجباتك ومشاويرك وخدماتك في تجربة واحدة سهلة.</p>
+ <div class="hero-actions"><a href="#restaurantCatalog">اطلب من المطاعم <b>←</b></a><a href="./bus.html">احجز الباص <b>＋</b></a></div></div>
+ <div class="hero-art maaref-promo-art" aria-hidden="true"><span>🍔</span><small>طعم يوصلك لحد عندك</small></div>
+ </section>
+<section class="section top-discovery-section" id="sectors"><div class="section-heading"><div><span class="eyebrow">ابدأ من هنا</span><h2>تدور على إيه النهارده؟</h2><p class="muted">اختار القسم المناسب، وشوف الخدمات والعروض المتاحة بسهولة.</p></div><span class="discovery-mark" aria-hidden="true">⌕</span></div><div class="sectors discovery-grid maaref-home-grid" id="sectorButtons" aria-label="خدمات معارف">
+<a class="sector" href="./customer.html?section=delivery" data-sector="delivery"><span>🛵</span><strong>توصيل طلبات</strong></a>
+<a class="sector active" href="./customer.html?section=restaurant" data-sector="restaurant"><span>🍽️</span><strong>مطاعم ومطابخ</strong></a>
+<a class="sector" href="./bus.html"><span>🚌</span><strong>الباص</strong></a>
+<a class="sector" href="#request"><span>📅</span><strong>حجوزات وطلبات</strong></a>
+<a class="sector" href="#request"><span>🎓</span><strong>بدل التعليم</strong><small>قريبًا</small></a>
+<a class="sector" href="#providers"><span>🤝</span><strong>مقدمو الخدمة</strong></a>
+<a class="sector" href="#marketPromotions"><span>▦</span><strong>المزيد</strong></a>
 </div></section>
 <div class="market-promo-strip" aria-label="اختصارات السوق"><a href="#marketPromotions">🎁 العروض والإعلانات<span>اكتشف أحدث العروض المعتمدة</span></a><a href="#restaurantCatalog">🍽️ المنتجات والوجبات<span>تصفح قوائم المطاعم المتاحة</span></a><a href="./bus.html">🚌 حجز الباص<span>اختار خطك ومقعدك</span></a><a href="./customer.html?section=delivery_company">🚚 التوصيل<span>تابع طلبك مع المندوب</span></a></div><div id="platformAdHomeList" class="cards" aria-label="إعلانات معارف"></div><section class="section" id="marketPromotions"><div class="section-heading"><div><span class="eyebrow">مختارة من أنشطة معارف</span><h2>🔥 سوق العروض والمنتجات</h2><p class="muted">منتجات وخدمات ووجبات وتوصيل من إعلانات الأنشطة المعتمدة على المنصة.</p></div><a class="section-link" href="#sectors">تصفح الأنشطة ←</a></div><div class="market-filter-row" id="marketPromotionFilters" aria-label="تصفية العروض"><button type="button" class="active" data-promo-filter="all">الكل</button><button type="button" data-promo-filter="product">🛍️ منتجات</button><button type="button" data-promo-filter="service">🛠️ خدمات</button><button type="button" data-promo-filter="restaurant">🍽️ وجبات</button><button type="button" data-promo-filter="delivery">🚚 توصيل</button></div><div id="platformAdMarketplaceList" class="cards" aria-label="إعلانات السوق"></div><div id="marketPromotionList" class="cards market-promotion-grid"><div class="empty">جارٍ تحميل العروض المتاحة...</div></div></section>
 <details class="customer-fold" id="deferredSupplierCatalog"><summary>🛍️ كتالوج المنتجات<span aria-hidden="true">＋</span></summary><section class="section" id="marketplaceProducts"><div class="section-heading"><div><span class="eyebrow">كتالوج الأنشطة والموردين</span><h2>🛍️ منتجات متاحة للطلب</h2><p class="muted">منتجات مستقلة بأسعار وصور ومخزون يحدّثها أصحاب الأنشطة، وتظهر بعد مراجعة الإدارة.</p></div></div><div class="field"><input id="marketplaceProductSearch" type="search" maxlength="100" placeholder="ابحث باسم المنتج أو التصنيف أو النشاط"></div><div class="market-filter-row" id="marketplaceProductControls"><button type="button" class="active" data-product-view="all">كل المنتجات</button><button type="button" data-product-view="favorites">❤️ المفضلة</button><label class="field" style="min-width:170px;margin:0"><select id="marketplaceProductSort" aria-label="ترتيب المنتجات"><option value="newest">الأحدث</option><option value="price-low">السعر: الأقل أولًا</option><option value="price-high">السعر: الأعلى أولًا</option><option value="name">الاسم: أ إلى ي</option></select></label></div><div id="marketplaceProductList" class="cards market-promotion-grid"><div class="empty">جارٍ تحميل المنتجات...</div></div></section>
@@ -920,7 +932,9 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
   <div class="actions"><button type="button" class="light" id="customerDeliveryRatingLater">لاحقًا</button><button type="submit" id="customerDeliveryRatingSubmit">إرسال التقييم</button></div>
  </form>
 </dialog>
-</div></main><footer class="footer">© منصة المعارف — واجهة العميل.</footer><nav class="market-bottom-nav" aria-label="التنقل الرئيسي"><a href="#"><b>⌂</b>الرئيسية</a><a href="#sectors"><b>▦</b>الأقسام</a><a href="#request"><b>＋</b>اطلب</a><a href="#customerInsights"><b>▤</b>طلباتي</a><a href="#account"><b>♙</b>حسابي</a></nav>
+</div></main><footer class="footer">© منصة المعارف — واجهة العميل.</footer><nav class="market-bottom-nav maaref-reference-nav" aria-label="التنقل الرئيسي">
+<a href="#account"><b>♙</b>حسابي</a><a href="#sectors"><b>☷</b>المزيد</a><a href="#restaurantCartBar" class="maaref-nav-cart"><b>🛒</b>طلباتي</a><button type="button" onclick="document.getElementById('mn-bell')?.click()"><b>♧</b>الإشعارات</button><a href="#" class="active"><b>⌂</b>الرئيسية</a>
+</nav>
 <div id="maarefAiWidget" class="maaref-ai-widget">
   <button type="button" id="maarefAiToggle" class="maaref-ai-toggle" aria-label="فتح مساعد معارف"><span class="maaref-ai-avatar" aria-hidden="true"><i></i><i></i></span> مساعد معارف</button>
   <section id="maarefAiPanel" class="maaref-ai-panel" hidden aria-label="مساعد معارف الذكي">
@@ -2050,58 +2064,88 @@ window.addEventListener('hashchange',setActive);setActive();
  #deliveryMapPreview .leaflet-control-zoom a{width:44px;height:44px;line-height:42px}
 }
 
-/* 2027 customer home refresh: mobile-first marketplace, preserving existing order handlers */
+/* Official Maaref marketplace design system — reference image 2027-01-01 */
+:root{--maaref-green:#087b4b;--maaref-deep:#075b3b;--maaref-pale:#e4f6eb;--maaref-gold:#f5d34c;--maaref-ink:#163c2d;--maaref-muted:#718078}
 @media(max-width:760px){
- .customer-layout{width:100%;max-width:none;padding:0 14px}
+ body{background:#f5f8f7!important;color:var(--maaref-ink)}
+ .customer-layout{width:100%;max-width:none;padding:0 12px}
  .customer-sidebar{display:none!important}
- .customer-content{padding-bottom:112px}
- .header{padding:12px 0 10px}
- .header .wrap{width:calc(100% - 28px)}
- .brand{font-size:22px}
- .brand small{font-size:10px}
- .maaref-hero{margin:14px 0 18px;min-height:0;padding:22px 18px 20px;border-radius:24px;grid-template-columns:1fr;box-shadow:0 12px 28px #0d39291b}
- .maaref-hero .hero-art{display:none}
- .maaref-hero h1{font-size:clamp(29px,8vw,38px);margin:8px 0 10px}
- .maaref-hero p{font-size:14px;margin-bottom:14px}
- .maaref-hero .search{display:flex;flex-direction:row;gap:5px;padding:6px;border-radius:15px}
- .maaref-hero .search input{font-size:13px;padding:8px 5px}
- .maaref-hero .search button{width:auto;padding:10px 12px;font-size:12px}
- .hero-actions{gap:9px}
- .hero-actions a{flex:1;text-align:center;border:1px solid #ffffff55;border-radius:12px;padding:10px 6px;font-size:12px}
- .top-discovery-section{margin:20px 0 12px}
- .top-discovery-section .section-heading{margin-bottom:12px}
- .top-discovery-section .section-heading h2{font-size:20px}
- #sectorButtons.discovery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
- #sectorButtons .sector{min-width:0;min-height:116px;padding:12px 6px 10px;border:1px solid #e0eae4;border-radius:18px;background:linear-gradient(160deg,#fff,#f3f8f5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 5px 14px #153b2a0b;text-decoration:none}
- #sectorButtons .sector span{font-size:30px;line-height:1.2}
- #sectorButtons .sector strong{font-size:12px;line-height:1.45;color:#19392c}
- #sectorButtons .sector small{font-size:9px;line-height:1.4;text-align:center}
- #sectorButtons .sector.active{background:linear-gradient(145deg,#d9f5e3,#bcebd0);border:2px solid #b3e7c6}
- .market-promo-strip{display:none}
- #platformAdHomeList{margin:10px 0}
- #marketPromotions{margin:22px 0}
- .customer-food-home{display:block!important;margin:18px 0 26px;border:0;background:transparent}
- .customer-food-home>summary{display:flex;justify-content:space-between;align-items:center;padding:0 2px 10px;color:#123b2c;font-weight:900;font-size:19px;list-style:none}
+ .customer-content{padding-bottom:104px}
+ .maaref-market-header{position:relative;z-index:80;display:block;background:linear-gradient(110deg,#00623d,#008d50 70%,#00a45c);color:#fff;padding:14px 0 18px;border-radius:0 0 28px 28px;box-shadow:0 5px 18px #063f2a22}
+ .maaref-header-inner{width:calc(100% - 28px);display:flex;flex-direction:column;gap:14px}
+ .maaref-header-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;min-height:56px}
+ .maaref-brand{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:4px;font-size:31px!important;font-weight:900;line-height:1;color:#fff}
+ .maaref-brand b{font-size:28px}
+ .maaref-brand small{display:block;position:absolute;right:14px;top:62px;font-size:10px;color:#e1f4e9;font-weight:600}
+ .maaref-location{justify-self:start;border:1px solid #ffffff38;border-radius:14px;background:#ffffff20;color:#fff;padding:9px 11px;font-size:12px;font-weight:800}
+ .maaref-notification-shortcut{justify-self:end;border:0;background:transparent;color:#fff;font-size:23px;padding:6px}
+ .maaref-header-search{display:flex!important;align-items:center;gap:8px;width:100%;margin:2px 0 0;padding:4px 12px;border:0;border-radius:18px;background:#fff;box-shadow:0 5px 15px #003c2722}
+ .maaref-header-search>span{display:none}
+ .maaref-header-search input{flex:1;min-width:0;border:0!important;background:transparent!important;color:#193d2e!important;padding:10px 4px!important;font-size:14px!important;box-shadow:none!important}
+ .maaref-header-search button{border:0!important;background:transparent!important;color:var(--maaref-green)!important;font-size:25px!important;padding:3px 6px!important}
+ #customerMenuToggle{display:none!important}
+ .customer-session-tools{display:none!important}
+ .top-discovery-section{margin:18px 0 16px;padding:0!important}
+ .top-discovery-section>.section-heading{display:none!important}
+ #sectorButtons.maaref-home-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+ #sectorButtons .sector{position:relative;min-width:0;min-height:116px;padding:10px 4px 9px;border:1px solid #e7edef;border-radius:20px;background:linear-gradient(145deg,#fff,#f1f5f7);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;text-decoration:none;box-shadow:0 4px 12px #123b2c0c}
+ #sectorButtons .sector span{font-size:36px;line-height:1.1;color:#0a9b54}
+ #sectorButtons .sector strong{font-size:12px;line-height:1.35;color:#142c23;font-weight:900}
+ #sectorButtons .sector small{font-size:9px;color:#8a968f}
+ #sectorButtons .sector.active{background:linear-gradient(145deg,#c7f4d5,#a8e8c1);border-color:#9ce0b6}
+ #sectorButtons .sector:active{transform:scale(.97)}
+ .maaref-promo-banner{position:relative;display:flex;align-items:center;min-height:170px;margin:20px 0 24px;padding:18px 16px;border-radius:24px;overflow:hidden;background:linear-gradient(115deg,#078a4c,#00623d 75%,#00a55c);color:#fff;box-shadow:0 8px 22px #0b4b3022}
+ .maaref-promo-banner .hero-copy{position:relative;z-index:2;width:60%}
+ .maaref-promo-banner .hero-kicker{font-size:10px;color:#c7f1d8}
+ .maaref-promo-banner h1{font-size:26px;line-height:1.25;margin:8px 0;color:#fff}
+ .maaref-promo-banner h1 em{color:var(--maaref-gold);font-style:normal}
+ .maaref-promo-banner p{font-size:11px;line-height:1.6;color:#e1f4e9;margin:0 0 10px}
+ .maaref-promo-banner .hero-actions{display:flex;gap:7px;flex-wrap:wrap}
+ .maaref-promo-banner .hero-actions a{padding:8px 10px;border-radius:13px;background:#fff;color:#087b4b;font-size:10px;font-weight:900;text-decoration:none}
+ .maaref-promo-art{position:absolute;left:0;right:auto;top:0;bottom:0;width:42%;display:flex!important;align-items:center;justify-content:center;background:radial-gradient(circle at 45% 50%,#ffffff2c,transparent 65%)}
+ .maaref-promo-art>span{font-size:78px;filter:drop-shadow(0 8px 5px #003c2744)}
+ .maaref-promo-art small{position:absolute;bottom:12px;left:8px;font-size:9px;color:#fff}
+ .market-promo-strip{display:none!important}
+ #platformAdHomeList{margin:0 0 12px}
+ #marketPromotions{margin:18px 0}
+ #marketPromotions>.section-heading h2{font-size:19px}
+ #marketPromotions>.section-heading p{display:none}
+ .customer-food-home{display:block!important;margin:20px 0 26px;border:0;background:transparent}
+ .customer-food-home>summary{display:flex;justify-content:space-between;align-items:center;padding:0 2px 12px;color:#124a34;font-weight:900;font-size:19px;list-style:none}
  .customer-food-home>summary::-webkit-details-marker{display:none}
- .customer-food-home>summary span{font-size:12px;color:#167451}
+ .customer-food-home>summary span{font-size:12px;color:#087b4b}
  #restaurantCatalog{margin:0;padding:0}
  #restaurantCatalog>h2,#restaurantCatalog>p{display:none}
  #restaurantCatalog .restaurant-discovery-tools{margin:0 0 10px}
- #restaurantMenuList{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- #restaurantMenuList .card{padding:0;overflow:hidden;border-radius:17px}
+ #restaurantMenuList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+ #restaurantMenuList .card{padding:0;overflow:hidden;border-radius:19px;border:1px solid #e4e9e7;background:#fff;box-shadow:0 5px 14px #163c2d12}
  #restaurantMenuList .card h3{font-size:14px}
  #restaurantMenuList .card .actions{padding:0 10px 10px}
- .market-bottom-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;position:fixed;z-index:120;bottom:0;right:0;left:0;background:#fff;border-top:1px solid #dfe9e2;padding:7px 4px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -5px 20px #10251f12}
- .market-bottom-nav a{min-height:54px;border-radius:13px}
- .market-bottom-nav a[href="#"]{background:#e5f4eb;color:#08784d}
+ .market-bottom-nav.maaref-reference-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;position:fixed;z-index:120;bottom:0;right:0;left:0;background:#fff;border-top:1px solid #e4eae7;padding:7px 4px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -5px 20px #10251f12}
+ .market-bottom-nav.maaref-reference-nav a,.market-bottom-nav.maaref-reference-nav button{display:flex;min-width:0;min-height:59px;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:#59665f;font-size:10px;font-weight:800;background:transparent;border:0;padding:4px 1px;border-radius:15px}
+ .market-bottom-nav.maaref-reference-nav b{font-size:23px;line-height:1.2}
+ .market-bottom-nav.maaref-reference-nav .maaref-nav-cart{background:var(--maaref-green);color:#fff;transform:translateY(-8px);box-shadow:0 4px 12px #087b4b44}
+ .market-bottom-nav.maaref-reference-nav .active{color:#087b4b}
  .maaref-ai-widget{display:none!important}
+ #mn-root{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 18px)!important;left:14px!important;right:auto!important;z-index:130!important}
+ #mn-bell{padding:7px 9px!important;border-radius:50%!important;font-size:18px!important;box-shadow:none!important;background:#ffffff20!important;border:1px solid #ffffff45!important}
+ #mn-bell .mn-bell-label{display:none!important}
+ #mn-panel{top:48px!important;left:0!important}
 }
 @media(max-width:420px){
- #sectorButtons.discovery-grid{gap:7px}
- #sectorButtons .sector{min-height:108px;padding:9px 4px}
- #sectorButtons .sector span{font-size:27px}
- #sectorButtons .sector strong{font-size:11px}
+ #sectorButtons.maaref-home-grid{gap:7px}
+ #sectorButtons .sector{min-height:104px;border-radius:17px}
+ #sectorButtons .sector span{font-size:31px}
+ #sectorButtons .sector strong{font-size:10px}
+ .maaref-promo-banner{min-height:158px}
+ .maaref-promo-banner h1{font-size:23px}
+ .maaref-promo-art>span{font-size:67px}
  #restaurantMenuList{grid-template-columns:1fr}
+}
+@media(min-width:761px){
+ .maaref-market-header .maaref-header-inner{display:flex;align-items:center;justify-content:space-between}
+ .maaref-header-search{max-width:480px}
+ .maaref-brand{color:var(--maaref-green)}
 }
 </style>
 <!-- maaref-preview-refresh-20261216: deploy latest integration preview -->
