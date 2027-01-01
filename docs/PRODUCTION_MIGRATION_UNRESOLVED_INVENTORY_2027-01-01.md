@@ -8,17 +8,18 @@ Branch: `feature/maaref-takata-experience-20261231`.
 ## Counts
 
 - Production ledger versions: **420**
-- Branch SQL migration files: **358**
-- Exact version overlap: **254**
-- Production versions missing from branch: **166**
-- Branch-only migration files: **104**
-- Missing production versions with a same-name branch candidate: **2**
-- Missing production versions with no same-name branch candidate: **164**
+- Branch SQL migration files: **367**
+- Exact version overlap: **262**
+- Production versions missing from branch: **158**
+- Branch-only migration files: **105**
+- Missing production versions with a same-name branch candidate: **3**
+- Missing production versions with no same-name branch candidate: **155**
 
-Same-name candidates do not prove SQL equivalence. Known order exceptions:
+Same-name candidates do not prove SQL equivalence. Known exceptions:
 - `20261213125007_harden_temp_courier_and_bus_wallet_rpc_search_path` is retained at branch version `20261213141000`, after `restore_temp_courier_tracking_and_booking_actions`.
-- `20261213171451` is recorded with a timestamp-prefixed ledger name; its equivalent branch migration remains at `20261213183300`, after branch-specific support RPC changes.
-- `20261202231438_guard_notification_dispatch_secret` is intentionally excluded: it calls `cron.alter_job(job_id := 2)`, while the production job ID is not created by any migration in the hosted ledger. The branch forward replacement at `20261203050000` manages the job by stable name.
+- `20261206135450_harden_platform_admin_and_temp_courier_rpc_search_paths` is retained at branch version `20261213140975`, after the snapshot and temp-courier function restoration.
+- `20261202231438_guard_notification_dispatch_secret` is intentionally excluded: it calls `cron.alter_job(job_id := 2)`, while no migration in the hosted ledger creates that numeric job. The branch forward replacement at `20261203050000` manages the job by stable name.
+- `20261213171451` has a timestamp-prefixed production ledger name; its equivalent branch migration remains at `20261213183300`, after branch-specific support RPC changes.
 
 ## Production versions missing from the branch
 
@@ -88,8 +89,6 @@ Same-name candidates do not prove SQL equivalence. Known order exceptions:
 | 20261204004538 | `temp_courier_duration_consistency_constraint` | — |
 | 20261204004735 | `temp_courier_service_area_filter_and_application_alerts` | — |
 | 20261204004822 | `temp_courier_booking_notifications_by_service_area` | — |
-| 20261204055247 | `create_platform_ad_campaigns` | — |
-| 20261204055542 | `harden_platform_ad_event_rpc` | — |
 | 20261206022010 | `enforce_scoped_bus_and_city_staff_permissions` | — |
 | 20261206023859 | `add_role_aware_supervisor_app_access` | — |
 | 20261206024308 | `enforce_staff_support_and_safety_permissions` | — |
@@ -110,13 +109,7 @@ Same-name candidates do not prove SQL equivalence. Known order exceptions:
 | 20261206101252 | `bus_trip_commission_rate_snapshot` | — |
 | 20261206101914 | `bus_admin_driver_levels_overview` | — |
 | 20261206121252 | `restrict_anon_access_to_admin_security_definer_rpcs` | — |
-| 20261206121630 | `propose_negotiated_agreement_rpc` | — |
-| 20261206121653 | `harden_propose_negotiated_agreement_validation` | — |
-| 20261206135357 | `harden_temp_courier_booking_list_search_path` | — |
-| 20261206135450 | `harden_platform_admin_and_temp_courier_rpc_search_paths` | — |
-| 20261206135543 | `harden_temp_courier_sos_rpc_search_path` | — |
-| 20261206140145 | `allow_support_read_staff_to_open_courier_support_chat` | — |
-| 20261206140643 | `snapshot_missing_frontend_rpc_definitions` | — |
+| 20261206135450 | `harden_platform_admin_and_temp_courier_rpc_search_paths` | `20261213140975_harden_platform_admin_and_temp_courier_rpc_search_paths.sql` |
 | 20261212145728 | `admin_dashboard_select_policies` | — |
 | 20261212152517 | `revoke_direct_access_to_platform_admins` | — |
 | 20261212204342 | `restaurant_requests_courier_only_when_ready` | — |
@@ -231,6 +224,7 @@ These files have version IDs absent from the live production ledger. Each requir
 | 20261213115315 | `make_my_courier_campaign_progress_invoker` | `20261213115315_make_my_courier_campaign_progress_invoker.sql` |
 | 20261213115420 | `make_my_delivery_company_applications_invoker` | `20261213115420_make_my_delivery_company_applications_invoker.sql` |
 | 20261213140950 | `restore_temp_courier_tracking_and_booking_actions` | `20261213140950_restore_temp_courier_tracking_and_booking_actions.sql` |
+| 20261213140975 | `harden_platform_admin_and_temp_courier_rpc_search_paths` | `20261213140975_harden_platform_admin_and_temp_courier_rpc_search_paths.sql` |
 | 20261213141000 | `harden_temp_courier_and_bus_wallet_rpc_search_path` | `20261213141000_harden_temp_courier_and_bus_wallet_rpc_search_path.sql` |
 | 20261213143000 | `allow_delivery_handoff_to_individual_requester` | `20261213143000_allow_delivery_handoff_to_individual_requester.sql` |
 | 20261213150398 | `admin_reports_and_courier_reads` | `20261213150398_admin_reports_and_courier_reads.sql` |
