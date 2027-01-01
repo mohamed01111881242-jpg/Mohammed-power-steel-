@@ -109,7 +109,7 @@ begin
  begin
   perform public.sports_create_booking(
    current_setting('test.court_id')::uuid,'2030-01-07 10:15:00+02'::timestamptz,
-   '2030-01-07 11:15:00+02'::timestamptz,'off-grid attempt'
+   '2030-01-07 11:15:00+02'::timestamptz,'Test Customer','01000000001','off-grid attempt'
   );
   raise exception 'Off-grid booking unexpectedly succeeded';
  exception when others then
@@ -118,7 +118,7 @@ begin
 end $$;
 select public.sports_create_booking(
  current_setting('test.court_id')::uuid,'2030-01-07 10:00:00+02'::timestamptz,
- '2030-01-07 11:00:00+02'::timestamptz,'first customer'
+ '2030-01-07 11:00:00+02'::timestamptz,'Test Customer One','01000000001','first customer'
 ) as booking_id \gset
 select set_config('test.booking_id', :'booking_id', true);
 do $
@@ -126,7 +126,7 @@ begin
  begin
   perform public.sports_create_booking(
    current_setting('test.court_id')::uuid,'2030-01-07 10:00:00+02'::timestamptz,
-   '2030-01-07 11:00:00+02'::timestamptz,'overlap while support review'
+   '2030-01-07 11:00:00+02'::timestamptz,'Test Customer Two','01000000002','overlap while support review'
   );
   raise exception 'Overlapping support-review booking unexpectedly succeeded';
  exception when sqlstate '23P01' then
@@ -157,7 +157,7 @@ begin
  begin
   perform public.sports_create_booking(
    current_setting('test.court_id')::uuid,'2030-01-07 10:00:00+02'::timestamptz,
-   '2030-01-07 11:00:00+02'::timestamptz,'overlap attempt'
+   '2030-01-07 11:00:00+02'::timestamptz,'Test Customer Two','01000000002','overlap attempt'
   );
   raise exception 'Overlapping booking unexpectedly succeeded';
  exception when sqlstate '23P01' then
@@ -166,7 +166,7 @@ begin
 end $$;
 select public.sports_create_booking(
  current_setting('test.court_id')::uuid,'2030-01-07 11:00:00+02'::timestamptz,
- '2030-01-07 12:00:00+02'::timestamptz,'adjacent booking'
+ '2030-01-07 12:00:00+02'::timestamptz,'Test Customer Two','01000000002','adjacent booking'
 ) as adjacent_booking_id \gset
 select set_config('test.adjacent_booking_id', :'adjacent_booking_id', true);
 reset role;
@@ -246,7 +246,7 @@ begin
  begin
   perform public.sports_create_booking(
    current_setting('test.court_id')::uuid,'2030-01-07 12:00:00+02'::timestamptz,
-   '2030-01-07 13:00:00+02'::timestamptz,'blackout attempt'
+   '2030-01-07 13:00:00+02'::timestamptz,'Test Customer Two','01000000002','blackout attempt'
   );
   raise exception 'Booking during blackout unexpectedly succeeded';
  exception when others then
@@ -311,7 +311,7 @@ begin
  begin
   perform public.sports_create_booking(
    current_setting('test.court_id')::uuid,'2030-01-07 13:00:00+02'::timestamptz,
-   '2030-01-07 14:00:00+02'::timestamptz,'must be rejected while disabled');
+   '2030-01-07 14:00:00+02'::timestamptz,'Test Customer Two','01000000002','must be rejected while disabled');
   raise exception 'New booking unexpectedly succeeded while sports was disabled';
  exception when sqlstate '55000' then
   null;
