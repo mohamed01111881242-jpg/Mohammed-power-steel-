@@ -32,10 +32,10 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Check out latest integration preview
+      - name: Check out current main preview
         uses: actions/checkout@v4
         with:
-          ref: integration/maaref-release
+          ref: main
           path: preview-source
 
       - name: Check out commercial release preview
@@ -52,7 +52,6 @@ jobs:
           rsync -av --exclude='.git' --exclude='.github' --exclude='_site' --exclude='preview-source' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README.md' --exclude='WHATSAPP_LOGIN_SETUP.md' preview-source/ _site/preview/
           rsync -av --exclude='.git' --exclude='.github' --exclude='_site' --exclude='preview-source' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README.md' --exclude='WHATSAPP_LOGIN_SETUP.md' ./ _site/
           rsync -av --exclude='.git' --exclude='.github' --exclude='_site' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README.md' --exclude='WHATSAPP_LOGIN_SETUP.md' commercial-source/ _site/preview-commercial/
-          # Keep an unapproved custom-domain CNAME out of the Pages artifact.
           rm -f _site/CNAME
           cat > _site/customer-preview.html <<'HTML'
           <!doctype html>
