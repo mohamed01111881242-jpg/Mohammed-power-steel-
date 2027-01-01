@@ -13,9 +13,9 @@ After exact source reconciliation:
 
 - Production migration ledger: **420** versions.
 - Release-work branch: **340** SQL migration files.
-- Exact version overlap: **205**.
-- Production versions still absent from the branch: **215**.
-- Branch versions not present in production: **135**.
+- Exact version overlap: **230**.
+- Production versions still absent from the branch: **190**.
+- Branch versions not present in production: **110**.
 
 The branch initially had 338 files and 162 exact version overlaps after the prior commercial source recovery.
 
@@ -25,10 +25,10 @@ There were 86 production-missing versions for which a branch file with the same 
 
 - **28** candidates were byte-for-byte identical to the hosted SQL body.
 - **14** additional candidates differed only in leading/trailing whitespace; their internal SQL content matched exactly after trimming outer whitespace.
-- **44** candidates contain actual SQL-body differences and were deliberately not renamed or substituted.
-- The 42 exact/whitespace-only hosted versions were restored using the exact production version IDs and the hosted SQL bodies.
-- They replaced 41 shifted branch files because the production ledger contains two identical, idempotent `harden_timeline_insert_audit_triggers` entries at separate versions; both hosted entries were preserved.
-- A separate missing dependency, `20261214145008_restaurant_pickup_location_and_delivery_status_v1`, was recovered byte-for-byte from the production ledger after the new runtime role test exposed that `public.restaurant_pickup_locations` was absent from the branch replay. It creates the restaurant pickup-location table and its scoped RPCs.
+- **24** additional candidates were token-equivalent after conservative SQL normalization (comments and whitespace/case outside quoted literals; dollar-quoted function bodies preserved); the exact hosted bodies were restored.
+- **19** candidates contain actual SQL-token differences and were deliberately not renamed or substituted.
+- The 66 same-name hosted versions (28 byte-exact + 14 outer-whitespace-only + 24 token-equivalent) were restored using the exact production version IDs and hosted SQL bodies. They replaced 65 shifted branch files because the production ledger contains two identical, idempotent `harden_timeline_insert_audit_triggers` entries at separate versions; both hosted entries were preserved.
+- Two additional production migrations with no same-name branch source were recovered byte-for-byte from the production ledger: `20261214145008_restaurant_pickup_location_and_delivery_status_v1` and `20261127174514_whatsapp_inbox_foundation`. The pickup migration restores `public.restaurant_pickup_locations`; the WhatsApp foundation must precede the conversation-history migration.
 
 Verified exact versions restored:
 
@@ -83,7 +83,37 @@ Additional whitespace-only matches restored:
 | 20261213162433 | restrict_delivery_rpc_execution_to_authenticated |
 | 20261227232834 | fail_closed_platform_feature_controls |
 
-The additional exact production dependency restored:
+
+Additional token-equivalent hosted migrations restored:
+
+| Production version | Migration |
+|---|---|
+| 20261129035352 | lock_used_platform_owner_bootstrap |
+| 20261201203705 | delivery_partner_coverage_and_offer_flow |
+| 20261201203754 | external_dispatch_quota_exemption |
+| 20261201203824 | intercity_partner_coverage |
+| 20261201203950 | atomic_external_request_creation |
+| 20261201204045 | restrict_external_request_rpc |
+| 20261201204229 | sequential_restaurant_partner_dispatch |
+| 20261201204306 | remove_legacy_external_route_rpc |
+| 20261201204659 | maaref_ai_reports |
+| 20261201204832 | maaref_ai_customer_reports |
+| 20261201204950 | maaref_courier_reports |
+| 20261201205038 | correct_courier_report_statuses |
+| 20261205233013 | notify_admins_on_courier_support_replies |
+| 20261212174654 | restaurant_menu_price_options |
+| 20261213114041 | secure_platform_courier_profile_self_read_invoker |
+| 20261213114129 | make_organization_weekly_hours_invoker |
+| 20261213114155 | make_restaurant_weekly_hours_invoker |
+| 20261213114312 | make_my_platform_courier_hours_invoker |
+| 20261213114421 | make_my_bus_support_threads_invoker |
+| 20261213125007 | harden_temp_courier_and_bus_wallet_rpc_search_path |
+| 20261213125147 | default_push_notifications_off_until_device_registered |
+| 20261213154529 | protect_submitted_courier_handoff_proof_files |
+| 20261213162141 | remove_legacy_restaurant_delivery_rpc_overload |
+| 20261213173201 | fix_platform_courier_dispatch_acceptance_sequence |
+
+The additional exact production dependencies restored:
 
 | Production version | Migration |
 |---|---|
@@ -105,9 +135,9 @@ The experience workflow then exposed stale static-test paths that still referenc
 
 ## Remaining reconciliation work
 
-1. Review the 58 same-name candidates whose source SQL differs from hosted production SQL. A filename match is not sufficient to rename or replay them.
-2. Recover or account for the 172 production versions that have no same-name source file in the release-work branch.
-3. Review the 149 branch-only migration versions and determine which are true forward migrations, alternate histories, or superseded files.
+1. Review the 19 same-name candidates whose SQL tokens differ from hosted production SQL. A filename match is not sufficient to rename or replay them.
+2. Recover or account for the 171 production versions that have no same-name source file in the release-work branch.
+3. Review the 110 branch-only migration versions and determine which are true forward migrations, alternate histories, or superseded files.
 4. Extend runtime commercial authorization tests across tenant owner/admin/member, reseller, platform owner, support L1/L2, unrelated authenticated user, and anon.
 5. Compare security-critical function bodies and grants after the canonical replay.
 6. Review PR #131 base-branch relationship and release promotion plan.
@@ -120,7 +150,7 @@ Added `supabase/tests/commercial-tenant-role-matrix.test.sql` and wired it into 
 - an owner in tenant A cannot read tenant B's branch dashboard;
 - a tenant owner with `tenant.manage_restaurants` but without `tenant.manage_branches` cannot read the branch dashboard or create a branch.
 
-The role-matrix run exposed the missing `restaurant_pickup_locations` dependency; its exact hosted migration has now been restored. A fresh full replay including the additional 15 restored versions and this runtime test is running; its result must be checked before treating this role-matrix gate as passed.
+The role-matrix run exposed two missing hosted dependencies: `restaurant_pickup_locations` and `whatsapp_inbox`. Both exact production migrations have now been restored in their correct historical order. The role-matrix test passed on run [53122709258](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/53122709258). A fresh full replay including the further 24 token-equivalent migrations is queued/running; its result must be checked before treating the latest migration inventory as validated.
 
 ## Release gate
 
