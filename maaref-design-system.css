@@ -5,7 +5,7 @@
  --maaref-line:#e3ebe6;--maaref-surface:#fff;--maaref-bg:#f5f8f7;
  --green:var(--maaref-green);--g:var(--maaref-green);--dark:var(--maaref-green-deep);
  --d:var(--maaref-green-deep);--bg:var(--maaref-bg);--ink:var(--maaref-ink);
- --muted:var(--maaref-muted);--line:var(--maaref-line);--red:var(--maaref-green);--red2:var(--maaref-green-deep);--gold:var(--maaref-gold);
+ --muted:var(--maaref-muted);--line:var(--maaref-line);--maaref-danger:#b4232a;--maaref-danger-strong:#8f171e;--gold:var(--maaref-gold);
 }
 html{scroll-behavior:smooth}
 body{background:var(--maaref-bg)}
