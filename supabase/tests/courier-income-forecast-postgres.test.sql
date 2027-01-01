@@ -114,7 +114,7 @@ end $$;
 reset role;
 -- A payout reservation must be rechecked after acquiring the per-courier lock.
 insert into public.platform_courier_payout_requests(courier_user_id,amount_egp,status)
-values('00000000-0000-4000-8000-000000000001',150,'pending');
+values('00000000-0000-4000-8000-000000000001',100,'pending');
 do $$
 begin
  begin
