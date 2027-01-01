@@ -248,7 +248,7 @@ begin
  if not found or not private.has_org_role(v_dispute.organization_id,array['owner','admin','manager']) then
   raise exception 'الاعتراض غير موجود أو لا تملك صلاحية مراجعته' using errcode='42501';
  end if;
- if p_decision not in ('uphold','reverse') then
+ if p_decision is null or p_decision not in ('uphold','reverse') then
   raise exception 'قرار الاعتراض غير صالح' using errcode='22023';
  end if;
  if v_dispute.status<>'open' then
