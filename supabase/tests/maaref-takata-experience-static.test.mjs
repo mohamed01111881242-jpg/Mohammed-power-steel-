@@ -315,7 +315,7 @@ assert.match(wholesaleDealsMigration, /delivery_task_id uuid references public\.
 assert.match(platformDealsPostgresTest, /Maaref order was dispatched without a linked delivery task/, 'PostgreSQL test must cover dispatch without a real task');
 
 const courierShiftGuard = readFileSync('supabase/migrations/20270101100000_prevent_overlapping_courier_shift_approvals.sql', 'utf8');
-assert.match(courierShiftGuard, /pg_advisory_xact_lock[\\s\\S]*?order by x\\.user_id/,
+assert.match(courierShiftGuard, /order by x\\.user_id[\\s\\S]*?pg_advisory_xact_lock/,
   'concurrent shift approvals must serialize locks in deterministic courier order');
 assert.match(courierShiftGuard, /s\\.status='approved'[\\s\\S]*?s\\.starts_at<v_request\\.ends_at[\\s\\S]*?s\\.ends_at>v_request\\.starts_at/,
   'shift approval must reject overlapping already-approved shifts');
