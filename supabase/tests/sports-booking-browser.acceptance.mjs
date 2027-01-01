@@ -87,9 +87,15 @@ try{
  assert.ok([401,403].includes(deniedCancellationPolicy.status),'facility owner must not change platform cancellation policy');
  await adminPage.locator('#freeCancelHours').fill('24');
  await adminPage.locator('#saveCancelPolicy').click();
- await adminPage.locator('#message').getByText('تم حفظ مهلة الإلغاء',{exact:false}).waitFor({timeout:15000});
- cancellationPolicy=await request('/rest/v1/rpc/sports_admin_get_booking_cancellation_policy',{method:'POST',token:platformAdmin.token,body:{}});
- assert.equal(Number(cancellationPolicy[0].free_cancel_hours),24,'test must restore the default cancellation policy');
+ // The previous success message can still be visible from the 36-hour save.
+ // Wait for the persisted RPC value, not a stale UI message, before asserting restoration.
+ let restored=false;
+ for(let attempt=0;attempt<40;attempt++){
+  cancellationPolicy=await request('/rest/v1/rpc/sports_admin_get_booking_cancellation_policy',{method:'POST',token:platformAdmin.token,body:{}});
+  if(Number(cancellationPolicy[0]?.free_cancel_hours)===24){restored=true;break;}
+  await new Promise(resolve=>setTimeout(resolve,100));
+ }
+ assert.ok(restored,'test must wait until the default cancellation policy is restored to 24 hours');
  await adminPage.locator('#adminList [data-approve="'+facilityId+'"]').waitFor({timeout:15000});
  await adminPage.locator('#adminList [data-approve="'+facilityId+'"]').click();
  await adminPage.locator('#message').getByText('تم اعتماد المركز.',{exact:false}).waitFor({timeout:15000});
