@@ -6,6 +6,7 @@ on:
       - feature/maaref-takata-experience-20261231
     paths:
       - "supabase/migrations/**"
+      - "supabase/tests/commercial-production-security-contract.test.sql"
       - ".github/workflows/maaref-full-migration-replay.yml"
   workflow_dispatch:
 
