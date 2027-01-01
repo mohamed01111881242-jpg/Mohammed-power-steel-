@@ -31,6 +31,12 @@
 14. Leagues/tournaments, fixtures, standings, results and referee operations.
 15. Player profiles, ratings, local groups and sports community.
 
+## Production-side read-only check — 2027-01-01
+
+- The Supabase project configured by the current sports pages has no sports booking tables and no `sports_bookings` feature-control row in production. The production migration history also does not contain the sports booking migrations from this branch.
+- The production `maaref_push_subscriptions` table currently has 0 registered devices. Real push delivery therefore cannot be accepted yet.
+- These checks were read-only. No production migrations, table writes, feature toggles or deployment changes were made.
+
 ## Latest PR #137 changes — 2027-01-01
 
 - New booking requests enter `support_review`; support must contact and confirm the player before the venue receives the request.
