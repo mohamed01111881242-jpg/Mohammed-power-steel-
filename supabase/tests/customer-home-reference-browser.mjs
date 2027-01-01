@@ -23,9 +23,12 @@ try {
   assert.ok(headerBox && headerBox.height >= 120, 'mobile header must have the full approved two-row hierarchy');
   const firstTileBox = await page.locator('#sectorButtons .sector').first().boundingBox();
   assert.ok(firstTileBox && firstTileBox.height >= 95, 'service tiles must have a substantial, consistent touch target');
-  const heroStyle = await page.locator('.maaref-promo-banner').evaluate(el => ({ display: getComputedStyle(el).display, minHeight: parseFloat(getComputedStyle(el).minHeight) }));
-  assert.equal(heroStyle.display, 'grid', 'food promotion must use the two-column artwork layout');
-  assert.ok(heroStyle.minHeight >= 185, 'food promotion must have the reference banner height');
+  const heroStyle = await page.locator('.maaref-promo-banner').evaluate(el => ({ display: getComputedStyle(el).display, height: el.getBoundingClientRect().height, columns: getComputedStyle(el).gridTemplateColumns.split(' ').length }));
+  assert.equal(heroStyle.display, 'grid', 'food promotion must use a structured artwork layout');
+  assert.equal(heroStyle.columns, 2, 'food promotion must balance copy and artwork in two columns');
+  assert.ok(heroStyle.height >= 185, 'food promotion must have enough real height for copy and actions');
+  const mobileLayout = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+  assert.ok(mobileLayout.content <= mobileLayout.viewport + 1, 'mobile storefront must not overflow horizontally');
   assert.equal(await page.locator('.maaref-promo-art').isVisible(), true, 'food artwork must be visible');
   assert.match(await page.locator('#customerFoodHome > summary').innerText(), /المطاعم الأكثر طلبًا/, 'restaurant discovery must use the approved popular restaurants heading');
   const navPosition = await page.locator('.market-bottom-nav').evaluate(el => getComputedStyle(el).position);
