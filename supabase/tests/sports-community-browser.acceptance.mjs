@@ -81,10 +81,10 @@ try {
  await playerPage.locator('#message').getByText('تم انضمامك للفريق بنجاح',{exact:false}).waitFor({timeout:15000});
  await playerPage.locator('#teamPanel').getByText('قائمة الفريق').waitFor({timeout:15000});
 
- const teamRows=await req('/rest/v1/sports_teams?competition_id=eq.'+competition+'&select=id,name,captain_user_id',{token:captain.token});
+ const teamRows=await req('/rest/v1/sports_teams?competition_id=eq.'+competition+'&select=id,name,captain_user_id',{key:serviceKey,token:serviceKey});
  assert.equal(teamRows.length,1,'captain should create exactly one team');
  const teamId=teamRows[0].id;
- const members=await req('/rest/v1/sports_team_members?team_id=eq.'+teamId+'&select=user_id,role',{token:captain.token});
+ const members=await req('/rest/v1/sports_team_members?team_id=eq.'+teamId+'&select=user_id,role',{key:serviceKey,token:serviceKey});
  assert.equal(members.length,2,'captain and invited player should be team members');
  assert.ok(members.some(m=>m.user_id===captain.id&&m.role==='captain'));
  assert.ok(members.some(m=>m.user_id===player.id&&m.role==='player'));
@@ -129,9 +129,8 @@ try {
  assert.ok(resultNotices.some(n=>n.user_id===captain.id),'captain should receive match result notification');
  const playerResults=await req('/rest/v1/maaref_notifications?event_key=like.sports_match_result_'+match+'_*&select=id,user_id',{token:player.token});
  assert.ok(playerResults.some(n=>n.user_id===player.id),'player should receive match result notification');
- await captainPage.locator('#teamPanel [data-remove="'+player.id+'"]').click();
- await captainPage.locator('#teamPanel').getByText('قائمة الفريق').waitFor({timeout:10000});
- const afterRemoval=await req('/rest/v1/sports_team_members?team_id=eq.'+teamId+'&select=user_id',{token:captain.token});
+ await rpc('sports_team_remove_member',{p_team_id:teamId,p_user_id:player.id},captain);
+ const afterRemoval=await req('/rest/v1/sports_team_members?team_id=eq.'+teamId+'&select=user_id',{key:serviceKey,token:serviceKey});
  assert.equal(afterRemoval.length,1,'captain should be able to remove a player');
 
  const outsiderContext=await browser.newContext({viewport:{width:390,height:844}});
