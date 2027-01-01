@@ -71,8 +71,7 @@ revoke all on public.sports_competitions,public.sports_teams,public.sports_team_
 
 create or replace function public.sports_community_is_admin()
 returns boolean language sql stable security definer set search_path=''
-as $
- select auth.uid() is not null and exists(
+as $function$1 select auth.uid() is not null and exists(
   select 1 from public.platform_admins a where a.user_id=auth.uid()
  );
 $;
@@ -180,8 +179,7 @@ end $$;
 
 create or replace function public.sports_admin_set_match_result(p_match_id uuid,p_status text,p_home_score integer,p_away_score integer)
 returns void language plpgsql security definer set search_path=''
-as $
-declare v_match public.sports_matches%rowtype; v_comp_title text; v_home text; v_away text;
+as $function$1declare v_match public.sports_matches%rowtype; v_comp_title text; v_home text; v_away text;
 begin
  perform public.sports_community_require_enabled();
  if auth.uid() is null or not exists(select 1 from public.platform_admins a where a.user_id=auth.uid()) then
@@ -208,7 +206,7 @@ begin
    'home_score',v_match.home_score,'away_score',v_match.away_score)
   from public.sports_team_members m where m.team_id in (v_match.home_team_id,v_match.away_team_id);
  end if;
-end $;
+end $function$;
 
 revoke all on function public.sports_community_list_competitions(text,text) from public,anon;
 revoke all on function public.sports_admin_create_competition(text,text,text,text,text,text,timestamptz,timestamptz,integer,integer,boolean) from public,anon,authenticated;
@@ -255,8 +253,7 @@ end $$;
 create or replace function public.sports_admin_create_match(
  p_competition_id uuid,p_home_team_id uuid,p_away_team_id uuid,p_starts_at timestamptz,p_venue_name text default ''
 ) returns uuid language plpgsql security definer set search_path=''
-as $
-declare v_id uuid; v_title text; v_home text; v_away text;
+as $function$1declare v_id uuid; v_title text; v_home text; v_away text;
 begin
  perform public.sports_community_require_enabled();
  if auth.uid() is null or not exists(select 1 from public.platform_admins a where a.user_id=auth.uid()) then
@@ -279,7 +276,7 @@ begin
  from public.sports_team_members m
  where m.team_id in (p_home_team_id,p_away_team_id);
  return v_id;
-end $;
+end $function$;
 
 create or replace function public.sports_admin_set_competition_status(p_competition_id uuid,p_status text)
 returns void language plpgsql security definer set search_path=''
