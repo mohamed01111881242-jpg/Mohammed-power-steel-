@@ -6,12 +6,12 @@ PSQL=(psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 5432 -U postgres -d maaref_cour
 # Company ledger movement must lock both source and destination membership rows.
 "${PSQL[@]}" -c "UPDATE public.courier_wallet_ledger
  SET courier_user_id='00000000-0000-4000-8000-000000000002'
- WHERE id='20000000-0000-4000-8000-000000000001';"
+ WHERE id='20000000-0000-4000-8000-000000000005';"
 
 "${PSQL[@]}" -c "BEGIN;
  UPDATE public.courier_wallet_ledger
  SET courier_user_id='00000000-0000-4000-8000-000000000003'
- WHERE id='20000000-0000-4000-8000-000000000001';
+ WHERE id='20000000-0000-4000-8000-000000000005';
  SELECT pg_sleep(2);
  COMMIT;" >/tmp/maaref-company-ledger-lock.log 2>&1 &
 company_pid=$!
