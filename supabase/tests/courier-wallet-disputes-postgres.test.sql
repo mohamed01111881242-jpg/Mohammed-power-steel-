@@ -269,6 +269,15 @@ begin
   where e.id='31000000-0000-4000-8000-000000000001' and e.dispute_id=v_dispute and e.dispute_status='open') then
   raise exception 'free courier dispute metadata was not returned by the wallet list';
  end if;
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+ begin
+  perform public.admin_review_platform_courier_payout(
+   '32000000-0000-4000-8000-000000000001','paid','صرف بعد الاعتراض'
+  );
+  raise exception 'approved free courier payout was unexpectedly paid while disputed credit made reservations exceed balance';
+ exception when check_violation then null;
+ end;
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
 end $$;
 
 -- The database payout guard must not allow a withdrawal funded by a disputed earning.
@@ -300,6 +309,14 @@ begin
  if (public.get_my_platform_courier_wallet_summary()->>'available_balance')::numeric<>45 then
   raise exception 'upheld platform credit must return to spendable balance';
  end if;
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+ perform public.admin_review_platform_courier_payout(
+  '32000000-0000-4000-8000-000000000001','paid','تم الصرف بعد تسوية الاعتراض'
+ );
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+ if (public.get_my_platform_courier_wallet_summary()->>'available_balance')::numeric<>29 then
+  raise exception 'paid platform payout must remain reserved against the wallet exactly once';
+ end if;
 end $$;
 
 -- Reversing an approved platform credit marks its original row reversed; this ledger has no reversal entry_type.
@@ -316,7 +333,7 @@ begin
   where e.id='31000000-0000-4000-8000-000000000004' and e.status='reversed' and e.dispute_status='resolved_reversed') then
   raise exception 'reversed platform entry was not retained with its dispute history';
  end if;
- if (public.get_my_platform_courier_wallet_summary()->>'available_balance')::numeric<>25 then
+ if (public.get_my_platform_courier_wallet_summary()->>'available_balance')::numeric<>9 then
   raise exception 'reversed platform credit must be removed from spendable balance exactly once';
  end if;
 end $$;
