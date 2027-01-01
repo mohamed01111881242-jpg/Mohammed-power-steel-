@@ -770,6 +770,12 @@ jobs:
       - name: Verify sports customer and owner booking flows in Chromium
         run: node supabase/tests/sports-booking-browser.acceptance.mjs
 
+      - name: Verify sports community feature gate and direct-table isolation
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/sports-community-feature-control.sql
+
+      - name: Verify sports community competitions, QR joins, team isolation, capacity, results, and notifications in Chromium
+        run: node supabase/tests/sports-community-browser.acceptance.mjs
+
       - name: Archive sports booking browser evidence
         if: always()
         uses: actions/upload-artifact@v4
