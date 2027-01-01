@@ -31,6 +31,14 @@ try {
   const navPosition = await page.locator('.market-bottom-nav').evaluate(el => getComputedStyle(el).position);
   assert.equal(navPosition, 'fixed', 'five-item navigation must remain fixed to the bottom edge');
   assert.equal(await page.locator('#maarefAiWidget').isVisible(), false, 'floating assistant must not cover the approved storefront');
+  const searchDirection = await page.locator('#searchInput').evaluate(el => ({ direction: getComputedStyle(el).direction, width: el.getBoundingClientRect().width, parentDirection: getComputedStyle(el.parentElement).flexDirection }));
+  assert.equal(searchDirection.direction, 'rtl', 'header search input must be right-to-left');
+  assert.ok(searchDirection.width >= 180, 'header search must retain a usable input width on narrow phones');
+  assert.equal(searchDirection.parentDirection, 'row', 'header search must remain a single horizontal row');
+  const offerFilter = await page.locator('#marketPromotionFilters button.active').evaluate(el => ({ bg: getComputedStyle(el).backgroundColor, color: getComputedStyle(el).color }));
+  assert.notEqual(offerFilter.bg, offerFilter.color, 'active offer filter must have readable contrast');
+  const promoCta = await page.locator('.maaref-promo-banner .hero-actions a').first().evaluate(el => ({ bg: getComputedStyle(el).backgroundColor, color: getComputedStyle(el).color }));
+  assert.notEqual(promoCta.bg, promoCta.color, 'primary promotion action must have readable contrast');
   assert.equal(await page.locator('#customerRequestFold').evaluate(el => el.open), false, 'long request form must stay collapsed on the discovery home');
   assert.equal(await page.locator('#customerCommunicationFold').evaluate(el => el.open), false, 'negotiation tools must stay collapsed until requested');
   const serviceOrder = await page.locator('#sectorButtons .sector').evaluateAll(nodes => nodes.slice(0, 4).map(n => n.innerText.trim()));
