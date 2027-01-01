@@ -7,6 +7,12 @@ on:
       - integration/sports-bookings-main-20270101
     paths:
       - "supabase/migrations/**"
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - ".github/workflows/sports-bookings-isolated-replay.yml"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
       - "supabase/tests/restaurant-delivery-partner-tenant-boundary.sh"
       - "supabase/tests/restaurant-delivery-partner-sla-runtime.sh"
