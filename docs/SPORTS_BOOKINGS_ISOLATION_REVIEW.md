@@ -36,7 +36,7 @@
 - Added `sports_admin_list_bookings()`: platform-admin-only, read-only RPC, capped at 200 newest bookings, returns booking/facility/court/city/owner/customer IDs, times, amount, currency and status.
 - Added a platform-admin booking monitor to `sports-owner.html`. It does not expose the queue to facility owners and does not mutate bookings or money.
 - Added browser coverage for admin visibility and denial to a non-admin owner.
-- Added an SQL authorization regression fixture.
+- Added browser acceptance coverage for cross-facility admin visibility and non-admin denial.
 
 ## Release status
 
