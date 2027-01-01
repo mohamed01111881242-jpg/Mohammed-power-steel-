@@ -417,3 +417,8 @@ assert.match(courierForecastSql, /lock_company_courier_wallet_ledger[\\s\\S]*?pu
   'company wallet ledger postings must serialize with company payout reservations');
 assert.doesNotMatch(courierPortal, /get_platform_courier_route/,
   'all free courier route reads must use the dedicated assignment-scoped RPC');
+
+assert.match(courierForecastSql, /filter\\(where status in \\('approved','paid'\\)\\)/,
+  'pending courier earnings must not be included in spendable wallet balance');
+assert.match(courierForecastSql, /pending_entries',v_pending[\\s\\S]*?available_balance/,
+  'pending wallet activity must be reported separately from spendable balance');
