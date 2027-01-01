@@ -160,6 +160,11 @@ try {
       await search.fill('م');
       await suggestions.waitFor({ state: 'hidden' });
       const favoriteList = page.locator('#marketplaceProductList');
+      // The marketplace lives inside a collapsed customer-fold <details>.
+      // Open the real containing section before interacting with its controls.
+      const favoriteSection = page.locator('details').filter({ has: favoriteList }).first();
+      await favoriteSection.locator('summary').click();
+      await favoriteList.waitFor({ state: 'visible' });
       await page.waitForFunction(() => document.querySelector('#marketplaceProductList')?.textContent.includes('منتج اختبار المفضلة'));
       const favoriteButton = favoriteList.locator('[data-favorite-product="00000000-0000-4000-8000-000000000303"]');
       await favoriteButton.click();
