@@ -10,6 +10,7 @@ on:
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/sports-bookings-feature-enforcement.sql"
+      - "supabase/tests/sports-booking-feature-off-lifecycle.sql"
       - ".github/workflows/sports-bookings-isolated-replay.yml"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
       - "supabase/tests/restaurant-delivery-partner-tenant-boundary.sh"
