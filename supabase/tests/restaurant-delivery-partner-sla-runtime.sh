@@ -57,6 +57,17 @@ BEGIN
     RAISE EXCEPTION 'queued partner clock started before its turn';
   END IF;
 
+  -- A waiting partner must not receive an actionable inbox row or exact
+  -- customer locations while an earlier eligible partner owns the turn.
+  PERFORM set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000002',false);
+  IF EXISTS (
+    SELECT 1 FROM public.list_external_delivery_partner_requests_sla('92000000-0000-4000-8000-000000000003')
+    WHERE delivery_request_id='93000000-0000-4000-8000-000000000001'
+  ) THEN
+    RAISE EXCEPTION 'waiting partner appeared in the actionable inbox before its turn';
+  END IF;
+  PERFORM set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000001',false);
+
   UPDATE public.restaurant_external_delivery_dispatch
   SET response_deadline_at=now()-interval '1 second'
   WHERE delivery_request_id='93000000-0000-4000-8000-000000000001'
@@ -73,6 +84,13 @@ BEGIN
 
   IF a.status<>'expired' THEN
     RAISE EXCEPTION 'expired active partner was not transitioned to expired';
+  END IF;
+  PERFORM set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000001',false);
+  IF EXISTS (
+    SELECT 1 FROM public.list_external_delivery_partner_requests_sla('92000000-0000-4000-8000-000000000002')
+    WHERE delivery_request_id='93000000-0000-4000-8000-000000000001'
+  ) THEN
+    RAISE EXCEPTION 'expired partner retained an actionable inbox row';
   END IF;
   IF b.status<>'pending' OR b.turn_started_at IS NULL OR b.response_deadline_at<=now() THEN
     RAISE EXCEPTION 'next eligible partner did not receive a fresh active deadline';
@@ -142,6 +160,13 @@ BEGIN
       AND turn_started_at IS NOT NULL
   ) THEN
     RAISE EXCEPTION 'completed request activated another partner turn';
+  END IF;
+  PERFORM set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000002',false);
+  IF EXISTS (
+    SELECT 1 FROM public.list_external_delivery_partner_requests_sla('92000000-0000-4000-8000-000000000003')
+    WHERE delivery_request_id='93000000-0000-4000-8000-000000000001'
+  ) THEN
+    RAISE EXCEPTION 'completed request remained actionable in the partner inbox';
   END IF;
 END
 \$sla_terminal\$;
