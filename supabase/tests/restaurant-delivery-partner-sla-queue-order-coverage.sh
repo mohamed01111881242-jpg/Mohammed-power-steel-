@@ -13,6 +13,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DO $queue_cases$
 DECLARE
   v_request uuid := '93000000-0000-4000-8000-000000000001';
+  v_food_order uuid := '93000000-0000-4000-8000-000000000004';
   v_a uuid := '92000000-0000-4000-8000-000000000002';
   v_b uuid := '92000000-0000-4000-8000-000000000003';
   v_user_a uuid := '91000000-0000-4000-8000-000000000001';
@@ -177,9 +178,37 @@ BEGIN
     RAISE EXCEPTION 'SLA-09 acceptance implementation no longer filters expired quotes';
   END IF;
 
-  -- SLA-10: an active Maaref free-courier offer has precedence over
-  -- delivery-company dispatch. No company response clock may start until
-  -- the platform-courier assignment is no longer active.
+  -- SLA-10: use a genuinely eligible restaurant food-delivery request.
+  -- The dispatch RPC returns not_eligible unless the delivery has a ready
+  -- parent food order and a valid route snapshot; assert the real free-courier
+  -- state instead of allowing a vacuous no-op to satisfy this case.
+  INSERT INTO public.service_requests(
+    id,organization_id,created_by,request_type,title,details,city,status,is_public,
+    targeted_provider_organization_id
+  ) VALUES (
+    v_food_order,'92000000-0000-4000-8000-000000000001',
+    '91000000-0000-4000-8000-000000000001','food_order',
+    'SLA courier priority parent','Disposable ready food order','القاهرة','open',false,
+    '92000000-0000-4000-8000-000000000001'
+  ) ON CONFLICT(id) DO UPDATE SET status='open',
+    targeted_provider_organization_id=excluded.targeted_provider_organization_id;
+  INSERT INTO public.restaurant_order_operations(request_id,restaurant_organization_id,status)
+  VALUES(v_food_order,'92000000-0000-4000-8000-000000000001','ready')
+  ON CONFLICT(request_id) DO UPDATE SET status='ready';
+  UPDATE public.service_requests SET status='open',parent_request_id=v_food_order,updated_at=now()
+  WHERE id=v_request;
+  INSERT INTO public.delivery_route_details(
+    delivery_request_id,created_by,trip_type,pickup_address,pickup_latitude,pickup_longitude,
+    dropoff_address,dropoff_latitude,dropoff_longitude
+  ) VALUES (
+    v_request,'91000000-0000-4000-8000-000000000001','in_city',
+    'نقطة استلام اختبارية',30.10,31.20,'نقطة تسليم اختبارية',30.11,31.21
+  ) ON CONFLICT(delivery_request_id) DO UPDATE SET
+    pickup_latitude=excluded.pickup_latitude,pickup_longitude=excluded.pickup_longitude,
+    dropoff_latitude=excluded.dropoff_latitude,dropoff_longitude=excluded.dropoff_longitude,
+    trip_type=excluded.trip_type;
+  -- An accepted Maaref courier assignment is an unambiguous active platform
+  -- assignment and does not depend on fabricating courier eligibility.
   UPDATE public.service_requests SET status='open',updated_at=now() WHERE id=v_request;
   UPDATE public.restaurant_external_delivery_dispatch
   SET status='pending',partner_priority=1,turn_started_at=NULL,response_deadline_at=NULL
@@ -188,10 +217,14 @@ BEGIN
   SET status='pending',partner_priority=2,turn_started_at=NULL,response_deadline_at=NULL
   WHERE delivery_request_id=v_request AND delivery_organization_id=v_b;
   INSERT INTO public.platform_delivery_assignments(delivery_request_id,courier_user_id,status)
-  VALUES(v_request,v_user_a,'offered')
+  VALUES(v_request,v_user_a,'accepted')
   ON CONFLICT(delivery_request_id) DO UPDATE
-    SET courier_user_id=excluded.courier_user_id,status='offered',
-        offered_at=now(),responded_at=NULL,picked_up_at=NULL,delivered_at=NULL,updated_at=now();
+    SET courier_user_id=excluded.courier_user_id,status='accepted',
+        offered_at=now(),responded_at=now(),picked_up_at=NULL,delivered_at=NULL,updated_at=now();
+  v_result:=private.dispatch_ready_restaurant_food_order(v_request);
+  IF v_result->>'state'<>'platform_assignment_active' THEN
+    RAISE EXCEPTION 'SLA-10 fixture did not activate real Maaref courier precedence: %',v_result;
+  END IF;
   PERFORM private.refresh_restaurant_delivery_partner_sla(v_request);
   IF (SELECT count(*) FROM public.restaurant_external_delivery_dispatch
       WHERE delivery_request_id=v_request AND status='pending')<>2 THEN
