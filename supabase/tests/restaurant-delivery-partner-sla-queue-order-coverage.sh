@@ -229,6 +229,10 @@ BEGIN
   -- The dispatch RPC returns not_eligible unless the delivery has a ready
   -- parent food order and a valid route snapshot; assert the real free-courier
   -- state instead of allowing a vacuous no-op to satisfy this case.
+  -- The parent food-order insert runs its real subscription-limit trigger;
+  -- use the fixture restaurant owner identity, which is also the courier test
+  -- user, rather than a postgres session with no authenticated organization.
+  PERFORM set_config('request.jwt.claim.sub',v_user_a::text,false);
   INSERT INTO public.service_requests(
     id,organization_id,created_by,request_type,title,details,city,status,is_public,
     targeted_provider_organization_id
