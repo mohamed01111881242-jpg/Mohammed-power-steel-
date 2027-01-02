@@ -1,5 +1,5 @@
--- Enforce the sports-bookings feature switch on booking creation,
--- availability discovery, and owner-managed configuration writes.
+-- Enforce both customer-facing sector visibility and booking operation switches
+-- on booking creation and availability. Existing booking lifecycle stays available.
 -- Existing booking list/cancel/owner processing/admin approval remain available.
 
 create or replace function public.sports_guard_booking_feature()
