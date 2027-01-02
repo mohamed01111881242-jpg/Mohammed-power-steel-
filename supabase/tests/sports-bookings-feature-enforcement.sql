@@ -283,6 +283,10 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000001',true);
 select public.sports_owner_update_booking('a4000000-0000-4000-8000-000000000003','rejected','feature disabled lifecycle test');
 
+-- Switch back to the facility owner before asserting owner-only RLS behavior.
+-- The previous RPC assertion intentionally ran as the platform admin.
+select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000001',true);
+
 -- Owner reads remain available, but owner-managed inserts are blocked while off.
 do $owner_rls$
 declare v_count integer;
