@@ -143,6 +143,38 @@ reset role;
 -- the final server-side guard, independent of the caller's RPC path.
 update public.platform_feature_controls set enabled=true where feature_key='sports_bookings';
 
+-- Missing visibility configuration must fail closed even when booking operations are enabled.
+delete from public.platform_feature_controls where feature_key='sector_sports_visible';
+do $missing_visibility_switch$
+declare v_slots integer;
+begin
+  select count(*) into v_slots from public.sports_get_court_availability(
+    'a3000000-0000-4000-8000-000000000001',current_date+1);
+  if v_slots<>0 then raise exception 'TEST_FAILURE: missing visibility key did not fail closed for availability'; end if;
+  begin
+    insert into public.sports_bookings(id,court_id,customer_user_id,starts_at,ends_at,amount,status)
+    values ('a4000000-0000-4000-8000-000000000005','a3000000-0000-4000-8000-000000000001',
+      'a1000000-0000-4000-8000-000000000002',now()+interval '6 days',now()+interval '6 days 1 hour',100,'requested');
+    raise exception 'TEST_FAILURE: booking insert succeeded without a visibility key';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$missing_visibility_switch$;
+set local role anon;
+select set_config('request.jwt.claim.sub','',true);
+do $missing_visibility_public$
+declare v_facilities integer;
+begin
+  select count(*) into v_facilities from public.sports_facilities
+  where id='a2000000-0000-4000-8000-000000000001';
+  if v_facilities<>0 then raise exception 'TEST_FAILURE: public discovery was visible with missing visibility key'; end if;
+end;
+$missing_visibility_public$;
+reset role;
+insert into public.platform_feature_controls(feature_key,enabled,message)
+values ('sector_sports_visible',false,'Test fixture: sports hidden after missing-key check')
+on conflict (feature_key) do update set enabled=false, message=excluded.message;
+
 -- Booking operations alone must not expose sports while the customer sector is hidden.
 do $visibility_switch_required$
 declare v_slots integer; v_facilities integer;
