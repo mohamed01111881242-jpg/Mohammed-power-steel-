@@ -69,6 +69,7 @@ SET organization_id=excluded.organization_id,
     city=excluded.city,
     status='open',
     is_public=excluded.is_public,
+    parent_request_id=NULL,
     updated_at=now();
 
 INSERT INTO public.delivery_coverage_areas(organization_id,city,is_active)
