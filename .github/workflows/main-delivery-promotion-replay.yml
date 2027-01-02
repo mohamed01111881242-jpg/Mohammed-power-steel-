@@ -755,6 +755,24 @@ jobs:
       - name: Verify runtime three-minute SLA activation and expiry
         run: bash supabase/tests/restaurant-delivery-partner-sla-runtime.sh
 
+      - name: Diagnose restaurant partner SLA catalog before assertions
+        run: |
+          docker exec supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "
+          SELECT
+            to_regclass('public.restaurant_external_delivery_dispatch') IS NOT NULL AS dispatch_exists,
+            (SELECT relrowsecurity FROM pg_class WHERE oid=to_regclass('public.restaurant_external_delivery_dispatch')) AS dispatch_rls,
+            to_regprocedure('public.respond_external_delivery_request(uuid,uuid,boolean,text)') IS NOT NULL AS public_response_exists,
+            to_regprocedure('private.respond_external_delivery_request_without_sla(uuid,uuid,boolean,text)') IS NOT NULL AS private_response_exists,
+            to_regprocedure('private.refresh_restaurant_delivery_partner_sla(uuid)') IS NOT NULL AS refresh_exists,
+            to_regprocedure('public.list_external_delivery_partner_requests_sla(uuid)') IS NOT NULL AS list_exists,
+            has_function_privilege('authenticated',to_regprocedure('public.respond_external_delivery_request(uuid,uuid,boolean,text)'),'EXECUTE') AS auth_can_respond,
+            has_function_privilege('anon',to_regprocedure('public.respond_external_delivery_request(uuid,uuid,boolean,text)'),'EXECUTE') AS anon_can_respond,
+            has_function_privilege('service_role',to_regprocedure('private.refresh_restaurant_delivery_partner_sla(uuid)'),'EXECUTE') AS service_can_refresh,
+            has_function_privilege('authenticated',to_regprocedure('private.refresh_restaurant_delivery_partner_sla(uuid)'),'EXECUTE') AS auth_can_refresh,
+            has_function_privilege('anon',to_regprocedure('private.refresh_restaurant_delivery_partner_sla(uuid)'),'EXECUTE') AS anon_can_refresh,
+            (SELECT count(*) FROM cron.job WHERE jobname='maaref-restaurant-partner-three-minute-sla') AS named_cron_jobs,
+            (SELECT count(*) FROM cron.job WHERE jobname='maaref-restaurant-partner-three-minute-sla' AND active AND schedule='* * * * *' AND command='select private.refresh_restaurant_delivery_partner_sla(null);') AS exact_active_cron_jobs;
+          "
       - name: Verify restaurant partner SLA catalog, RLS, and least-privilege grants
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant_delivery_partner_sla_catalog_assertions.sql
 
