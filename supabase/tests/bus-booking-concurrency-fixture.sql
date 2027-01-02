@@ -44,4 +44,5 @@ on conflict(id) do nothing;
 
 -- The test intentionally starts from one free seat and two distinct customers.
 delete from public.bus_bookings where trip_id='00000000-0000-0000-0000-000000000206';
+delete from public.bus_waitlist where trip_id='00000000-0000-0000-0000-000000000206';
 update public.bus_trips set available_seats=1,status='open' where id='00000000-0000-0000-0000-000000000206';
