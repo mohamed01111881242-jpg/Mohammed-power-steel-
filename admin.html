@@ -658,7 +658,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   <label class="item" style="display:flex;align-items:center;gap:12px"><input type="checkbox" data-feature-control="delivery_orders" checked><span><strong>طلبات التوصيل</strong><small class="muted" style="display:block">السماح بطلبات الطعام والتوصيل والطرود</small></span></label>
   <label class="item" style="display:flex;align-items:center;gap:12px"><input type="checkbox" data-feature-control="bus_service" checked><span><strong>خدمة الباصات</strong><small class="muted" style="display:block">إيقاف الحجز وقائمة الانتظار وفتح رحلات جديدة</small></span></label>
   <label class="item" style="display:flex;align-items:center;gap:12px"><input type="checkbox" data-feature-control="city_requests" checked><span><strong>طلبات خدمات المدينة</strong><small class="muted" style="display:block">السماح بإرسال طلبات نبض المدينة</small></span></label>
+  <label class="item" style="display:flex;align-items:center;gap:12px"><input type="checkbox" data-feature-control="sports_bookings"><span><strong>عمليات حجوزات الملاعب</strong><small class="muted" style="display:block">السماح بطلب الحجوزات وعرض المواعيد المتاحة؛ لا يغيّر ظهور القطاع</small></span></label>
   <label class="item" style="display:flex;align-items:center;gap:12px;border:1px solid #d97706"><input type="checkbox" data-feature-control="maintenance_mode"><span><strong>إيقاف العمليات الجديدة (صيانة)</strong><small class="muted" style="display:block">يوقف العمليات الجديدة المحمية بالمفاتيح أعلاه دفعة واحدة</small></span></label>
+ </div>
+ <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px">
+  <div class="section-head"><h4 style="margin:0">التحكم في ظهور قطاعات واجهة العميل</h4><span class="pill">إعدادات مستقلة عن التشغيل</span></div>
+  <p class="muted">إخفاء القطاع يزيل مداخله من واجهة العميل فقط. إظهاره لا يفعّل الحجوزات أو الطلبات إذا كانت عمليات القطاع متوقفة. الرياضة لا تظهر إلا عند تفعيل الظهور وعمليات حجوزات الملاعب معًا.</p>
+  <div class="feature-control-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+   <label class="item" style="display:flex;align-items:center;gap:12px"><input type="checkbox" data-sector-visibility="sector_restaurant_visible" checked><span><strong>إظهار المطاعم والوجبات</strong><small class="muted" style="display:block">إظهار مدخل المطاعم والكتالوج للعميل</small></span></label>
+   <label class="item" style="display:flex;align-items:center;gap:12px"><input type="checkbox" data-sector-visibility="sector_delivery_visible" checked><span><strong>إظهار مندوب معارف والتوصيل</strong><small class="muted" style="display:block">إظهار مدخل طلب التوصيل للعميل</small></span></label>
+   <label class="item" style="display:flex;align-items:center;gap:12px"><input type="checkbox" data-sector-visibility="sector_bus_visible" checked><span><strong>إظهار الباص وحجز المقاعد</strong><small class="muted" style="display:block">إظهار روابط الباص والرحلات</small></span></label>
+   <label class="item" style="display:flex;align-items:center;gap:12px;border:1px solid #d97706"><input type="checkbox" data-sector-visibility="sector_sports_visible"><span><strong>إظهار الرياضة والملاعب</strong><small class="muted" style="display:block">مخفي افتراضيًا، ولا يظهر إلا مع تفعيل عمليات الحجوزات</small></span></label>
+  </div>
  </div>
  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px"><button type="button" id="controlSaveFeatures">حفظ وتطبيق إعدادات التشغيل</button><button type="button" class="btn-light" id="controlReloadFeatures">إعادة تحميل الحالة</button><span id="controlFeatureStatus" class="muted" aria-live="polite">جارٍ تحميل حالة الخدمات…</span></div>
 </div>
@@ -1431,7 +1442,14 @@ const ADMIN_FEATURE_CONTROLS=[
  {key:'delivery_orders',label:'طلبات التوصيل'},
  {key:'bus_service',label:'خدمة الباصات'},
  {key:'city_requests',label:'طلبات خدمات المدينة'},
- {key:'maintenance_mode',label:'وضع الصيانة'}
+ {key:'sports_bookings',label:'عمليات حجوزات الملاعب',defaultEnabled:false},
+ {key:'maintenance_mode',label:'وضع الصيانة',defaultEnabled:false}
+];
+const ADMIN_SECTOR_VISIBILITY=[
+ {key:'sector_restaurant_visible',label:'ظهور المطاعم والوجبات',defaultEnabled:true},
+ {key:'sector_delivery_visible',label:'ظهور مندوب معارف والتوصيل',defaultEnabled:true},
+ {key:'sector_bus_visible',label:'ظهور الباص وحجز المقاعد',defaultEnabled:true},
+ {key:'sector_sports_visible',label:'ظهور الرياضة والملاعب',defaultEnabled:false}
 ];
 async function loadPlatformFeatureControls(){
  const status=document.getElementById('controlFeatureStatus');
@@ -1440,16 +1458,16 @@ async function loadPlatformFeatureControls(){
  const {data,error}=await cloud.from('platform_feature_controls').select('feature_key,enabled,updated_at').order('feature_key');
  if(error){if(status)status.textContent='تعذر تحميل المفاتيح: '+error.message;throw error;}
  const map=new Map((data||[]).map(row=>[row.feature_key,row]));
- ADMIN_FEATURE_CONTROLS.forEach(feature=>{
-  const input=document.querySelector('[data-feature-control="'+feature.key+'"]');
-  if(input)input.checked=map.has(feature.key)?!!map.get(feature.key).enabled:feature.key!=='maintenance_mode';
+ const allControls=[...ADMIN_FEATURE_CONTROLS,...ADMIN_SECTOR_VISIBILITY];
+ allControls.forEach(feature=>{
+  const input=document.querySelector('[data-feature-control="'+feature.key+'"]')||document.querySelector('[data-sector-visibility="'+feature.key+'"]');
+  if(input)input.checked=map.has(feature.key)?!!map.get(feature.key).enabled:feature.defaultEnabled!==false;
  });
  const ownerHost=document.getElementById('ownerFeatureStatus');
- if(ownerHost)ownerHost.innerHTML=ADMIN_FEATURE_CONTROLS.map(feature=>{
-  const row=map.get(feature.key);
-  const label=row?(row.enabled?'مفعّلة':'متوقفة'):'غير مسجلة';
-  const color=row?(row.enabled?'#176b4a':'#a13d32'):'#68746d';
-  const bg=row?(row.enabled?'#e8f4ec':'#fff0ed'):'#eef1ef';
+ if(ownerHost)ownerHost.innerHTML=allControls.map(feature=>{
+  const row=map.get(feature.key),enabled=row?!!row.enabled:feature.defaultEnabled!==false;
+  const label=row?(enabled?'مفعّل':'مخفي / متوقف'):(enabled?'افتراضي: ظاهر / مفعّل':'افتراضي: مخفي / متوقف');
+  const color=enabled?'#176b4a':'#a13d32',bg=enabled?'#e8f4ec':'#fff0ed';
   return '<div style="padding:10px;border-radius:10px;background:'+bg+';border:1px solid #dce5de"><div style="font-size:12px;color:#58665e">'+feature.label+'</div><strong style="display:block;margin-top:5px;color:'+color+'">'+label+'</strong></div>';
  }).join('');
  if(status)status.textContent='تم تحميل '+(data||[]).length+' إعدادات تشغيل من قاعدة البيانات.';
@@ -1458,19 +1476,24 @@ async function savePlatformFeatureControls(){
  const status=document.getElementById('controlFeatureStatus');
  const button=document.getElementById('controlSaveFeatures');
  if(!cloudUser||!cloud){if(status)status.textContent='سجّل الدخول بحساب المالك أولًا.';return;}
- const rows=ADMIN_FEATURE_CONTROLS.map(feature=>{
-  const input=document.querySelector('[data-feature-control="'+feature.key+'"]');
+ const allControls=[...ADMIN_FEATURE_CONTROLS,...ADMIN_SECTOR_VISIBILITY];
+ const rows=allControls.map(feature=>{
+  const input=document.querySelector('[data-feature-control="'+feature.key+'"]')||document.querySelector('[data-sector-visibility="'+feature.key+'"]');
   const enabled=!!input?.checked;
-  return {feature_key:feature.key,enabled,message:enabled?feature.label+' متاحة حاليًا':feature.label+' متوقفة مؤقتًا بقرار الإدارة',updated_by:cloudUser.id,updated_at:new Date().toISOString()};
+  const isVisibility=ADMIN_SECTOR_VISIBILITY.some(item=>item.key===feature.key);
+  const message=isVisibility
+   ?(enabled?'قطاع '+feature.label+' ظاهر للعملاء':'قطاع '+feature.label+' مخفي من واجهة العملاء')
+   :(enabled?feature.label+' متاحة حاليًا':feature.label+' متوقفة مؤقتًا بقرار الإدارة');
+  return {feature_key:feature.key,enabled,message,updated_by:cloudUser.id,updated_at:new Date().toISOString()};
  });
- const disabled=rows.filter(r=>!r.enabled).map(r=>ADMIN_FEATURE_CONTROLS.find(f=>f.key===r.feature_key)?.label||r.feature_key);
- if(disabled.length&&!confirm('تأكيد إيقاف: '+disabled.join('، ')+'؟\nالعمليات الجديدة المرتبطة بها ستُرفض من قاعدة البيانات. الطلبات والحجوزات القائمة لن تُلغى.'))return;
+ const disabled=rows.filter(r=>!r.enabled&&ADMIN_FEATURE_CONTROLS.some(f=>f.key===r.feature_key)).map(r=>r.message);
+ if(disabled.length&&!confirm('تأكيد إيقاف العمليات التالية: '+disabled.join('، ')+'؟\\nالطلبات والحجوزات القائمة لن تُلغى.'))return;
  if(button)button.disabled=true;
- if(status)status.textContent='جارٍ حفظ وتطبيق إعدادات التشغيل…';
+ if(status)status.textContent='جارٍ حفظ إعدادات التشغيل وظهور القطاعات…';
  try{
   const {error}=await cloud.from('platform_feature_controls').upsert(rows,{onConflict:'feature_key'});
   if(error)throw error;
-  if(status)status.textContent='تم حفظ الإعدادات وتطبيقها. تم تسجيل التغييرات في سجل الإدارة.';
+  if(status)status.textContent='تم حفظ إعدادات التشغيل والظهور. تم تسجيل التغييرات في سجل الإدارة.';
   await loadPlatformFeatureControls();
  }catch(error){if(status)status.textContent='فشل حفظ الإعدادات: '+(error.message||error);}
  finally{if(button)button.disabled=false;}
