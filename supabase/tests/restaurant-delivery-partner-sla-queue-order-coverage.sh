@@ -177,6 +177,40 @@ BEGIN
     RAISE EXCEPTION 'SLA-09 acceptance implementation no longer filters expired quotes';
   END IF;
 
+  -- SLA-10: an active Maaref free-courier offer has precedence over
+  -- delivery-company dispatch. No company response clock may start until
+  -- the platform-courier assignment is no longer active.
+  UPDATE public.service_requests SET status='open',updated_at=now() WHERE id=v_request;
+  UPDATE public.restaurant_external_delivery_dispatch
+  SET status='pending',partner_priority=1,turn_started_at=NULL,response_deadline_at=NULL
+  WHERE delivery_request_id=v_request AND delivery_organization_id=v_a;
+  UPDATE public.restaurant_external_delivery_dispatch
+  SET status='pending',partner_priority=2,turn_started_at=NULL,response_deadline_at=NULL
+  WHERE delivery_request_id=v_request AND delivery_organization_id=v_b;
+  INSERT INTO public.platform_delivery_assignments(delivery_request_id,courier_user_id,status)
+  VALUES(v_request,v_user_a,'offered')
+  ON CONFLICT(delivery_request_id) DO UPDATE
+    SET courier_user_id=excluded.courier_user_id,status='offered',
+        offered_at=now(),responded_at=NULL,picked_up_at=NULL,delivered_at=NULL,updated_at=now();
+  PERFORM private.refresh_restaurant_delivery_partner_sla(v_request);
+  IF EXISTS (
+    SELECT 1 FROM public.restaurant_external_delivery_dispatch
+    WHERE delivery_request_id=v_request AND status='pending'
+      AND turn_started_at IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'SLA-10 company response clock started while Maaref courier offer was active';
+  END IF;
+  DELETE FROM public.platform_delivery_assignments WHERE delivery_request_id=v_request;
+  PERFORM private.refresh_restaurant_delivery_partner_sla(v_request);
+  IF NOT EXISTS (
+    SELECT 1 FROM public.restaurant_external_delivery_dispatch
+    WHERE delivery_request_id=v_request AND delivery_organization_id=v_a
+      AND status='pending' AND turn_started_at IS NOT NULL
+      AND response_deadline_at>now()
+  ) THEN
+    RAISE EXCEPTION 'SLA-10 company queue did not resume after Maaref courier offer ended';
+  END IF;
+
   -- SLA-16: cancelled requests cannot acquire a fresh actionable partner turn.
   UPDATE public.service_requests SET status='cancelled',updated_at=now() WHERE id=v_request;
   UPDATE public.restaurant_external_delivery_dispatch
