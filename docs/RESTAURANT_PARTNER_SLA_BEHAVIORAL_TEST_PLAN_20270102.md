@@ -73,6 +73,13 @@ The current review branch now contains additional disposable-CI assertions, pend
 
 These are newly added assertions, not yet counted as passed until the current-head workflow completes.
 
+## Latest branch-only fixes and added assertions (pending exact-head replay)
+
+- Cancellation/completion now terminalizes every pending company dispatch and clears its SLA clock. This was added after CI exposed a stale pending turn on a cancelled parent request.
+- The SLA-16 assertion now checks that no pending dispatch remains, terminal dispatches have no live clock, and the request disappears from the partner inbox.
+- SLA-10 now checks the Maaref-courier-first rule at the SLA boundary: an active platform-courier offer blocks company response clocks; removing that active assignment allows the eligible company queue to resume.
+- These latest assertions are not counted as passed until a full replay completes on the exact current branch head.
+
 ## Still open after the passing CI run
 - SLA-02: equal-priority FIFO tie-break (created_at then dispatch UUID).
 - SLA-03/04: pickup and both-endpoint intercity coverage edge cases.
