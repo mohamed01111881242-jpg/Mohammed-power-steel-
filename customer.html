@@ -949,6 +949,23 @@ async function applyCustomerSectorVisibility(){
  apply('[data-sector="delivery"],a[href*="section=delivery"],a[href*="delivery_company"]',state.sector_delivery_visible);
  apply('a[href*="bus.html"]',state.sector_bus_visible);
  apply('[data-sector="sports"]',state.sector_sports_visible&&state.sports_bookings);
+ const promo=document.querySelector('.market-promo-strip');
+ if(promo){
+  apply('a[href="#restaurantCatalog"]',state.sector_restaurant_visible);
+  apply('a[href*="delivery_company"]',state.sector_delivery_visible);
+  apply('a[href*="bus.html"]',state.sector_bus_visible);
+ }
+ const sideGroups=document.querySelectorAll('.customer-nav-group');
+ sideGroups.forEach(group=>{
+  const links=[...group.querySelectorAll('a')];
+  links.forEach(link=>{
+   const href=link.getAttribute('href')||'';
+   if(href.includes('bus.html'))link.hidden=!state.sector_bus_visible;
+   if(href.includes('section=restaurant')||href.includes('restaurantCatalog'))link.hidden=!state.sector_restaurant_visible;
+   if(href.includes('section=delivery')||href.includes('delivery_company'))link.hidden=!state.sector_delivery_visible;
+  });
+  if(links.length&&links.every(link=>link.hidden))group.hidden=true;
+ });
  const grid=document.getElementById('sectorButtons');
  if(grid){const visible=[...grid.querySelectorAll('.sector')].some(el=>!el.hidden);const section=grid.closest('#sectors');if(section)section.hidden=!visible;}
 }
