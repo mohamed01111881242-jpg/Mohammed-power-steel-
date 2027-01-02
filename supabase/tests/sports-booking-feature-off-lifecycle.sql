@@ -12,6 +12,12 @@ insert into public.platform_admins(user_id)
 
 begin;
 
+-- This suite tests the operational switch independently; public sector visibility
+-- must also be explicitly enabled for the initial availability assertions.
+insert into public.platform_feature_controls(feature_key,enabled,message)
+values ('sector_sports_visible',true,'Test fixture: sports sector visible')
+on conflict (feature_key) do update set enabled=true, message=excluded.message;
+
 -- Enable only inside this disposable test transaction so the normal booking flow can run.
 update public.platform_feature_controls set enabled=true where feature_key='sports_bookings';
 
