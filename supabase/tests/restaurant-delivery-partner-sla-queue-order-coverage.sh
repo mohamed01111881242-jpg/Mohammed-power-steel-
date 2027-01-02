@@ -193,10 +193,14 @@ BEGIN
     SET courier_user_id=excluded.courier_user_id,status='offered',
         offered_at=now(),responded_at=NULL,picked_up_at=NULL,delivered_at=NULL,updated_at=now();
   PERFORM private.refresh_restaurant_delivery_partner_sla(v_request);
+  IF (SELECT count(*) FROM public.restaurant_external_delivery_dispatch
+      WHERE delivery_request_id=v_request AND status='pending')<>2 THEN
+    RAISE EXCEPTION 'SLA-10 active Maaref courier offer did not preserve both company partners in waiting state';
+  END IF;
   IF EXISTS (
     SELECT 1 FROM public.restaurant_external_delivery_dispatch
     WHERE delivery_request_id=v_request AND status='pending'
-      AND turn_started_at IS NOT NULL
+      AND (turn_started_at IS NOT NULL OR response_deadline_at IS NOT NULL)
   ) THEN
     RAISE EXCEPTION 'SLA-10 company response clock started while Maaref courier offer was active';
   END IF;
