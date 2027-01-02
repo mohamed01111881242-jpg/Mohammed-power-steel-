@@ -2,6 +2,11 @@
 -- All fixtures and mutations are rolled back; never run against production.
 begin;
 
+-- Keep the customer-facing visibility switch independent from the booking switch.
+insert into public.platform_feature_controls(feature_key,enabled,message)
+values ('sector_sports_visible',false,'Test fixture: sports hidden')
+on conflict (feature_key) do nothing;
+
 -- Deterministic isolated users and facility fixtures.
 insert into auth.users(id,aud,role,email,encrypted_password,created_at,updated_at)
 values
@@ -137,6 +142,41 @@ reset role;
 -- Enabling the feature allows a booking to be created; the booking trigger is
 -- the final server-side guard, independent of the caller's RPC path.
 update public.platform_feature_controls set enabled=true where feature_key='sports_bookings';
+
+-- Booking operations alone must not expose sports while the customer sector is hidden.
+do $visibility_switch_required$
+declare v_slots integer; v_facilities integer;
+begin
+  if public.platform_feature_is_enabled('sports_bookings') is not true
+    or public.platform_feature_is_enabled('sector_sports_visible') is not false then
+    raise exception 'TEST_FAILURE: independent sports switches are not in the expected state';
+  end if;
+  select count(*) into v_slots from public.sports_get_court_availability(
+    'a3000000-0000-4000-8000-000000000001',current_date+1);
+  if v_slots<>0 then raise exception 'TEST_FAILURE: availability exposed while sector visibility is off'; end if;
+  begin
+    insert into public.sports_bookings(id,court_id,customer_user_id,starts_at,ends_at,amount,status)
+    values ('a4000000-0000-4000-8000-000000000004','a3000000-0000-4000-8000-000000000001',
+      'a1000000-0000-4000-8000-000000000002',now()+interval '5 days',now()+interval '5 days 1 hour',100,'requested');
+    raise exception 'TEST_FAILURE: booking insert succeeded while sector visibility is off';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$visibility_switch_required$;
+
+set local role anon;
+select set_config('request.jwt.claim.sub','',true);
+do $visibility_switch_public$
+declare v_facilities integer;
+begin
+  select count(*) into v_facilities from public.sports_facilities
+  where id='a2000000-0000-4000-8000-000000000001';
+  if v_facilities<>0 then raise exception 'TEST_FAILURE: anonymous discovery bypassed sector visibility switch'; end if;
+end;
+$visibility_switch_public$;
+reset role;
+
+update public.platform_feature_controls set enabled=true where feature_key='sector_sports_visible';
 do $enabled_availability$
 declare v_slots integer;
 begin
