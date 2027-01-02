@@ -37,6 +37,13 @@
 - The production `maaref_push_subscriptions` table currently has 0 registered devices. Real push delivery therefore cannot be accepted yet.
 - These checks were read-only. No production migrations, table writes, feature toggles or deployment changes were made.
 
+## Production read-only recheck — 2027-01-02
+
+- The active `al-maaref-platform` project reports 420 migration-history entries; its latest recorded version is `20261229232140`. This differs from the repository's 241 canonical migration files and requires a complete version/body reconciliation before any production migration plan.
+- A read-only catalog query found no base tables with `sports` in the table name and no feature-control row whose stored data references sports.
+- `maaref_push_subscriptions` contains 0 rows, so real push delivery remains untestable against registered production devices.
+- These checks were SELECT-only. No production schema, data, permissions, Auth settings, flags, or deployment were changed.
+
 ## Latest PR #137 changes — 2027-01-01
 
 - New booking requests enter `support_review`; support must contact and confirm the player before the venue receives the request.
@@ -45,7 +52,7 @@
 - The platform owner can set the free-cancellation window (default 24 hours, configurable from 0 to 720). The value is snapshotted when the venue confirms a booking; later policy edits do not rewrite already-confirmed bookings. Late cancellations are marked for operations only; no automatic fee or penalty is applied.
 - Admin booking monitoring now returns cash-collection and commission fields and provides date, city and status filters plus a live count/value/collection/commission summary.
 - Added disposable SQL/browser coverage for contact validation, support-first notifications, booking overlap protection, cancellation snapshots, late-cancellation marking, admin policy permissions, admin financial fields and filters.
-- These changes remain on the feature branch / Draft PR #137. They have not been merged, deployed, or applied to production. Latest CI must pass before release status changes.
+- These changes remain on the feature branch / Draft PR #137. They have not been merged, deployed, or applied to production. Latest branch-head CI passed on commit `c87c3f4dadac2627455f1ffb6aa9c519893b19bd`: run `53211467588` (full migration replay), `53211467621` (isolated sports replay), `53211467603` (JavaScript validation), and `53211467575` (Workers static dry-run). These results cover disposable CI only; production and field gates remain open.
 
 ## Implemented on this branch
 
