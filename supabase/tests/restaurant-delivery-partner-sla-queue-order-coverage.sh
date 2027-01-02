@@ -186,9 +186,23 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM public.restaurant_external_delivery_dispatch
     WHERE delivery_request_id=v_request AND status='pending'
-      AND turn_started_at IS NOT NULL
   ) THEN
-    RAISE EXCEPTION 'SLA-16 cancelled request activated another partner';
+    RAISE EXCEPTION 'SLA-16 cancelled request retained an actionable pending partner';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.restaurant_external_delivery_dispatch
+    WHERE delivery_request_id=v_request
+      AND status='cancelled'
+      AND (turn_started_at IS NOT NULL OR response_deadline_at IS NOT NULL)
+  ) THEN
+    RAISE EXCEPTION 'SLA-16 terminal partner dispatch retained a live SLA clock';
+  END IF;
+  PERFORM set_config('request.jwt.claim.sub',v_user_b::text,false);
+  IF EXISTS (
+    SELECT 1 FROM public.list_external_delivery_partner_requests_sla(v_b)
+    WHERE delivery_request_id=v_request
+  ) THEN
+    RAISE EXCEPTION 'SLA-16 cancelled request remained visible in the partner inbox';
   END IF;
 END
 $queue_cases$;
