@@ -9,7 +9,8 @@ security definer
 set search_path = ''
 as $$
 begin
-  if not public.platform_feature_is_enabled('sports_bookings') then
+  if not public.platform_feature_is_enabled('sports_bookings')
+    or not public.platform_feature_is_enabled('sector_sports_visible') then
     raise exception 'Sports bookings are currently unavailable' using errcode='55000';
   end if;
   return new;
