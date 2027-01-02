@@ -6,7 +6,7 @@ drop policy if exists sports_facilities_public_read on public.sports_facilities;
 create policy sports_facilities_public_read on public.sports_facilities
 for select to anon,authenticated
 using (
-  (public.platform_feature_is_enabled('sports_bookings') and public.platform_feature_is_enabled('sector_sports_visible'))
+  public.platform_feature_is_enabled('sports_bookings')
   and is_active
   and is_approved
 );
@@ -15,7 +15,7 @@ drop policy if exists sports_courts_public_read on public.sports_courts;
 create policy sports_courts_public_read on public.sports_courts
 for select to anon,authenticated
 using (
-  (public.platform_feature_is_enabled('sports_bookings') and public.platform_feature_is_enabled('sector_sports_visible'))
+  public.platform_feature_is_enabled('sports_bookings')
   and is_active
   and exists (
     select 1
@@ -30,7 +30,7 @@ drop policy if exists sports_hours_public_read on public.sports_court_hours;
 create policy sports_hours_public_read on public.sports_court_hours
 for select to anon,authenticated
 using (
-  (public.platform_feature_is_enabled('sports_bookings') and public.platform_feature_is_enabled('sector_sports_visible'))
+  public.platform_feature_is_enabled('sports_bookings')
   and exists (
     select 1
     from public.sports_courts c
@@ -46,7 +46,7 @@ drop policy if exists sports_pricing_public_read on public.sports_court_pricing;
 create policy sports_pricing_public_read on public.sports_court_pricing
 for select to anon,authenticated
 using (
-  (public.platform_feature_is_enabled('sports_bookings') and public.platform_feature_is_enabled('sector_sports_visible'))
+  public.platform_feature_is_enabled('sports_bookings')
   and is_active
   and exists (
     select 1
