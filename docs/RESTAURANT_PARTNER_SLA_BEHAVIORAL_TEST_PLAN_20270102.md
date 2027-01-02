@@ -64,15 +64,25 @@ For every case, save:
 - Address privacy is proven for each turn state.
 - Migration replay is clean from an empty disposable database and from the approved sanitized baseline.
 
+## Additional behavioral assertions added after the earlier passing CI run
+
+The current review branch now contains additional disposable-CI assertions, pending a fresh run on the exact latest head:
+- SLA-09: active partner acceptance without a valid company quote must fail closed, leave the dispatch pending, and create no offer. The current assertion also guards the implementation's `quote_expires_at > now()` filter; a dedicated stale-row runtime fixture is still outstanding.
+- SLA-14: a waiting partner is absent from the actionable inbox; an expired partner is removed from the actionable inbox; the next partner sees exact locations only after its own turn begins.
+- SLA-16: a completed request is not reactivated and is absent from the partner inbox.
+
+These are newly added assertions, not yet counted as passed until the current-head workflow completes.
+
 ## Still open after the passing CI run
 - SLA-02: equal-priority FIFO tie-break (created_at then dispatch UUID).
 - SLA-03/04: pickup and both-endpoint intercity coverage edge cases.
 - SLA-07: explicit rejection advances the next eligible partner immediately.
-- SLA-08/09: valid, missing, and expired quote acceptance behavior.
+- SLA-08: successful acceptance with a valid unexpired quote.
+- SLA-09: a missing-quote fail-closed behavioral assertion is added but awaits current-head CI; a dedicated stale-quote runtime fixture remains open.
 - SLA-10: free Maaref courier precedence with active assignment.
 - SLA-12: same-company repeated response idempotency and no duplicate offer/ledger effects.
 - SLA-13: unauthenticated, non-manager, and wrong-company authorization matrix.
-- SLA-14: privacy assertions for waiting, expired, accepted, and cancelled states.
+- SLA-14: new waiting/expired inbox privacy assertions await current-head CI; accepted/cancelled state privacy still needs dedicated coverage.
 - SLA-15: repeated scheduler refresh does not extend deadlines or duplicate transitions.
 - SLA-16: cancelled/completed requests never activate another partner.
 - Cron operational proof: actual execution history, errors, and scheduler role behavior.
