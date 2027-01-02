@@ -5,7 +5,7 @@ begin;
 -- Keep the customer-facing visibility switch independent from the booking switch.
 insert into public.platform_feature_controls(feature_key,enabled,message)
 values ('sector_sports_visible',false,'Test fixture: sports hidden')
-on conflict (feature_key) do nothing;
+on conflict (feature_key) do update set enabled=false, message=excluded.message;
 
 -- Deterministic isolated users and facility fixtures.
 insert into auth.users(id,aud,role,email,encrypted_password,created_at,updated_at)
@@ -274,7 +274,7 @@ reset role;
 -- Catalog assertions ensure each command-specific restrictive policy exists
 -- and the existing lifecycle/admin RPC grants were not revoked.
 do $catalog$
-declare v_definition text; v_policy_count integer;
+declare v_definition text; v_policy_count integer; v_visibility_policy_count integer;
 begin
   if not exists (
     select 1 from pg_trigger t join pg_class c on c.oid=t.tgrelid
@@ -284,8 +284,9 @@ begin
   ) then raise exception 'TEST_FAILURE: booking insert feature trigger is missing'; end if;
 
   select pg_get_functiondef('public.sports_get_court_availability(uuid,date)'::regprocedure) into v_definition;
-  if position('platform_feature_is_enabled' in v_definition)=0 or position('sports_bookings' in v_definition)=0 then
-    raise exception 'TEST_FAILURE: availability RPC is not feature-gated';
+  if position('platform_feature_is_enabled' in v_definition)=0 or position('sports_bookings' in v_definition)=0
+    or position('sector_sports_visible' in v_definition)=0 then
+    raise exception 'TEST_FAILURE: availability RPC is missing one of the two server-side feature gates';
   end if;
 
   select count(*) into v_policy_count from pg_policies
@@ -294,6 +295,14 @@ begin
     and policyname like '%_feature_%';
   if v_policy_count <> 15 then
     raise exception 'TEST_FAILURE: expected 15 command-specific feature policies, got %',v_policy_count;
+  end if;
+
+  select count(*) into v_visibility_policy_count from pg_policies
+  where schemaname='public'
+    and policyname in ('sports_facilities_public_read','sports_courts_public_read','sports_hours_public_read','sports_pricing_public_read')
+    and coalesce(qual,'') like '%sector_sports_visible%';
+  if v_visibility_policy_count <> 4 then
+    raise exception 'TEST_FAILURE: all four public discovery policies must require sector visibility, got %',v_visibility_policy_count;
   end if;
 
   if not has_function_privilege('authenticated','public.sports_list_my_bookings()','EXECUTE')
