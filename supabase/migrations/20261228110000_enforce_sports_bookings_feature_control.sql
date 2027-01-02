@@ -1,5 +1,5 @@
--- Enforce both customer-facing sector visibility and booking operation switches
--- on booking creation and availability. Existing booking lifecycle stays available.
+-- Enforce the sports-bookings feature switch on booking creation,
+-- availability discovery, and owner-managed configuration writes.
 -- Existing booking list/cancel/owner processing/admin approval remain available.
 
 create or replace function public.sports_guard_booking_feature()
@@ -9,8 +9,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if not public.platform_feature_is_enabled('sports_bookings')
-    or not public.platform_feature_is_enabled('sector_sports_visible') then
+  if not public.platform_feature_is_enabled('sports_bookings') then
     raise exception 'Sports bookings are currently unavailable' using errcode='55000';
   end if;
   return new;
@@ -44,7 +43,6 @@ as $$
  ) as slots(slot_start)
  where c.id=p_court_id and c.is_active and f.is_active and f.is_approved
   and public.platform_feature_is_enabled('sports_bookings')
-  and public.platform_feature_is_enabled('sector_sports_visible')
   and p_date is not null
   and h.weekday=extract(dow from p_date)::integer and not h.is_closed
   and p.is_active
