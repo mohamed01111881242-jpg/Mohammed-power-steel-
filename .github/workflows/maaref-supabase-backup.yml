@@ -88,6 +88,23 @@ jobs:
           echo "file=$RUNNER_TEMP/maaref-backup.tar.gz.gpg" >> "$GITHUB_OUTPUT"
           echo "checksum=$RUNNER_TEMP/maaref-backup.tar.gz.gpg.sha256" >> "$GITHUB_OUTPUT"
           rm -f "$RUNNER_TEMP/maaref-backup.tar.gz"
+      - name: Verify encrypted archive decrypts and its manifest is intact before upload
+        env:
+          BACKUP_DIR: ${{ steps.work.outputs.dir }}
+          ENCRYPTED_FILE: ${{ steps.encrypt.outputs.file }}
+        run: |
+          set -euo pipefail
+          verified_dir="$RUNNER_TEMP/maaref-backup-restore-check"
+          decrypted="$RUNNER_TEMP/maaref-backup-restore-check.tar.gz"
+          mkdir -m 700 -p "$verified_dir"
+          printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --decrypt "$ENCRYPTED_FILE" > "$decrypted"
+          tar -tzf "$decrypted" >/dev/null
+          tar -xzf "$decrypted" -C "$verified_dir"
+          (cd "$verified_dir" && sha256sum -c SHA256SUMS)
+          test -s "$verified_dir/database/roles.sql"
+          test -s "$verified_dir/database/schema.sql"
+          test -s "$verified_dir/database/data.sql"
+          rm -rf "$verified_dir" "$decrypted"
       - name: Upload encrypted archive to private Backblaze B2 and verify object size
         env:
           BACKUP_FILE: ${{ steps.encrypt.outputs.file }}
