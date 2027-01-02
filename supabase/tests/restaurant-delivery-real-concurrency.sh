@@ -11,6 +11,16 @@ company_b='92000000-0000-4000-8000-000000000003'
 user_a='91000000-0000-4000-8000-000000000001'
 user_b='91000000-0000-4000-8000-000000000002'
 
+# Establish the deterministic SLA head before racing the two response sessions.
+# Queue activation itself is covered by the dedicated runtime SLA test; this
+# stress test isolates concurrent authenticated responses against a known head.
+"${PSQL[@]}" -c "SELECT private.refresh_restaurant_delivery_partner_sla('$request_id');"
+head_status="$("${PSQL[@]}" -A -t -c "SELECT status || '|' || (turn_started_at IS NOT NULL)::text || '|' || (response_deadline_at > now())::text FROM public.restaurant_external_delivery_dispatch WHERE delivery_request_id='$request_id' AND delivery_organization_id='$company_a';")"
+if [[ "$head_status" != "pending|true|true" ]]; then
+  echo "SLA fixture did not establish company A as the active head: $head_status" >&2
+  exit 1
+fi
+
 # Both independent PostgreSQL sessions enter the actual authenticated RPC together.
 # Company B is queued behind A; whichever obtains the parent lock first must not
 # deadlock, bypass the active turn, or create an accepted offer.
