@@ -109,7 +109,7 @@ begin
  begin
   perform public.sports_create_booking(
    current_setting('test.court_id')::uuid,'2030-01-07 10:15:00+02'::timestamptz,
-   '2030-01-07 11:15:00+02'::timestamptz,'off-grid attempt'
+   '2030-01-07 11:15:00+02'::timestamptz,'Test Customer','01000000001','off-grid attempt'
   );
   raise exception 'Off-grid booking unexpectedly succeeded';
  exception when others then
@@ -118,9 +118,39 @@ begin
 end $$;
 select public.sports_create_booking(
  current_setting('test.court_id')::uuid,'2030-01-07 10:00:00+02'::timestamptz,
- '2030-01-07 11:00:00+02'::timestamptz,'first customer'
+ '2030-01-07 11:00:00+02'::timestamptz,'Test Customer One','01000000001','first customer'
 ) as booking_id \gset
 select set_config('test.booking_id', :'booking_id', true);
+do $$
+begin
+ begin
+  perform public.sports_create_booking(
+   current_setting('test.court_id')::uuid,'2030-01-07 10:00:00+02'::timestamptz,
+   '2030-01-07 11:00:00+02'::timestamptz,'Test Customer Two','01000000002','overlap while support review'
+  );
+  raise exception 'Overlapping support-review booking unexpectedly succeeded';
+ exception when sqlstate '23P01' then
+  null;
+ end;
+end $$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+do $$
+begin
+ if not exists(
+  select 1 from public.sports_support_list_booking_queue()
+  where id=current_setting('test.booking_id')::uuid
+    and customer_name='Test Customer One'
+    and customer_phone='01000000001'
+ ) then
+  raise exception 'Support queue must expose the full player name and contact phone';
+ end if;
+end $$;
+select public.sports_support_confirm_customer_booking(current_setting('test.booking_id')::uuid,true,'support confirmed player');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',true);
 do $$
 begin
  if not exists(select 1 from public.sports_list_my_bookings()
@@ -138,7 +168,7 @@ begin
  begin
   perform public.sports_create_booking(
    current_setting('test.court_id')::uuid,'2030-01-07 10:00:00+02'::timestamptz,
-   '2030-01-07 11:00:00+02'::timestamptz,'overlap attempt'
+   '2030-01-07 11:00:00+02'::timestamptz,'Test Customer Two','01000000002','overlap attempt'
   );
   raise exception 'Overlapping booking unexpectedly succeeded';
  exception when sqlstate '23P01' then
@@ -147,9 +177,62 @@ begin
 end $$;
 select public.sports_create_booking(
  current_setting('test.court_id')::uuid,'2030-01-07 11:00:00+02'::timestamptz,
- '2030-01-07 12:00:00+02'::timestamptz,'adjacent booking'
+ '2030-01-07 12:00:00+02'::timestamptz,'Test Customer Two','01000000002','adjacent booking'
 ) as adjacent_booking_id \gset
 select set_config('test.adjacent_booking_id', :'adjacent_booking_id', true);
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+select public.sports_support_confirm_customer_booking(current_setting('test.adjacent_booking_id')::uuid,true,'support confirmed second player');
+
+-- Verify on-arrival cash collection, rate snapshot, and commission settlement.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',true);
+select public.sports_create_booking(
+ current_setting('test.court_id')::uuid,'2030-01-07 13:00:00+02'::timestamptz,
+ '2030-01-07 14:00:00+02'::timestamptz,'Cash Test Player','01000000004','cash at arrival'
+) as cash_booking_id \gset
+select set_config('test.cash_booking_id', :'cash_booking_id', true);
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+select public.sports_support_confirm_customer_booking(current_setting('test.cash_booking_id')::uuid,true,'cash test player confirmed');
+select public.sports_admin_set_facility_commission_rate(current_setting('test.facility_id')::uuid,10);
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
+select public.sports_owner_update_booking(current_setting('test.cash_booking_id')::uuid,'confirmed','venue accepted');
+reset role;
+update public.sports_bookings set starts_at=now()-interval '1 minute',ends_at=now()+interval '59 minutes'
+where id=current_setting('test.cash_booking_id')::uuid;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
+select * from public.sports_owner_record_booking_collection(current_setting('test.cash_booking_id')::uuid,'cash received at arrival');
+do $cash_duplicate$
+begin
+ begin
+  perform public.sports_owner_record_booking_collection(current_setting('test.cash_booking_id')::uuid,'duplicate attempt');
+  raise exception 'Duplicate cash collection unexpectedly succeeded';
+ exception when sqlstate '23505' then null;
+ end;
+end $cash_duplicate$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+select public.sports_admin_record_commission_settlement(
+ current_setting('test.facility_id')::uuid,10,'c1000000-0000-4000-8000-000000000001'::uuid,'cash-test','settlement test'
+);
+do $commission_balance$
+begin
+ if not exists(select 1 from public.sports_admin_list_commission_accounts()
+   where facility_id=current_setting('test.facility_id')::uuid and commission_due=10 and commission_received=10 and outstanding=0) then
+  raise exception 'Commission receivable and settlement ledger do not reconcile';
+ end if;
+end $commission_balance$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',true);
 
 -- Customer two cannot read or cancel customer one's booking directly or through the scoped RPC.
 do $$
@@ -191,6 +274,42 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
 select public.sports_owner_update_booking(current_setting('test.booking_id')::uuid,'confirmed','approved by owner');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+select public.sports_admin_set_booking_cancellation_hours(36);
+-- Inspect the immutable booking snapshot as the database owner in this disposable test.
+reset role;
+do $$
+begin
+ if (select cancellation_free_hours_snapshot from public.sports_bookings where id=current_setting('test.booking_id')::uuid) <> 24 then
+  raise exception 'Changing the policy must not alter an already confirmed booking snapshot';
+ end if;
+end $$;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+select public.sports_admin_set_booking_cancellation_hours(24);
+reset role;
+insert into public.sports_bookings(
+ court_id,customer_user_id,starts_at,ends_at,amount,customer_name,customer_phone,status,cancellation_free_hours_snapshot
+)
+values(
+ current_setting('test.court_id')::uuid,'00000000-0000-4000-8000-000000000003',
+ now()+interval '23 hours',now()+interval '24 hours',100,'Late Test Player','01000000003','confirmed',24
+) returning id as late_booking_id \gset
+select set_config('test.late_booking_id', :'late_booking_id', true);
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',true);
+select public.sports_customer_cancel_booking(current_setting('test.late_booking_id')::uuid,'late cancellation test');
+reset role;
+do $$
+begin
+ if not (select cancellation_is_late from public.sports_bookings where id=current_setting('test.late_booking_id')::uuid) then
+  raise exception 'Cancellation inside the free-cancellation window must be marked late';
+ end if;
+end $$;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
 do $$
 begin
  if not exists(select 1 from public.sports_list_my_bookings()
@@ -220,7 +339,7 @@ begin
  begin
   perform public.sports_create_booking(
    current_setting('test.court_id')::uuid,'2030-01-07 12:00:00+02'::timestamptz,
-   '2030-01-07 13:00:00+02'::timestamptz,'blackout attempt'
+   '2030-01-07 13:00:00+02'::timestamptz,'Test Customer Two','01000000002','blackout attempt'
   );
   raise exception 'Booking during blackout unexpectedly succeeded';
  exception when others then
@@ -232,14 +351,17 @@ select public.sports_customer_cancel_booking(current_setting('test.booking_id'):
 reset role;
 do $$
 begin
- if (select count(*) from public.sports_booking_events where booking_id=current_setting('test.booking_id')::uuid) <> 3 then
-  raise exception 'Expected create, confirm, and cancel audit events';
+ if (select count(*) from public.sports_booking_events where booking_id=current_setting('test.booking_id')::uuid) <> 4 then
+  raise exception 'Expected create, support-forward, owner-confirm, and cancel audit events';
  end if;
  if (select amount from public.sports_bookings where id=current_setting('test.booking_id')::uuid) <> 100 then
   raise exception 'Booking amount snapshot changed unexpectedly';
  end if;
  if (select status from public.sports_bookings where id=current_setting('test.booking_id')::uuid) <> 'cancelled' then
   raise exception 'Customer cancellation did not persist';
+ end if;
+ if (select cancellation_is_late from public.sports_bookings where id=current_setting('test.booking_id')::uuid) then
+  raise exception 'Cancellation more than 24 hours before start must remain free and not be marked late';
  end if;
 end $$;
 
@@ -285,7 +407,7 @@ begin
  begin
   perform public.sports_create_booking(
    current_setting('test.court_id')::uuid,'2030-01-07 13:00:00+02'::timestamptz,
-   '2030-01-07 14:00:00+02'::timestamptz,'must be rejected while disabled');
+   '2030-01-07 14:00:00+02'::timestamptz,'Test Customer Two','01000000002','must be rejected while disabled');
   raise exception 'New booking unexpectedly succeeded while sports was disabled';
  exception when sqlstate '55000' then
   null;

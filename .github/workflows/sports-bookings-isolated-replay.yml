@@ -5,6 +5,8 @@ on:
     branches:
       - feat/sports-bookings-isolated-2026-12-28
       - integration/sports-bookings-main-20270101
+      - feature/sports-admin-operations-readiness-20270101
+      - feature/sports-leagues-teams-20270101
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
@@ -27,8 +29,11 @@ on:
       - "supabase/tests/account-auth-isolation.integration.mjs"
       - "supabase/tests/provider-authenticated-isolation.browser.mjs"
       - "supabase/tests/sports-booking-browser.acceptance.mjs"
+      - "supabase/tests/sports-community-feature-control.sql"
+      - "supabase/tests/sports-community-browser.acceptance.mjs" # Community QR browser acceptance
       - "sports.html"
       - "sports-owner.html"
+      - "sports-community.html"
       - "provider.html"
       - ".github/workflows/main-delivery-promotion-replay.yml"
       - ".github/workflows/sports-bookings-isolated-replay.yml"
@@ -42,10 +47,10 @@ permissions:
   contents: read
 
 concurrency:
-  # Keep only the newest commit's disposable replay; stale PR runs must not
-  # exercise outdated test harnesses or delay current safety verification.
-  group: maaref-sports-bookings-isolated-replay-${{ github.event_name }}
-  cancel-in-progress: true
+  # Isolate this workflow's own disposable Supabase replay queue.
+  # Dedicated high ports prevent collisions with other CI workflows.
+  group: maaref-sports-bookings-isolated-replay
+  cancel-in-progress: false
 
 jobs:
   replay-all-production-migrations:
@@ -65,7 +70,14 @@ jobs:
         run: |
           supabase init --force
           sed -i 's/^project_id = .*/project_id = "maarefledger"/' supabase/config.toml
-          grep '^project_id' supabase/config.toml
+          # Use a dedicated high-port range for disposable CI Supabase so
+          # concurrent GitHub-hosted jobs or preinstalled services cannot
+          # collide with the default 5432x ports.
+          sed -i '/^\[api\]/,/^\[/{s/^port = 54321$/port = 56321/;}' supabase/config.toml
+          sed -i '/^\[db\]/,/^\[/{s/^port = 54322$/port = 56322/;s/^shadow_port = 54320$/shadow_port = 56320/;}' supabase/config.toml
+          sed -i '/^\[studio\]/,/^\[/{s/^port = 54323$/port = 56323/;}' supabase/config.toml
+          sed -i '/^\[inbucket\]/,/^\[/{s/^port = 54324$/port = 56324/;}' supabase/config.toml
+          grep -nE '^project_id|^port = 5632|^shadow_port = 56320' supabase/config.toml
 
       - name: Restore exact original baseline migrations as disposable replay prerequisites
         run: |
@@ -727,15 +739,21 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: Verify all 232 main-plus-sports migrations and forty-seven disposable bootstrap-version entries
+      - name: Verify all 237 main-plus-sports migrations and forty-seven disposable bootstrap-version entries
         run: |
           result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261127172531','20261127172534','20261128012753','20261129191209','20261128005420','20261127234440','20261201195426','20261203114211','20261203232105','20261203232125','20261203232612','20261203232745','20261206020321','20261206021918','20261206094054','20261206101100','20261206101154','20261206101316','20261206101839','20261212170259','20261212205750','20261203113919','20261203123123','20261203122539','20261204001917','20261204001918','20261204002007','20261204003299','20261204003301','20261204005113','20261128012926','20261202231437','20261204003023','20261205233012','20261206090858','20261206091220','20261206135449','20261206140642','20261213000657','20261213114545','20261213114650','20261213125006','202612131250061','20261214084519','20261213150398','20261213150399','20261217034300')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
           echo "canonical_migrations|total_with_forty-seven_test_bootstraps"
           echo "$result"
-          test "$result" = "232|279"
+          test "$result" = "237|284"
 
       - name: Verify fail-closed platform feature controls on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/platform-feature-controls-fail-closed.sql
+
+      - name: Verify sports community feature gate and admin-only toggle
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/sports-community-feature-control.sql
+
+      - name: Verify sports community QR, team, match, and standings browser acceptance
+        run: node supabase/tests/sports-community-browser.acceptance.mjs
 
       - name: Verify sports bookings feature gate and lifecycle preservation
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/sports-bookings-feature-enforcement.sql
@@ -751,6 +769,12 @@ jobs:
 
       - name: Verify sports customer and owner booking flows in Chromium
         run: node supabase/tests/sports-booking-browser.acceptance.mjs
+
+      - name: Verify sports community feature gate and direct-table isolation
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/sports-community-feature-control.sql
+
+      - name: Verify sports community competitions, QR joins, team isolation, capacity, results, and notifications in Chromium
+        run: node supabase/tests/sports-community-browser.acceptance.mjs
 
       - name: Archive sports booking browser evidence
         if: always()

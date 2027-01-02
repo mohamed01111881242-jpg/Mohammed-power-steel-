@@ -10,7 +10,7 @@
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap toprow"><div class="brand">معارف <small>لوحة إدارة الملاعب</small></div><nav class="links"><a href="./sports.html">حجز الملاعب</a><a href="./index.html">الرئيسية</a></nav></div></header>
+<header class="top"><div class="wrap toprow"><div class="brand">معارف <small>لوحة إدارة الملاعب</small></div><nav class="links"><a href="./sports.html">حجز الملاعب</a><a href="./sports-community.html">البطولات والفرق</a><a href="./index.html">الرئيسية</a></nav></div></header>
 <main class="wrap">
 <section class="hero"><h1>إدارة ملعبك وحجوزاتك</h1><p>سجّل بيانات المركز، أضف الملاعب الفرعية، حدد مواعيد العمل والأسعار، وتابع طلبات الحجز.</p></section>
 <div id="message" class="notice hidden" role="status" aria-live="polite"></div>
@@ -58,10 +58,17 @@
   </form></div>
  </section>
  <section class="card"><div class="sectionhead"><h2>طلبات الحجز</h2><button id="reloadBookings" class="light">تحديث</button></div><div id="bookingList"><div class="empty">لا توجد حجوزات محملة.</div></div></section>
- <section class="card hidden" id="adminPanel"><div class="sectionhead"><h2>مراجعة مراكز الملاعب - الإدارة</h2><button id="reloadAdmin" class="light">تحديث</button></div><div id="adminList"><div class="empty">جاري التحقق من صلاحية الإدارة...</div></div></section>
+ <section class="card hidden" id="adminPanel"><div class="sectionhead"><h2>مراجعة مراكز الملاعب - الإدارة</h2><button id="reloadAdmin" class="light">تحديث</button></div><div id="adminList"><div class="empty">جاري التحقق من صلاحية الإدارة...</div></div><div class="sectionhead" style="margin-top:16px"><h3>تأكيد اللاعب بواسطة دعم معارف قبل إرسال الطلب للملعب</h3><button id="reloadSupportQueue" class="light">تحديث قائمة الدعم</button></div><div class="muted">يتواصل الدعم مع اللاعب أولًا لتأكيد البيانات والموعد. بعد التأكيد فقط يُرسل الطلب لمسؤول الملعب للتحقق من التوافر.</div><div id="supportBookingQueue"><div class="empty">جاري تحميل طلبات الدعم...</div></div><div class="sectionhead" style="margin-top:16px"><h3>سياسة الإلغاء المجاني</h3></div><div class="muted">مهلة الإلغاء المجاني الافتراضية 24 ساعة. يمكنك تعديلها؛ ويُسجل الإلغاء بعدها كإلغاء متأخر دون فرض رسوم تلقائية.</div><div class="actions"><input id="freeCancelHours" type="number" min="0" max="720" step="1" value="24" style="max-width:150px" aria-label="ساعات الإلغاء المجاني"><button id="saveCancelPolicy">حفظ مهلة الإلغاء</button></div><div class="sectionhead" style="margin-top:16px"><h3>مراقبة حجوزات جميع الملاعب</h3><button id="reloadAdminBookings" class="light">تحديث الحجوزات</button></div><div class="filters" style="margin-top:12px">
+ <div class="field"><label for="adminBookingDate">تاريخ الموعد</label><input id="adminBookingDate" type="date"></div>
+ <div class="field"><label for="adminBookingCity">المدينة</label><input id="adminBookingCity" type="search" placeholder="ابحث بالمدينة"></div>
+ <div class="field"><label for="adminBookingStatus">الحالة</label><select id="adminBookingStatus"><option value="">كل الحالات</option><option value="support_review">بانتظار الدعم</option><option value="owner_confirmation_pending">بانتظار الملعب</option><option value="confirmed">مؤكد</option><option value="rejected">مرفوض</option><option value="cancelled">ملغي</option><option value="completed">مكتمل</option></select></div>
+ <button id="applyAdminBookingFilters" class="light" type="button">تطبيق التصفية</button>
+</div>
+<div id="adminBookingSummary" class="muted" aria-live="polite">ملخص الحجوزات سيظهر هنا.</div>
+<div id="adminBookingsList"><div class="empty">جاري تحميل الحجوزات...</div></div><div class="sectionhead" style="margin-top:16px"><h3>حسابات عمولة معارف من الملاعب</h3><button id="reloadAdminCommission" class="light">تحديث الحسابات</button></div><div class="muted">العميل يدفع لمسؤول الملعب عند الحضور. العمولة تُحسب حسب النسبة التي تحددها الإدارة، وتُسجل كتوريد مستحق على المركز.</div><div id="adminCommissionList"><div class="empty">جاري تحميل الحسابات...</div></div></section>
 </div>
 </main>
-<footer class="wrap muted" style="text-align:center;padding:20px">معارف · إدارة الملاعب · لا يتم تحصيل مدفوعات إلكترونية في هذه النسخة.</footer>
+<footer class="wrap muted" style="text-align:center;padding:20px">معارف · إدارة الملاعب · العميل يدفع لمسؤول الملعب عند الحضور، وتُسجل عمولة معارف على المركز.</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const MAAREF_SUPABASE_CONFIG=window.MAAREF_SUPABASE_CONFIG||{};
@@ -72,7 +79,7 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const days=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const sports={football:'كرة قدم',padel:'بادل',tennis:'تنس',basketball:'كرة سلة',volleyball:'كرة طائرة',other:'أخرى'};
-let user=null,facilities=[],courts=[],bookings=[];
+let user=null,facilities=[],courts=[],bookings=[],adminBookingRows=[];
 function say(text,type=''){const e=$('message');e.textContent=text;e.className='notice'+(type?' '+type:'');e.classList.remove('hidden');}
 function clearSay(){$('message').classList.add('hidden');}
 function fillSelect(id,items,placeholder){const el=$(id);el.innerHTML='<option value="">'+esc(placeholder)+'</option>'+items.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.label)+'</option>').join('');}
@@ -108,8 +115,15 @@ async function disablePrice(id){
 async function loadBookings(){
  const {data,error}=await db.rpc('sports_list_my_bookings');if(error){say(error.message,'error');return;}
  const ids=new Set(courts.map(c=>c.id));bookings=(data||[]).filter(b=>ids.has(b.court_id));
- $('bookingList').innerHTML=bookings.length?bookings.map(b=>'<article class="item"><strong>'+esc(b.facility_name)+' · '+esc(b.court_name)+' <span class="pill">'+esc(b.status)+'</span></strong><div class="muted">'+new Date(b.starts_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})+' – '+new Date(b.ends_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'})+'</div><div><b>'+Number(b.amount).toFixed(2)+' جنيه</b> · طلب من عميل</div><div class="actions">'+(b.status==='requested'?'<button data-decision="confirmed" data-id="'+esc(b.id)+'">قبول الحجز</button><button class="danger" data-decision="rejected" data-id="'+esc(b.id)+'">رفض</button>':'')+(b.status==='confirmed'&&new Date(b.ends_at)<=new Date()?'<button class="light" data-decision="completed" data-id="'+esc(b.id)+'">تأكيد إتمام الحجز</button>':'')+'</div></article>').join(''):'<div class="empty">لا توجد طلبات حجز لمراكزك حاليًا.</div>';
+ $('bookingList').innerHTML=bookings.length?bookings.map(b=>'<article class="item"><strong>'+esc(b.facility_name)+' · '+esc(b.court_name)+' <span class="pill">'+esc(b.status)+'</span></strong><div class="muted">'+new Date(b.starts_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})+' – '+new Date(b.ends_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'})+'</div><div><b>'+Number(b.amount).toFixed(2)+' جنيه</b> · طلب من عميل</div><div class="actions">'+(b.status==='owner_confirmation_pending'?'<button data-decision="confirmed" data-id="'+esc(b.id)+'">تأكيد توافر الموعد وقبول</button><button class="danger" data-decision="rejected" data-id="'+esc(b.id)+'">الموعد غير متاح</button>':'')+(b.status==='confirmed'&&new Date(b.ends_at)<=new Date()?'<button class="light" data-decision="completed" data-id="'+esc(b.id)+'">تأكيد إتمام الحجز</button>':'')+'</div></article>').join(''):'<div class="empty">لا توجد طلبات حجز لمراكزك حاليًا.</div>';
  $('bookingList').querySelectorAll('[data-decision]').forEach(b=>b.addEventListener('click',()=>decideBooking(b.dataset.id,b.dataset.decision)));
+ bookings.forEach(b=>{
+  if(!(['confirmed','completed'].includes(b.status))||b.cash_collected||(b.status==='confirmed'&&new Date(b.starts_at)>new Date()))return;
+  const action=$('bookingList').querySelectorAll('.item')[bookings.indexOf(b)]?.querySelector('.actions');
+  if(!action)return;
+  const btn=document.createElement('button');btn.textContent='تأكيد استلام قيمة الحجز نقدًا';
+  btn.addEventListener('click',()=>recordBookingCash(b.id));action.appendChild(btn);
+ });
 }
 async function decideBooking(id,status){
  const {error}=await db.rpc('sports_owner_update_booking',{p_booking_id:id,p_status:status,p_note:''});
@@ -122,10 +136,106 @@ async function loadAdminQueue(){
  $('adminList').innerHTML=(data||[]).length?(data||[]).map(f=>'<article class="item"><strong>'+esc(f.name)+' <span class="pill">'+(f.is_approved?'معتمد':'بانتظار الاعتماد')+'</span></strong><div class="muted">'+esc(f.city)+' · '+esc(f.address)+' · صاحب المركز: '+esc(f.owner_user_id)+'</div><div class="actions">'+(!f.is_approved?'<button data-approve="'+esc(f.id)+'">اعتماد المركز</button>':'<button class="light" data-unapprove="'+esc(f.id)+'">إلغاء الاعتماد</button>')+'</div></article>').join(''):'<div class="empty">لا توجد مراكز في قائمة المراجعة.</div>';
  $('adminList').querySelectorAll('[data-approve],[data-unapprove]').forEach(b=>b.addEventListener('click',()=>approveFacility(b.dataset.approve||b.dataset.unapprove,!!b.dataset.approve)));
 }
+
+async function recordBookingCash(id){
+ if(!confirm('هل استلم مسؤول الملعب قيمة هذا الحجز نقدًا من العميل؟ لا تؤكد إلا بعد استلام المبلغ فعليًا.'))return;
+ const {data,error}=await db.rpc('sports_owner_record_booking_collection',{p_booking_id:id,p_note:'Cash received at facility'});
+ if(error){say(error.message,'error');return;}
+ const row=Array.isArray(data)?data[0]:data;
+ say('تم تسجيل التحصيل النقدي. مستحق معارف من هذا الحجز: '+Number(row?.commission_due||0).toFixed(2)+' جنيه.','ok');
+ await loadBookings();
+}
+async function loadAdminCommissionAccounts(){
+ const host=$('adminCommissionList');if(!host)return;
+ const {data,error}=await db.rpc('sports_admin_list_commission_accounts');
+ if(error){host.innerHTML='<div class="notice error">تعذر تحميل حسابات العمولة: '+esc(error.message)+'</div>';return;}
+ const rows=data||[];
+ host.innerHTML=rows.length?rows.map(x=>'<article class="item"><strong>'+esc(x.facility_name)+' · '+esc(x.city)+'</strong><div class="muted">نسبة معارف: '+Number(x.commission_rate).toFixed(2)+'% · حجوزات محصلة: '+x.collected_bookings+'</div><div>إجمالي ما حصله المركز: <b>'+Number(x.gross_collected).toFixed(2)+' جنيه</b></div><div>عمولة معارف: '+Number(x.commission_due).toFixed(2)+' · تم توريده: '+Number(x.commission_received).toFixed(2)+' · المتبقي: <b>'+Number(x.outstanding).toFixed(2)+' جنيه</b></div><div class="actions"><button class="light" data-rate-facility="'+esc(x.facility_id)+'" data-rate="'+esc(x.commission_rate)+'">تحديد نسبة معارف</button>'+(Number(x.outstanding)>0?'<button data-settle-facility="'+esc(x.facility_id)+'" data-outstanding="'+esc(x.outstanding)+'">تسجيل توريد من المركز</button>':'')+'</div></article>').join(''):'<div class="empty">لا توجد حسابات مراكز حتى الآن.</div>';
+ host.querySelectorAll('[data-rate-facility]').forEach(b=>b.onclick=async()=>{
+  const value=prompt('نسبة معارف من قيمة الحجز (%)',b.dataset.rate);if(value===null)return;
+  const rate=Number(value);if(!Number.isFinite(rate)||rate<0||rate>100){say('أدخل نسبة من 0 إلى 100.','error');return;}
+  const r=await db.rpc('sports_admin_set_facility_commission_rate',{p_facility_id:b.dataset.rateFacility,p_rate:rate});
+  if(r.error){say(r.error.message,'error');return;}
+  say('تم حفظ نسبة العمولة للحجوزات التي سيتم تحصيلها لاحقًا.','ok');await loadAdminCommissionAccounts();
+ });
+ host.querySelectorAll('[data-settle-facility]').forEach(b=>b.onclick=async()=>{
+  const value=prompt('المبلغ الذي استلمته معارف من مسؤول الملعب بالجنيه (المتبقي '+b.dataset.outstanding+')');if(value===null)return;
+  const amount=Number(value);if(!Number.isFinite(amount)||amount<=0||amount>Number(b.dataset.outstanding)){say('مبلغ التوريد غير صحيح أو أكبر من المستحق.','error');return;}
+  const r=await db.rpc('sports_admin_record_commission_settlement',{p_facility_id:b.dataset.settleFacility,p_amount:amount,p_idempotency_key:crypto.randomUUID(),p_reference:'',p_note:'Recorded by platform admin'});
+  if(r.error){say(r.error.message,'error');return;}
+  say('تم تسجيل استلام توريد العمولة من مسؤول الملعب.','ok');await loadAdminCommissionAccounts();
+ });
+}
+async function loadSupportBookingQueue(){
+ const host=$('supportBookingQueue');if(!host)return;
+ host.innerHTML='<div class="empty">جاري تحميل طلبات الدعم...</div>';
+ const {data,error}=await db.rpc('sports_support_list_booking_queue');
+ if(error){host.innerHTML='<div class="notice error">تعذر تحميل قائمة الدعم: '+esc(error.message)+'</div>';return;}
+ const rows=data||[];
+ const labels={requested:'طلب قديم بانتظار الدعم',support_review:'بانتظار تأكيد اللاعب',owner_confirmation_pending:'تم تأكيد اللاعب وبانتظار الملعب'};
+ host.innerHTML=rows.length?rows.map(b=>'<article class="item"><strong>'+esc(b.facility_name)+' · '+esc(b.court_name)+' <span class="pill">'+esc(labels[b.status]||b.status)+'</span></strong><div class="muted">'+esc(b.city)+' · '+new Date(b.starts_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})+' – '+new Date(b.ends_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'})+'</div><div><b>'+Number(b.amount).toFixed(2)+' '+esc(b.currency)+'</b> · '+esc(b.id)+'</div><div class="muted">بيانات اللاعب: '+esc(b.customer_name||'لا يوجد اسم مسجل')+' · '+esc(b.customer_email||'لا يوجد بريد مسجل')+' · '+esc(b.customer_phone||'لا يوجد هاتف مسجل')+'</div><div class="muted">ملاحظة العميل: '+esc(b.customer_note||'—')+'</div>'+(b.status==='support_review'||b.status==='requested'?'<div class="actions"><button data-support-confirm="'+esc(b.id)+'">تأكيد تواصل الدعم مع اللاعب وإرسال الطلب للملعب</button><button class="danger" data-support-decline="'+esc(b.id)+'">اللاعب لم يؤكد / إلغاء الطلب</button></div>':'<div class="muted">تم تحويل الطلب لمسؤول الملعب بعد تأكيد اللاعب.</div>')+'</article>').join(''):'<div class="empty">لا توجد طلبات تنتظر دعم معارف.</div>';
+ host.querySelectorAll('[data-support-confirm]').forEach(btn=>btn.onclick=async()=>{
+  if(!confirm('هل تواصلت مع اللاعب بالفعل وأكدت منه صحة البيانات والموعد؟ لن يظهر الطلب لمسؤول الملعب إلا بعد تأكيدك.'))return;
+  const note=prompt('ملحوظة تأكيد الدعم (اختياري):','تم التواصل مع اللاعب وتأكيد البيانات والموعد.');
+  if(note===null)return;
+  const r=await db.rpc('sports_support_confirm_customer_booking',{p_booking_id:btn.dataset.supportConfirm,p_customer_confirmed:true,p_note:note});
+  if(r.error){say(r.error.message,'error');return;}
+  say('تم تأكيد اللاعب وتحويل الطلب لمسؤول الملعب للتحقق من التوافر.','ok');
+  await loadSupportBookingQueue();await loadAdminBookings();
+ });
+ host.querySelectorAll('[data-support-decline]').forEach(btn=>btn.onclick=async()=>{
+  if(!confirm('تأكيد إلغاء الطلب لأن اللاعب لم يؤكد البيانات أو الموعد؟'))return;
+  const note=prompt('سبب الإلغاء:','لم يتم تأكيد الحجز مع اللاعب.');
+  if(note===null)return;
+  const r=await db.rpc('sports_support_confirm_customer_booking',{p_booking_id:btn.dataset.supportDecline,p_customer_confirmed:false,p_note:note});
+  if(r.error){say(r.error.message,'error');return;}
+  say('تم إلغاء الطلب بعد مراجعة الدعم.','ok');
+  await loadSupportBookingQueue();await loadAdminBookings();
+ });
+}
+async function loadCancellationPolicy(){
+ const input=$('freeCancelHours');if(!input)return;
+ const {data,error}=await db.rpc('sports_admin_get_booking_cancellation_policy');
+ if(error){say('تعذر تحميل سياسة الإلغاء: '+error.message,'error');return;}
+ if(data?.length)input.value=String(data[0].free_cancel_hours);
+}
+async function saveCancellationPolicy(){
+ const hours=Number($('freeCancelHours').value);
+ if(!Number.isInteger(hours)||hours<0||hours>720){say('أدخل عدد ساعات صحيحًا من 0 إلى 720.','error');return;}
+ const {error}=await db.rpc('sports_admin_set_booking_cancellation_hours',{p_hours:hours});
+ if(error){say(error.message,'error');return;}
+ say('تم حفظ مهلة الإلغاء للحجوزات الجديدة. الحجوزات المؤكدة تحتفظ بالمهلة المسجلة وقت تأكيدها.','ok');
+ await loadCancellationPolicy();
+}
+function renderAdminBookingRows(){
+ const host=$('adminBookingsList');if(!host)return;
+ const date=$('adminBookingDate').value;
+ const city=$('adminBookingCity').value.trim().toLocaleLowerCase('ar-EG');
+ const status=$('adminBookingStatus').value;
+ const rows=adminBookingRows.filter(b=>{
+  const localDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(b.starts_at));
+  return (!date||localDate===date)&&(!city||String(b.city||'').toLocaleLowerCase('ar-EG').includes(city))&&(!status||b.status===status);
+ });
+ const gross=rows.reduce((n,b)=>n+Number(b.amount||0),0);
+ const collected=rows.filter(b=>b.cash_collected).reduce((n,b)=>n+Number(b.amount||0),0);
+ const commission=rows.reduce((n,b)=>n+Number(b.commission_due||0),0);
+ $('adminBookingSummary').textContent='عدد الحجوزات: '+rows.length+' · إجمالي قيمة الحجوزات: '+gross.toFixed(2)+' جنيه · المحصل نقدًا: '+collected.toFixed(2)+' جنيه · عمولة معارف المستحقة: '+commission.toFixed(2)+' جنيه';
+ const labels={requested:'بانتظار مراجعة الدعم',support_review:'بانتظار تواصل الدعم مع اللاعب',owner_confirmation_pending:'بانتظار تأكيد مسؤول الملعب',confirmed:'مؤكد',rejected:'مرفوض',cancelled:'ملغي',completed:'مكتمل'};
+ host.innerHTML=rows.length?rows.map(b=>'<article class="item"><strong>'+esc(b.facility_name)+' · '+esc(b.court_name)+' <span class="pill">'+esc(labels[b.status]||b.status)+'</span></strong><div class="muted">'+esc(b.city)+' · '+new Date(b.starts_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})+' – '+new Date(b.ends_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'})+'</div><div><b>'+Number(b.amount).toFixed(2)+' '+esc(b.currency)+'</b> · رقم الحجز '+esc(b.id)+'</div><div class="muted">معرّف العميل: '+esc(b.customer_user_id)+' · صاحب المركز: '+esc(b.owner_user_id)+'</div><div>التحصيل: '+(b.cash_collected?'تم نقدًا عند الملعب':'لم يُسجل بعد')+' · عمولة معارف: '+Number(b.commission_due||0).toFixed(2)+' جنيه ('+Number(b.commission_rate||0).toFixed(2)+'%)</div></article>').join(''):'<div class="empty">لا توجد حجوزات مطابقة لعوامل التصفية.</div>';
+}
+async function loadAdminBookings(){
+ const host=$('adminBookingsList');if(!host)return;
+ host.innerHTML='<div class="empty">جاري تحميل الحجوزات...</div>';
+ const {data,error}=await db.rpc('sports_admin_list_bookings');
+ if(error){host.innerHTML='<div class="notice error">تعذر تحميل مراقبة الحجوزات: '+esc(error.message)+'</div>';return;}
+ adminBookingRows=data||[];
+ renderAdminBookingRows();
+}
 async function approveFacility(id,approved){
  const {error}=await db.rpc('sports_admin_set_facility_approval',{p_facility_id:id,p_approved:approved});
  if(error){say(error.message,'error');return;}say(approved?'تم اعتماد المركز.':'تم إلغاء اعتماد المركز.','ok');await loadAdminQueue();
 }
+$('reloadAdminBookings').addEventListener('click',loadAdminBookings);$('applyAdminBookingFilters').addEventListener('click',renderAdminBookingRows);$('adminBookingDate').addEventListener('change',renderAdminBookingRows);$('adminBookingStatus').addEventListener('change',renderAdminBookingRows);$('reloadSupportQueue').addEventListener('click',loadSupportBookingQueue);$('saveCancelPolicy').addEventListener('click',saveCancellationPolicy);$('reloadAdminCommission').addEventListener('click',loadAdminCommissionAccounts);
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){say(error.message,'error');return;}user=data.user;await startWorkspace();});
 $('logout').addEventListener('click',async()=>{await db.auth.signOut();user=null;$('workspace').classList.add('hidden');$('loginCard').classList.remove('hidden');$('logout').classList.add('hidden');$('signedIn').classList.add('hidden');});
 $('facilityForm').addEventListener('submit',async e=>{
@@ -151,7 +261,7 @@ $('blackoutForm').addEventListener('submit',async e=>{
 });
 async function startWorkspace(){
  $('loginCard').classList.remove('hidden');$('loginForm').classList.add('hidden');$('signedIn').textContent='تم تسجيل الدخول: '+user.email;$('signedIn').classList.remove('hidden');$('logout').classList.remove('hidden');$('workspace').classList.remove('hidden');
- await loadFacilities();await loadCourts();await loadBookings();await loadAdminQueue();
+ await loadFacilities();await loadCourts();await loadBookings();await loadAdminQueue();if(!$('adminPanel').classList.contains('hidden')){await loadSupportBookingQueue();await loadCancellationPolicy();await loadAdminCommissionAccounts();}
 }
 $('reloadFacilities').addEventListener('click',async()=>{await loadFacilities();await loadCourts();await loadBookings();});
 $('reloadBookings').addEventListener('click',loadBookings);$('reloadAdmin').addEventListener('click',loadAdminQueue);$('priceCourt').addEventListener('change',loadPriceRules);

@@ -1,71 +1,71 @@
-# Sports bookings isolated implementation review — 2026-12-28
+# Sports sector release readiness — 2027-01-01
 
-## Isolation and release boundary
+## Current integration state
 
-- PR: #75 — `feat/sports-bookings-isolated-2026-12-28` → `main`.
-- Base SHA: `3d9091f9631e8c356e6dfb6f7091eef9ea02c45a`.
-- Latest application-code commit verified in this review: `402030d5ffba49f69d873e3cf322bf8156c0dc49` (owner facility/court edit and activation controls).
-- The branch is isolated; it does not merge the unrelated 263-commit sports/bus branch.
-- No production database migration or write was performed.
-- `sports_bookings` is registered disabled by default. Do not enable it or merge this PR without a separate final review and approval.
-- Cloudflare created a branch Preview for `0ebb17bef8f0c215204a851b309284a51cfbf8b0` only; this is not a production release.
+- PR #132 merged into `main` on 2027-01-01 at 11:33 UTC. The earlier 2026-12-28 note about the isolated sports branch being unmerged is historical and must not be used as current release status.
+- The sports booking core, owner/customer pages, fail-closed `sports_bookings` feature control, and isolated replay workflow are now present on `main`.
+- Latest recorded isolated sports replay: GitHub Actions run 53168954214, completed successfully on 2027-01-01.
+- The successful run proves disposable local PostgreSQL/Supabase and Chromium acceptance only. It does not prove production migrations, real push/WhatsApp delivery, payment collection, Android device operation, or field operations.
+- Keep the public feature disabled until all release gates below pass. Do not apply migrations or write production data as part of this review.
 
-## Implementation
+## Ordered completion plan
 
-- Restored the exact reviewed feature-control migration from the approved replay fixture:
-  `supabase/migrations/20261206021918_add_owner_operational_feature_controls.sql`.
-  Its verified source/content SHA is `5a2363bf706537d74196b26a3fa957c316485471`.
-- Added `20261228100000_add_sports_bookings_feature_control.sql`; the key starts false and unknown feature keys remain fail-closed.
-- Added the sports facilities, courts, hours, pricing, blackout, booking and booking-event schema with server-authoritative booking RPCs.
-- Added a BEFORE INSERT trigger on `sports_bookings` that rejects new booking rows while the feature is off.
-- Gated public availability on `platform_feature_is_enabled('sports_bookings')`.
-- Added 15 command-specific restrictive policies for INSERT/UPDATE/DELETE on five owner-managed setup tables. Existing SELECT policies remain in place; platform admins can still perform management writes while the feature is off.
-- Existing booking reads, customer cancellation, owner review and admin approval RPC grants remain available while the sector is disabled.
-- Notification integration uses the verified private notification queue function and tests recipient selection plus queue deduplication. The tests prove enqueue behavior, not actual Push/WhatsApp delivery.
+### P0 — Release blockers for the existing court-booking product
+1. **Platform operations visibility** — read-only cross-facility booking queue, enforced by an admin-only RPC, plus browser coverage. (Implemented on this branch; pending CI rerun.)
+2. **On-site cash collection** — customer pays the facility manager on arrival; no online payment is required to confirm a booking. The customer pays the facility manager on arrival. The manager may record the actual cash collection once the confirmed booking has reached its scheduled start time (or after a completed booking); collection cannot be recorded before the start time. The rate is platform-admin configurable and snapshots onto each collection; Maaref's commission is a receivable from the facility manager and is settled separately to Maaref. Duplicate collection and over-settlement are rejected. The initial rate is 0% until management sets the facility's rate; no percentage is assumed.
+3. **Notification delivery** — verify actual push delivery on Android and the configured WhatsApp provider, including retries, deduplication, delivery failures and recipient privacy. Existing tests prove queue insertion/deduplication only.
+4. **Android device acceptance** — install the production-like APK on a real Android device; test login, search, booking, owner approval/rejection, cancellation, foreground/background push and deep links.
+5. **Operational acceptance** — execute a controlled real-world test with a test facility, owner and customer, including no-show, cancellation, rejected booking, maintenance blackout and support escalation.
+6. **Production release safety** — reconcile production migration history against the exact main chain, verify backup/restore, RLS and feature-off behaviour, then approve a separate migration/release plan. No production write until reconciliation is signed off.
 
-## Latest fully verified CI evidence — workflow run `52408669315` (commit `402030d5ffba49f69d873e3cf322bf8156c0`)
+### P1 — Complete the booking product
+7. Admin reporting and filters: date, city, facility, status, booking volume and gross booking value.
+8. Owner/customer support paths, clear cancellation rules, contact details and dispute handling.
+9. Better customer/owner mobile UX, accessibility, loading/empty/error states and network-retry behaviour.
+10. Monitoring and audit review for booking transitions and notification failures.
 
-The isolated full-chain replay workflow completed successfully on disposable PostgreSQL/Supabase:
+### P2 — Sports community (separate feature, must not delay P0)
+11. Teams and captain/member roles.
+12. QR invitation and join approval.
+13. Open matches and player recruitment.
+14. Leagues/tournaments, fixtures, standings, results and referee operations.
+15. Player profiles, ratings, local groups and sports community.
 
-- Replayed the current main migration chain plus candidate migrations on disposable local Supabase/PostgreSQL.
-- Verified 231 main-plus-sports migrations and 47 disposable bootstrap-version entries.
-- Verified fail-closed platform feature controls.
-- Verified real Auth signup/login, courier invitations and tenant isolation.
-- Verified two authenticated provider sessions in Chromium.
-- Verified sports feature-off behavior, availability suppression, and preservation of existing booking lifecycle actions.
-- Verified notification recipients, queue insertion and deduplication.
-- Verified independent PostgreSQL-session sports booking concurrency: one booking wins and the overlapping request is rejected.
-- Verified customer and owner browser flows in Chromium for `sports.html` and `sports-owner.html`, including facility approval/revocation/re-approval, owner facility/court edit and activation toggles, hours edit/delete/recreate, price edit/enable/disable, blackout create/delete, customer booking, owner confirmation, and customer cancellation.
-- Verified membership-role escalation guards and restaurant delivery-partner RPC permissions/tenant isolation.
-- Verified partner priority, SLA contract and lock order.
-- Verified the three-minute partner deadline and scheduler permissions.
-- Verified runtime SLA activation/expiry.
-- Passed 10 rounds of real concurrent partner responses and the exactly-one-winner acceptance race.
-- Stopped the disposable local Supabase stack successfully.
+## Production-side read-only check — 2027-01-01
 
-The deterministic SLA regression pauses the 15-second partner SLA cron job only inside its disposable test database before resetting the fixture. It does not modify the production scheduler.
+- The Supabase project configured by the current sports pages has no sports booking tables and no `sports_bookings` feature-control row in production. The production migration history also does not contain the sports booking migrations from this branch.
+- The production `maaref_push_subscriptions` table currently has 0 registered devices. Real push delivery therefore cannot be accepted yet.
+- These checks were read-only. No production migrations, table writes, feature toggles or deployment changes were made.
 
-## Remaining acceptance gaps
+## Production read-only recheck — 2027-01-02
 
-- Platform-admin browser coverage proves facility approval, revocation, and re-approval; a broader admin operations dashboard and its additional CRUD workflows remain outside this acceptance suite.
-- Owner browser coverage now includes facility/court edit and activation, hours edit/delete/recreate, price edit/toggle, blackout create/delete, and booking lifecycle. Review any additional management controls before release.
-- Notification tests verify recipient selection, queue insertion, and deduplication only; actual Push/WhatsApp delivery is not proven by this workflow.
-- No Android APK installation, device login, background-notification delivery, or real-world field operation test has been performed.
-- No real payment collection is implemented or tested.
+- The active `al-maaref-platform` project reports 420 migration-history entries; its latest recorded version is `20261229232140`. This differs from the repository's 241 canonical migration files and requires a complete version/body reconciliation before any production migration plan.
+- A read-only catalog query found no base tables with `sports` in the table name and no feature-control row whose stored data references sports.
+- `maaref_push_subscriptions` contains 0 rows, so real push delivery remains untestable against registered production devices.
+- These checks were SELECT-only. No production schema, data, permissions, Auth settings, flags, or deployment were changed.
 
-## Current branch comparison and release boundary
+## Latest PR #137 changes — 2027-01-01
 
-- The sports branch is 68 commits ahead of `main` and 3 commits behind it. The three main-only commits include unrelated owner-login workflow changes and the Egypt geographic-catalog importer; they have not been merged into the sports branch.
-- The latest successful workflow run `52408669315` completed all listed jobs, including the disposable full migration replay, sports feature-off lifecycle, notification queue checks, independent-session concurrency stress, Chromium customer/owner acceptance, and the existing provider/restaurant/SLA regression suites.
-- The browser test uses disposable local Supabase and test accounts; it does not validate production accounts or production notification providers.
-- No production database was contacted for writes. A branch Preview is not a production release.
+- New booking requests enter `support_review`; support must contact and confirm the player before the venue receives the request.
+- Support queue now shows the player's submitted full name, email and phone. The booking RPC rejects missing or malformed player contact details, and support cannot forward an incomplete legacy request.
+- Court-time exclusion now covers `requested`, `support_review`, `owner_confirmation_pending` and `confirmed`, preventing overlapping requests while support or the venue reviews them.
+- The platform owner can set the free-cancellation window (default 24 hours, configurable from 0 to 720). The value is snapshotted when the venue confirms a booking; later policy edits do not rewrite already-confirmed bookings. Late cancellations are marked for operations only; no automatic fee or penalty is applied.
+- Admin booking monitoring now returns cash-collection and commission fields and provides date, city and status filters plus a live count/value/collection/commission summary.
+- Added disposable SQL/browser coverage for contact validation, support-first notifications, booking overlap protection, cancellation snapshots, late-cancellation marking, admin policy permissions, admin financial fields and filters.
+- These changes remain on the feature branch / Draft PR #137. They have not been merged, deployed, or applied to production. Latest branch-head CI passed on commit `c87c3f4dadac2627455f1ffb6aa9c519893b19bd`: run `53211467588` (full migration replay), `53211467621` (isolated sports replay), `53211467603` (JavaScript validation), and `53211467575` (Workers static dry-run). These results cover disposable CI only; production and field gates remain open.
 
-## CI log observations
+## Implemented on this branch
 
-- The successful workflow log contains a transient container-registry `Rate exceeded` message; the job recovered and all required steps completed successfully.
-- Non-blocking maintenance warnings remain: GitHub Actions dependencies still target Node.js 20, and test dependencies emit Node deprecation notices for `punycode` and legacy `url.parse()` behavior.
-- These warnings did not fail the recorded run, but the workflow actions and affected dependency chain should be upgraded in a separate maintenance pass.
+- Added an on-site cash collection record, recorded by the facility owner only after the customer has paid at the venue and the confirmed booking has reached its scheduled start time.
+- Added platform-admin commission-rate controls per facility (default 0% until explicitly configured), with the rate snapshotted when cash collection is recorded.
+- Added an admin-only commission receivables view and settlement recording; duplicate booking collections, duplicate idempotency keys and settlements above the outstanding balance are rejected.
+- Updated the owner/admin UI to record venue cash received and monitor/settle Maaref commission.
 
-## Current release status
+- Added `sports_admin_list_bookings()`: platform-admin-only, read-only RPC, capped at 200 newest bookings, returns booking/facility/court/city/owner/customer IDs, times, amount, currency and status.
+- Added a platform-admin booking monitor to `sports-owner.html`. It does not expose the queue to facility owners and does not mutate bookings or money.
+- Added browser coverage for admin visibility and denial to a non-admin owner.
+- Added browser acceptance coverage for cross-facility admin visibility and non-admin denial.
 
-PR #75 was previously recorded as open, Draft, and unmerged; its live state was not re-queried in this pass. CI passed for the latest verified sports commit, but the branch divergence, Android/field checks, and real Push/WhatsApp delivery checks remain release gates. Keep the feature disabled and do not apply migrations to production.
+## Release status
+
+**Not production-ready.** The collection and commission code is implemented on this branch, but real-world cash/commission acceptance, real push/WhatsApp delivery, Android device acceptance, field operation and production migration reconciliation remain blockers. The feature stays disabled until all P0 gates are completed and separately approved.

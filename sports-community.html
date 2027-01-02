@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b2c"><link rel="manifest" href="./maaref.webmanifest">
+<title>معارف | رياضة وبطولات</title>
+<style>
+:root{--g:#176b4a;--d:#123b2c;--bg:#f3f7f4;--ink:#183328;--muted:#6c7c73;--line:#dfe9e2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.7}button,input,select,textarea{font:inherit}button{border:0;border-radius:10px;padding:10px 14px;background:var(--g);color:#fff;font-weight:800;cursor:pointer}button:disabled{opacity:.5}.light{background:#e8f2ec;color:var(--g)}.wrap{width:min(1080px,calc(100% - 24px));margin:auto}.top{background:linear-gradient(120deg,#102f24,#247653);color:white;padding:16px 0}.toprow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{font-size:21px;font-weight:900}.brand small{display:block;font-size:11px;color:#d5e8dc;font-weight:400}.links{display:flex;gap:14px}.links a{color:white;text-decoration:none;font-size:13px}.hero{margin:17px 0;padding:25px;border-radius:20px;color:white;background:radial-gradient(circle at 10% 10%,#3b946c,transparent 34%),linear-gradient(120deg,#102f24,#247653)}.hero h1{margin:0;font-size:clamp(24px,4vw,35px)}.hero p{margin:4px 0 0;color:#e0eee5}.layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:14px;align-items:start}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:13px}.card h2{font-size:19px;margin:0 0 12px}.field{display:grid;gap:5px;margin:8px 0}.field label{font-size:12px;font-weight:800}.field input,.field select,.field textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:white;color:var(--ink)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.muted{font-size:12px;color:var(--muted)}.notice{padding:11px 13px;border-radius:11px;background:#fff7e7;border:1px solid #eddfbb;color:#71521a;font-size:12px;margin:10px 0}.notice.error{background:#fff1ef;border-color:#f0cbc5;color:#8d3028}.notice.ok{background:#edf8f0;border-color:#cbe6d1;color:#1d653b}.hidden{display:none!important}.item{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}.item h3{margin:0;font-size:16px}.pill{display:inline-block;background:#e8f2ec;color:var(--g);border-radius:20px;padding:2px 9px;font-size:10px;font-weight:bold}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.empty{padding:20px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}.qr{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.qr canvas,.qr img{background:white;padding:8px;border:1px solid var(--line);border-radius:8px}.score{font-weight:900;color:var(--g)}@media(max-width:760px){.layout{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.wrap{width:calc(100% - 18px)}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap toprow"><div class="brand">معارف <small>رياضة · ملاعب · فرق · بطولات</small></div><nav class="links"><a href="./index.html">الرئيسية</a><a href="./sports.html">حجز ملعب</a></nav></div></header>
+<main class="wrap">
+<section class="hero"><h1>الرياضة تجمعنا</h1><p>اكتشف البطولات والدوريات، كوّن فريقك، وادعُ زملاءك برمز QR، وتابع جدول المباريات والنتائج.</p></section>
+<div id="message" class="notice hidden" role="status" aria-live="polite"></div>
+<section class="card" id="authCard"><h2>تسجيل الدخول</h2><form id="loginForm" class="grid"><div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" required autocomplete="username"></div><div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" required autocomplete="current-password"></div><div class="actions"><button>دخول</button></div></form><div id="signedIn" class="muted hidden"></div><button id="logout" class="light hidden">تسجيل الخروج</button></section>
+<div class="layout">
+<section>
+ <div class="card"><h2>البطولات والدوريات</h2><div class="grid"><div class="field"><label for="city">المنطقة</label><input id="city" placeholder="العبور"></div><div class="field"><label for="sport">الرياضة</label><select id="sport"><option value="">كل الرياضات</option><option value="football">كرة قدم</option><option value="padel">بادل</option><option value="tennis">تنس</option><option value="basketball">كرة سلة</option><option value="volleyball">كرة طائرة</option><option value="other">أخرى</option></select></div></div><button id="search">بحث</button><div id="competitions"><div class="empty">سجّل الدخول لعرض البطولات.</div></div></div>
+ <div class="card"><h2>تفاصيل البطولة والمباريات</h2><div id="competitionDetails" class="empty">اختار بطولة لعرض التفاصيل والمباريات.</div></div>
+</section>
+<aside>
+ <div class="card"><h2>فريقي ودعوات QR</h2><div id="teamPanel" class="empty">اختار بطولة مفتوحة لإنشاء فريقك أو استخدم رابط الدعوة.</div><div id="invitePanel" class="hidden"><div class="qr"><div id="qrCanvas"></div><div><b>امسح الرمز للانضمام</b><div class="muted" id="inviteLink"></div></div></div><div class="actions"><button id="copyInvite" class="light">نسخ رابط الدعوة</button></div></div></div>
+ <section class="card hidden" id="adminArea"><h2>إدارة البطولات</h2><div class="actions"><span id="communityState" class="pill">جارٍ قراءة حالة الخدمة</span><button id="toggleCommunity" type="button" class="light">تغيير حالة الرياضة</button></div><form id="competitionForm">
+  <div class="field"><label for="title">اسم البطولة</label><input id="title" required minlength="3" maxlength="120"></div>
+  <div class="field"><label for="description">الوصف</label><textarea id="description"></textarea></div>
+  <div class="grid"><div class="field"><label for="adminSport">الرياضة</label><select id="adminSport"><option value="football">كرة قدم</option><option value="padel">بادل</option><option value="tennis">تنس</option><option value="basketball">كرة سلة</option><option value="volleyball">كرة طائرة</option><option value="other">أخرى</option></select></div><div class="field"><label for="format">النظام</label><select id="format"><option value="league">دوري</option><option value="knockout">خروج مغلوب</option><option value="friendly">ودية</option></select></div></div>
+  <div class="grid"><div class="field"><label for="adminCity">المنطقة</label><input id="adminCity" value="العبور" required></div><div class="field"><label for="venue">الملعب / المكان</label><input id="venue"></div></div>
+  <div class="grid"><div class="field"><label for="starts">بداية البطولة</label><input id="starts" type="datetime-local" required></div><div class="field"><label for="ends">النهاية (اختياري)</label><input id="ends" type="datetime-local"></div></div>
+  <div class="grid"><div class="field"><label for="teamSize">عدد اللاعبين بالفريق</label><input id="teamSize" type="number" min="1" max="30" value="5" required></div><div class="field"><label for="maxTeams">عدد الفرق</label><input id="maxTeams" type="number" min="2" max="128" value="16" required></div></div>
+  <label><input id="openNow" type="checkbox"> فتح التسجيل فورًا</label><div class="actions"><button>إنشاء البطولة</button></div>
+ </form><div class="muted">إنشاء البطولات وتسجيل النتائج متاحان لإدارة المنصة فقط.</div><hr><h3>إضافة مباراة</h3><div class="field"><label for="matchCompetition">البطولة</label><select id="matchCompetition"></select></div><div class="grid"><div class="field"><label for="homeTeam">الفريق الأول</label><select id="homeTeam"></select></div><div class="field"><label for="awayTeam">الفريق الثاني</label><select id="awayTeam"></select></div></div><div class="grid"><div class="field"><label for="matchStarts">موعد المباراة</label><input id="matchStarts" type="datetime-local"></div><div class="field"><label for="matchVenue">الملعب</label><input id="matchVenue"></div></div><button id="createMatch" type="button">حفظ المباراة</button></section>
+</aside>
+</div>
+</main>
+<footer class="wrap muted" style="text-align:center;padding:20px">معارف · الرياضة والبطولات · ميزة مستقلة ومتوقفة افتراضيًا حتى اعتماد الإدارة.</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+const cfg=window.MAAREF_SUPABASE_CONFIG||{};
+const db=window.supabase?.createClient?.(cfg.url||"https://llkxjglbxxsrhagjfhqx.supabase.co",cfg.anonKey||"sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY");
+const $=id=>document.getElementById(id);
+let user=null,isAdmin=false,lastInvite='';
+const sports={football:'كرة قدم',padel:'بادل',tennis:'تنس',basketball:'كرة سلة',volleyball:'كرة طائرة',other:'أخرى'};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function say(t,type=''){const e=$('message');e.textContent=t;e.className='notice'+(type?' '+type:'');e.classList.remove('hidden')}
+function localIso(v){return new Date(v).toISOString()}
+async function call(name,args={}){const {data,error}=await db.rpc(name,args);if(error)throw error;return data}
+async function load(){
+ if(!user)return;
+ try{
+  const rows=await call('sports_community_list_competitions',{p_city:$('city').value.trim()||null,p_sport:$('sport').value||null});
+  $('competitions').innerHTML=rows.length?rows.map(c=>'<article class="item"><h3>'+esc(c.title)+' <span class="pill">'+esc(c.status)+'</span></h3><div class="muted">'+esc(c.city)+' · '+esc(sports[c.sport_type])+' · '+c.team_count+'/'+c.max_teams+' فريق</div><div class="muted">'+new Date(c.starts_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})+'</div><div class="actions"><button data-open="'+c.id+'">التفاصيل والمباريات</button>'+(c.status==='open'?'<button class="light" data-team="'+c.id+'">إنشاء فريق</button>':'')+(isAdmin&&['completed','cancelled'].indexOf(c.status)<0?'<button class="light" data-status="'+c.id+'" data-next="'+(c.status==='open'?'locked':'open')+'">'+(c.status==='open'?'إغلاق التسجيل':'فتح التسجيل')+'</button>':'')+'</div></article>').join(''):'<div class="empty">لا توجد بطولات متاحة حاليًا.</div>';
+  $('competitions').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openCompetition(b.dataset.open));
+  $('competitions').querySelectorAll('[data-team]').forEach(b=>b.onclick=()=>createTeam(b.dataset.team));
+  $('competitions').querySelectorAll('[data-status]').forEach(b=>b.onclick=async()=>{try{await call('sports_admin_set_competition_status',{p_competition_id:b.dataset.status,p_status:b.dataset.next});say('تم تحديث حالة التسجيل.','ok');await load()}catch(e){say(e.message,'error')}});
+  if(isAdmin){$('matchCompetition').innerHTML=rows.map(c=>'<option value="'+c.id+'">'+esc(c.title)+'</option>').join('');await loadAdminTeams();}
+ }catch(e){say(e.message,'error')}
+}
+async function openCompetition(id){
+ try{
+  const rows=await call('sports_community_list_competitions',{p_city:null,p_sport:null});
+  const c=rows.find(x=>x.id===id);if(!c)return;
+  $('competitionDetails').innerHTML='<h3>'+esc(c.title)+'</h3><p>'+esc(c.description)+'</p><div class="muted">'+esc(c.city)+' · '+esc(sports[c.sport_type])+' · '+esc(c.format)+'</div><div id="matches"></div>';
+  const matches=await call('sports_community_list_matches',{p_competition_id:id});
+  $('matches').innerHTML=matches.length?matches.map(m=>'<article class="item"><b>'+esc(m.home_team)+' × '+esc(m.away_team)+'</b><div class="muted">'+new Date(m.starts_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})+' · '+esc(m.venue_name)+'</div><div class="score">'+(m.status==='completed'?m.home_score+' - '+m.away_score:esc(m.status))+'</div>'+(isAdmin&&m.status!=='completed'?'<button class="light" data-result="'+m.id+'">تسجيل النتيجة</button>':'')+'</article>').join(''):'<div class="empty">لم يتم إعلان جدول المباريات بعد.</div>';
+  const standings=await call('sports_community_standings',{p_competition_id:id});$('matches').insertAdjacentHTML('beforeend','<h3>ترتيب الفرق</h3>'+(standings.length?'<div class="item">'+standings.map((s,i)=>'<div>'+(i+1)+'. '+esc(s.team_name)+' · '+s.points+' نقطة · لعب '+s.played+' · له '+s.goals_for+' · عليه '+s.goals_against+'</div>').join('')+'</div>':'<div class="empty">الترتيب يظهر بعد تسجيل النتائج.</div>'));
+  $('matches').querySelectorAll('[data-result]').forEach(b=>b.onclick=async()=>{const h=Number(prompt('نتيجة الفريق الأول'));const a=Number(prompt('نتيجة الفريق الثاني'));if(!Number.isInteger(h)||h<0||!Number.isInteger(a)||a<0)return;try{await call('sports_admin_set_match_result',{p_match_id:b.dataset.result,p_status:'completed',p_home_score:h,p_away_score:a});say('تم تسجيل نتيجة المباراة.','ok');await openCompetition(id)}catch(e){say(e.message,'error')}});
+ }catch(e){say(e.message,'error')}
+}
+async function createTeam(id){
+ const name=prompt('اسم الفريق');if(!name?.trim())return;
+ try{const rows=await call('sports_team_create',{p_competition_id:id,p_team_name:name.trim()});await renderRoster(rows[0].team_id);showInvite(rows[0].invite_code);say('تم إنشاء الفريق وأصبحت قائده.','ok')}
+ catch(e){say(e.message,'error')}
+}
+async function renderRoster(teamId){
+ try{const rows=await call('sports_community_list_team',{p_team_id:teamId});$('teamPanel').className='item';const captain=rows.some(x=>x.member_role==='captain'&&x.member_user_id===user.id);$('teamPanel').innerHTML='<h3>قائمة الفريق</h3>'+rows.map(x=>'<div class="muted">'+(x.member_role==='captain'?'قائد الفريق':'لاعب')+' · '+(x.member_user_id===user.id?'أنت':'عضو')+(captain&&x.member_role==='player'?' <button class="light" data-remove="'+x.member_user_id+'">إزالة</button>':'')+'</div>').join('');$('teamPanel').querySelectorAll('[data-remove]').forEach(b=>b.onclick=async()=>{try{await call('sports_team_remove_member',{p_team_id:teamId,p_user_id:b.dataset.remove});await renderRoster(teamId);say('تم تحديث قائمة الفريق.','ok')}catch(e){say(e.message,'error')}})}
+ catch(e){say(e.message,'error')}
+}
+function showInvite(code){
+ lastInvite=location.origin+location.pathname+'?join='+encodeURIComponent(code);
+ $('teamPanel').classList.remove('hidden');$('invitePanel').classList.remove('hidden');
+ $('inviteLink').textContent=lastInvite;$('qrCanvas').innerHTML='';
+ if(window.QRCode)new QRCode($('qrCanvas'),{text:lastInvite,width:150,height:150});
+}
+async function joinFromLink(){
+ const code=new URLSearchParams(location.search).get('join');if(!code)return;
+ try{const id=await call('sports_team_join_by_qr',{p_invite_code:code});say('تم انضمامك للفريق بنجاح.','ok');history.replaceState({},'',location.pathname);await renderRoster(id)}
+ catch(e){say(e.message,'error')}
+}
+async function loadAdminTeams(){
+ if(!isAdmin||!$('matchCompetition').value)return;
+ try{const rows=await call('sports_admin_list_competition_teams',{p_competition_id:$('matchCompetition').value});const opts=rows.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' ('+x.member_count+')</option>').join('');$('homeTeam').innerHTML=opts;$('awayTeam').innerHTML=opts}
+ catch(e){say(e.message,'error')}
+}
+async function activateSession(session){
+ user=session.user;
+ $('signedIn').textContent='تم تسجيل الدخول: '+user.email;$('signedIn').classList.remove('hidden');
+ $('loginForm').classList.add('hidden');$('logout').classList.remove('hidden');
+ try{isAdmin=(await call('sports_community_is_admin'))===true;if(isAdmin){$('adminArea').classList.remove('hidden');await refreshCommunityState()}}catch{}
+ await load();await joinFromLink();
+}
+$('loginForm').onsubmit=async e=>{e.preventDefault();const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){say(error.message,'error');return}await activateSession(data.session)};
+$('logout').onclick=async()=>{await db.auth.signOut();location.href=location.pathname};
+$('search').onclick=load;
+$('competitionForm').onsubmit=async e=>{
+ e.preventDefault();
+ try{
+  const id=await call('sports_admin_create_competition',{p_title:$('title').value.trim(),p_description:$('description').value,p_sport_type:$('adminSport').value,p_format:$('format').value,p_city:$('adminCity').value.trim(),p_venue_name:$('venue').value.trim(),p_starts_at:localIso($('starts').value),p_ends_at:$('ends').value?localIso($('ends').value):null,p_team_size:Number($('teamSize').value),p_max_teams:Number($('maxTeams').value),p_open:$('openNow').checked});
+  say('تم إنشاء البطولة '+id,'ok');e.target.reset();await load();
+ }catch(err){say(err.message,'error')}
+};
+async function refreshCommunityState(){const {data,error}=await db.from('platform_feature_controls').select('enabled').eq('feature_key','sports_community').maybeSingle();if(error)throw error;$('communityState').textContent=data?.enabled?'الرياضة المجتمعية مفعّلة':'الرياضة المجتمعية متوقفة';$('toggleCommunity').textContent=data?.enabled?'إيقاف القطاع':'تفعيل القطاع';$('toggleCommunity').dataset.enabled=String(!!data?.enabled)}
+$('toggleCommunity').onclick=async()=>{try{const next=$('toggleCommunity').dataset.enabled!=='true';await call('sports_admin_set_community_enabled',{p_enabled:next});await refreshCommunityState();say(next?'تم تفعيل الرياضة المجتمعية.':'تم إيقاف الرياضة المجتمعية.','ok');await load()}catch(e){say(e.message,'error')}};
+$('matchCompetition').onchange=loadAdminTeams;
+$('createMatch').onclick=async()=>{
+ try{const id=await call('sports_admin_create_match',{p_competition_id:$('matchCompetition').value,p_home_team_id:$('homeTeam').value,p_away_team_id:$('awayTeam').value,p_starts_at:localIso($('matchStarts').value),p_venue_name:$('matchVenue').value});say('تم حفظ المباراة '+id,'ok');await openCompetition($('matchCompetition').value)}
+ catch(e){say(e.message,'error')}
+};
+$('copyInvite').onclick=()=>{if(lastInvite)navigator.clipboard.writeText(lastInvite).then(()=>say('تم نسخ رابط الدعوة.','ok')).catch(()=>say('تعذر النسخ، انسخ الرابط يدويًا.','error'))};
+db?.auth.getSession().then(async({data,error})=>{if(error)say(error.message,'error');else if(data.session)await activateSession(data.session)});
+</script>
+</body></html>
