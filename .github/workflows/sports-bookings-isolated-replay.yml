@@ -55,7 +55,7 @@ permissions:
 concurrency:
   # Isolate this workflow's own disposable Supabase replay queue.
   # Dedicated high ports prevent collisions with other CI workflows.
-  group: maaref-sports-bookings-isolated-replay
+  group: maaref-sports-bookings-isolated-replay-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: false
 
 jobs:
