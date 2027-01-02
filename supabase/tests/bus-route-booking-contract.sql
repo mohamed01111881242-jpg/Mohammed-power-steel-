@@ -16,6 +16,33 @@ BEGIN
     RAISE EXCEPTION 'one or more route-segment bus RPCs are missing';
   END IF;
 
+  IF NOT EXISTS (
+       SELECT 1 FROM information_schema.columns
+       WHERE table_schema='public' AND table_name='bus_bookings' AND column_name='dropoff_lat'
+     )
+     OR NOT EXISTS (
+       SELECT 1 FROM information_schema.columns
+       WHERE table_schema='public' AND table_name='bus_bookings' AND column_name='dropoff_lng'
+     )
+     OR NOT EXISTS (
+       SELECT 1 FROM information_schema.columns
+       WHERE table_schema='public' AND table_name='bus_bookings' AND column_name='dropoff_label'
+     )
+     OR NOT EXISTS (
+       SELECT 1 FROM information_schema.columns
+       WHERE table_schema='public' AND table_name='bus_waitlist' AND column_name='dropoff_lat'
+     )
+     OR NOT EXISTS (
+       SELECT 1 FROM information_schema.columns
+       WHERE table_schema='public' AND table_name='bus_waitlist' AND column_name='dropoff_lng'
+     )
+     OR NOT EXISTS (
+       SELECT 1 FROM information_schema.columns
+       WHERE table_schema='public' AND table_name='bus_waitlist' AND column_name='dropoff_label'
+     ) THEN
+    RAISE EXCEPTION 'route-segment destination snapshot columns are missing from bookings or waitlist';
+  END IF;
+
   IF NOT has_function_privilege('authenticated',v_book,'EXECUTE')
      OR has_function_privilege('anon',v_book,'EXECUTE') THEN
     RAISE EXCEPTION 'route-segment booking RPC must be authenticated-only';
