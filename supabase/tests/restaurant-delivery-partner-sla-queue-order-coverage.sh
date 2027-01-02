@@ -125,6 +125,58 @@ BEGIN
     RAISE EXCEPTION 'SLA-12 duplicate rejection unexpectedly created an offer';
   END IF;
 
+  -- SLA-09: an active company turn cannot accept without a valid, unexpired
+  -- company-specific route quote. The RPC must fail closed and create no offer.
+  UPDATE public.restaurant_external_delivery_dispatch
+  SET status='pending',partner_priority=1,turn_started_at=NULL,
+      response_deadline_at=NULL,responded_by=NULL,responded_at=NULL,
+      response_notes=NULL,offer_id=NULL
+  WHERE delivery_request_id=v_request AND delivery_organization_id=v_a;
+  UPDATE public.restaurant_external_delivery_dispatch
+  SET status='pending',partner_priority=2,turn_started_at=NULL,
+      response_deadline_at=NULL
+  WHERE delivery_request_id=v_request AND delivery_organization_id=v_b;
+  DELETE FROM public.delivery_route_quotes
+  WHERE delivery_request_id=v_request AND organization_id=v_a;
+  PERFORM private.refresh_restaurant_delivery_partner_sla(v_request);
+  IF NOT EXISTS (
+    SELECT 1 FROM public.restaurant_external_delivery_dispatch
+    WHERE delivery_request_id=v_request AND delivery_organization_id=v_a
+      AND status='pending' AND turn_started_at IS NOT NULL AND response_deadline_at>now()
+  ) THEN
+    RAISE EXCEPTION 'SLA-09 fixture did not activate the company whose quote is being tested';
+  END IF;
+  PERFORM set_config('request.jwt.claim.sub',v_user_a::text,false);
+  v_result:=NULL;
+  BEGIN
+    v_result:=public.respond_external_delivery_request(v_request,v_a,true,'missing quote test');
+    RAISE EXCEPTION 'SLA-09 accepted a company response without a valid route quote';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='SLA-09 accepted a company response without a valid route quote' THEN
+      RAISE;
+    END IF;
+    IF position('valid company route quote' in SQLERRM)=0 THEN
+      RAISE EXCEPTION 'SLA-09 failed for an unexpected reason: %',SQLERRM;
+    END IF;
+  END;
+  IF EXISTS (
+    SELECT 1 FROM public.offers
+    WHERE request_id=v_request AND provider_organization_id=v_a
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.restaurant_external_delivery_dispatch
+    WHERE delivery_request_id=v_request AND delivery_organization_id=v_a
+      AND status='pending' AND offer_id IS NULL
+  ) THEN
+    RAISE EXCEPTION 'SLA-09 missing quote failure changed dispatch state or created an offer';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='private' AND p.proname='respond_external_delivery_request_without_sla'
+      AND position('quote_expires_at>now()' in pg_get_functiondef(p.oid))>0
+  ) THEN
+    RAISE EXCEPTION 'SLA-09 acceptance implementation no longer filters expired quotes';
+  END IF;
+
   -- SLA-16: cancelled requests cannot acquire a fresh actionable partner turn.
   UPDATE public.service_requests SET status='cancelled',updated_at=now() WHERE id=v_request;
   UPDATE public.restaurant_external_delivery_dispatch
