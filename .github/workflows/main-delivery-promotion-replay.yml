@@ -12,6 +12,7 @@ on:
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
       - "supabase/tests/restaurant-delivery-partner-tenant-boundary.sh"
       - "supabase/tests/restaurant-delivery-partner-sla-runtime.sh"
+      - "supabase/tests/restaurant-delivery-partner-sla-queue-order-coverage.sh"
       - "supabase/tests/restaurant-delivery-partner-priority-rpc.sql"
       - "supabase/tests/bus-route-booking-contract.sql"
       - "supabase/tests/restaurant-delivery-partner-three-minute-sla.sql"
@@ -777,6 +778,9 @@ jobs:
 
       - name: Verify runtime three-minute SLA activation and expiry
         run: bash supabase/tests/restaurant-delivery-partner-sla-runtime.sh
+
+      - name: Verify SLA FIFO, pickup coverage, rejection advancement, and idempotency
+        run: bash supabase/tests/restaurant-delivery-partner-sla-queue-order-coverage.sh
 
       - name: Verify bus route booking permissions and capacity-lock contract
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/bus-route-booking-contract.sql
