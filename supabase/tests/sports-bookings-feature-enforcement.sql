@@ -271,9 +271,9 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000003',true);
 select public.sports_support_confirm_customer_booking('a4000000-0000-4000-8000-000000000003',true,'support confirmed player');
 
--- Turn the sector off again. Existing customer cancellation and owner review
--- must continue to work for already-created bookings.
-update public.platform_feature_controls set enabled=false where feature_key='sports_bookings';
+-- Hide the customer-facing sector while leaving booking operations enabled.
+-- Existing customer cancellation and owner review must still work.
+update public.platform_feature_controls set enabled=false where feature_key='sector_sports_visible';
 set local role authenticated;
 select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000002',true);
 select public.sports_customer_cancel_booking('a4000000-0000-4000-8000-000000000002','feature disabled lifecycle test');
