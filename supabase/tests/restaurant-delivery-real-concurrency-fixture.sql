@@ -59,7 +59,16 @@ VALUES (
  'delivery','طلب توصيل خارجي: اختبار التزامن','Disposable concurrent partner response test',
  'القاهرة','open',false
 )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO UPDATE
+SET organization_id=excluded.organization_id,
+    created_by=excluded.created_by,
+    request_type=excluded.request_type,
+    title=excluded.title,
+    details=excluded.details,
+    city=excluded.city,
+    status='open',
+    is_public=excluded.is_public,
+    updated_at=now();
 
 INSERT INTO public.delivery_coverage_areas(organization_id,city,is_active)
 VALUES
