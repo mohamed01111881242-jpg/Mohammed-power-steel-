@@ -80,6 +80,13 @@ These are newly added assertions, not yet counted as passed until the current-he
 - SLA-10 now checks the Maaref-courier-first rule at the SLA boundary: an active platform-courier offer blocks company response clocks; removing that active assignment allows the eligible company queue to resume.
 - These latest assertions are not counted as passed until a full replay completes on the exact current branch head.
 
+## Latest follow-up assertions (pending exact-head replay)
+
+- SLA-09b now inserts an actually expired company-specific route quote (with a valid historical creation time) and invokes the authoritative response RPC. It must reject the stale row and create no offer; this is a runtime assertion, not source inspection alone.
+- SLA-10 now prepares a real eligible restaurant-food delivery child request: ready parent food order, linked restaurant operation, valid pickup/dropoff route snapshot, and an accepted Maaref platform-courier assignment. It first asserts the dispatcher returns `platform_assignment_active`, then verifies company clocks remain stopped. After removing the platform assignment, it verifies the eligible company queue resumes.
+- These assertions replace the earlier weak fixture, which could have returned `not_eligible` and made the courier-precedence assertion vacuous.
+- Latest code head containing these stronger tests: `324f49daf6ad5fa638b79c8f880e4301ad9e7ec4`; full replay [53265083011](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/53265083011) is pending. No result is claimed yet.
+
 ## Still open after the passing CI run
 - SLA-02: equal-priority FIFO tie-break (created_at then dispatch UUID).
 - SLA-03/04: pickup and both-endpoint intercity coverage edge cases.
