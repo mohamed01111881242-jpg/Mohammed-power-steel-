@@ -44,6 +44,7 @@ as $$
  ) as slots(slot_start)
  where c.id=p_court_id and c.is_active and f.is_active and f.is_approved
   and public.platform_feature_is_enabled('sports_bookings')
+  and public.platform_feature_is_enabled('sector_sports_visible')
   and p_date is not null
   and h.weekday=extract(dow from p_date)::integer and not h.is_closed
   and p.is_active
