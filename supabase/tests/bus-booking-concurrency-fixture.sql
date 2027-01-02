@@ -5,7 +5,9 @@ insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,r
 values
  ('00000000-0000-0000-0000-000000000101','authenticated','authenticated','bus-driver-ci@example.invalid','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
  ('00000000-0000-0000-0000-000000000102','authenticated','authenticated','bus-customer-a-ci@example.invalid','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
- ('00000000-0000-0000-0000-000000000103','authenticated','authenticated','bus-customer-b-ci@example.invalid','',now(),'{}'::jsonb,'{}'::jsonb,now(),now())
+ ('00000000-0000-0000-0000-000000000103','authenticated','authenticated','bus-customer-b-ci@example.invalid','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
+ ('00000000-0000-0000-0000-000000000104','authenticated','authenticated','bus-customer-c-ci@example.invalid','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
+ ('00000000-0000-0000-0000-000000000105','authenticated','authenticated','bus-customer-d-ci@example.invalid','',now(),'{}'::jsonb,'{}'::jsonb,now(),now())
 on conflict(id) do nothing;
 
 insert into public.bus_fare_rules(id,service_area,route_label,vehicle_type,fare_per_seat,booking_fee,is_active)
