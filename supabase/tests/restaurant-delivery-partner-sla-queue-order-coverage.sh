@@ -246,6 +246,12 @@ BEGIN
   INSERT INTO public.restaurant_order_operations(request_id,restaurant_organization_id,status)
   VALUES(v_food_order,'92000000-0000-4000-8000-000000000001','ready')
   ON CONFLICT(request_id) DO UPDATE SET status='ready';
+  -- Earlier delivery/SLA cases may have left a synthetic child linked to this
+  -- reused parent UUID. Release that fixture-only link before assigning the
+  -- dedicated SLA-10 request, preserving the one-child-per-food-order invariant.
+  UPDATE public.service_requests
+  SET parent_request_id=NULL,updated_at=now()
+  WHERE parent_request_id=v_food_order AND id<>v_request;
   UPDATE public.service_requests SET status='open',parent_request_id=v_food_order,updated_at=now()
   WHERE id=v_request;
   INSERT INTO public.delivery_route_details(
