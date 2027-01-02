@@ -72,9 +72,22 @@ The three candidate migrations were fetched from `main` and read in full. The li
 - The cron job's actual execution role, schedule cadence, failure visibility, and duplicate-job behavior need verification on the disposable target. Presence of `cron.schedule` alone is not proof that the job will run successfully.
 - A read-only catalog assertion script was added at `supabase/tests/restaurant_delivery_partner_sla_catalog_assertions.sql`. It checks schema, RLS, key function presence, grants, wrapper wiring, and active cron job after replay. It is not a substitute for concurrency/behavioral fixture tests.
 
+### CI evidence update (2027-01-02)
+The PR #138 head commit `7a317f6ae1e867048845808f374ea0e64c541f4a` was validated by GitHub Actions run `53223190119` (pull-request event). The run completed successfully and included:
+- full candidate migration replay and migration-count assertion;
+- restaurant atomic checkout and tenant/Auth isolation acceptance;
+- fail-closed feature controls, membership role guards, and restaurant delivery-partner permission/tenant checks;
+- partner priority and parent-before-child lock-order contracts;
+- SLA catalog/RLS/grant assertions;
+- runtime three-minute SLA activation, queued-partner waiting, expiry advancement, and address privacy checks;
+- bus route booking ACL/capacity-lock contract;
+- ten rounds of real concurrent partner responses and simultaneous acceptance with one winner/one offer.
+
+This is meaningful disposable-database evidence for the tested commit. It does not establish that all 16 planned SLA cases pass, nor that the live production schema is safe to migrate. The PR #138 branch is also one commit behind the current PR #137 head because PR #137 received a later documentation-only commit; this dependency synchronization remains open.
+
 ### Current decision
-Do not apply these migrations to production. The catalog assertions are now in the audit branch, but no disposable replay or behavioral tests have yet been run for this new branch. The next gate is to run the assertion script and add seeded integration tests for priority, timeout, rejection, intercity coverage, courier precedence, and simultaneous accept attempts.
+Do not apply these migrations to production. The passing CI run covers the listed cases only. The remaining behavioral gaps include equal-priority FIFO, destination coverage edge cases, rejection advancing the next turn, invalid/expired quote behavior, free-courier precedence, same-company duplicate response idempotency, wrong-company/unauthenticated access, repeated scheduler idempotency, and cancelled/completed request behavior. The production function/ACL/catalog reconciliation, approved baseline replay, backup/restore proof, and device/browser acceptance also remain release gates.
 
 
-## Behavioral test plan added
-A dedicated behavioral test plan was added at `docs/RESTAURANT_PARTNER_SLA_BEHAVIORAL_TEST_PLAN_20270102.md`. It defines 16 required cases, two-session concurrency procedures, evidence capture, and release exit criteria. These are planned tests, not executed results.
+## Behavioral test plan status
+A dedicated plan exists at `docs/RESTAURANT_PARTNER_SLA_BEHAVIORAL_TEST_PLAN_20270102.md`. It defines 16 required cases. The CI evidence above closes a subset of those cases; the remaining cases are still open. Do not describe the full 16-case matrix as passed.
