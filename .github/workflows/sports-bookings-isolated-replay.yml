@@ -12,6 +12,8 @@ on:
       - "supabase/migrations/**"
       - "supabase/tests/bus-route-booking-contract.sql"
       - "supabase/tests/bus-booking-lock-order-contract.sql"
+      - "supabase/tests/bus-booking-concurrency-fixture.sql"
+      - "supabase/tests/bus-booking-real-concurrency.sh"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
       - "supabase/tests/restaurant-delivery-partner-tenant-boundary.sh"
       - "supabase/tests/restaurant-delivery-partner-sla-runtime.sh"
@@ -755,6 +757,9 @@ jobs:
 
       - name: Verify bus booking and cancellation lock order on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/bus-route-booking-contract.sql && docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/bus-booking-lock-order-contract.sql
+
+      - name: Stress two authenticated bus booking sessions against one available seat
+        run: bash supabase/tests/bus-booking-real-concurrency.sh
 
       - name: Verify sports community feature gate and admin-only toggle
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/sports-community-feature-control.sql
