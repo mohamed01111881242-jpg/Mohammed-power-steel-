@@ -27,6 +27,21 @@ DECLARE
   v_head_id uuid;
   v_count integer := 0;
 BEGIN
+  -- A cancelled/completed parent request is terminal: retire every still-pending
+  -- company dispatch so stale active clocks cannot remain actionable in inboxes.
+  UPDATE public.restaurant_external_delivery_dispatch d
+  SET status='cancelled',
+      turn_started_at=NULL,
+      response_deadline_at=NULL,
+      updated_at=now()
+  WHERE d.status='pending'
+    AND EXISTS (
+      SELECT 1
+      FROM public.service_requests r
+      WHERE r.id=d.delivery_request_id
+        AND r.status IN ('cancelled','completed')
+    );
+
   FOR v_request IN
     SELECT r.id, r.city
     FROM public.service_requests r
