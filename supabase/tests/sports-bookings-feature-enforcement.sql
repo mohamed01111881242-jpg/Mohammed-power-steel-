@@ -2,6 +2,11 @@
 -- All fixtures and mutations are rolled back; never run against production.
 begin;
 
+-- Keep the customer-facing visibility switch independent from the booking switch.
+insert into public.platform_feature_controls(feature_key,enabled,message)
+values ('sector_sports_visible',false,'Test fixture: sports hidden')
+on conflict (feature_key) do update set enabled=false, message=excluded.message;
+
 -- Deterministic isolated users and facility fixtures.
 insert into auth.users(id,aud,role,email,encrypted_password,created_at,updated_at)
 values
@@ -137,6 +142,73 @@ reset role;
 -- Enabling the feature allows a booking to be created; the booking trigger is
 -- the final server-side guard, independent of the caller's RPC path.
 update public.platform_feature_controls set enabled=true where feature_key='sports_bookings';
+
+-- Missing visibility configuration must fail closed even when booking operations are enabled.
+delete from public.platform_feature_controls where feature_key='sector_sports_visible';
+do $missing_visibility_switch$
+declare v_slots integer;
+begin
+  select count(*) into v_slots from public.sports_get_court_availability(
+    'a3000000-0000-4000-8000-000000000001',current_date+1);
+  if v_slots<>0 then raise exception 'TEST_FAILURE: missing visibility key did not fail closed for availability'; end if;
+  begin
+    insert into public.sports_bookings(id,court_id,customer_user_id,starts_at,ends_at,amount,status)
+    values ('a4000000-0000-4000-8000-000000000005','a3000000-0000-4000-8000-000000000001',
+      'a1000000-0000-4000-8000-000000000002',now()+interval '6 days',now()+interval '6 days 1 hour',100,'requested');
+    raise exception 'TEST_FAILURE: booking insert succeeded without a visibility key';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$missing_visibility_switch$;
+set local role anon;
+select set_config('request.jwt.claim.sub','',true);
+do $missing_visibility_public$
+declare v_facilities integer;
+begin
+  select count(*) into v_facilities from public.sports_facilities
+  where id='a2000000-0000-4000-8000-000000000001';
+  if v_facilities<>0 then raise exception 'TEST_FAILURE: public discovery was visible with missing visibility key'; end if;
+end;
+$missing_visibility_public$;
+reset role;
+insert into public.platform_feature_controls(feature_key,enabled,message)
+values ('sector_sports_visible',false,'Test fixture: sports hidden after missing-key check')
+on conflict (feature_key) do update set enabled=false, message=excluded.message;
+
+-- Booking operations alone must not expose sports while the customer sector is hidden.
+do $visibility_switch_required$
+declare v_slots integer; v_facilities integer;
+begin
+  if public.platform_feature_is_enabled('sports_bookings') is not true
+    or public.platform_feature_is_enabled('sector_sports_visible') is not false then
+    raise exception 'TEST_FAILURE: independent sports switches are not in the expected state';
+  end if;
+  select count(*) into v_slots from public.sports_get_court_availability(
+    'a3000000-0000-4000-8000-000000000001',current_date+1);
+  if v_slots<>0 then raise exception 'TEST_FAILURE: availability exposed while sector visibility is off'; end if;
+  begin
+    insert into public.sports_bookings(id,court_id,customer_user_id,starts_at,ends_at,amount,status)
+    values ('a4000000-0000-4000-8000-000000000004','a3000000-0000-4000-8000-000000000001',
+      'a1000000-0000-4000-8000-000000000002',now()+interval '5 days',now()+interval '5 days 1 hour',100,'requested');
+    raise exception 'TEST_FAILURE: booking insert succeeded while sector visibility is off';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$visibility_switch_required$;
+
+set local role anon;
+select set_config('request.jwt.claim.sub','',true);
+do $visibility_switch_public$
+declare v_facilities integer;
+begin
+  select count(*) into v_facilities from public.sports_facilities
+  where id='a2000000-0000-4000-8000-000000000001';
+  if v_facilities<>0 then raise exception 'TEST_FAILURE: anonymous discovery bypassed sector visibility switch'; end if;
+end;
+$visibility_switch_public$;
+reset role;
+
+update public.platform_feature_controls set enabled=true where feature_key='sector_sports_visible';
 do $enabled_availability$
 declare v_slots integer;
 begin
@@ -199,9 +271,9 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000003',true);
 select public.sports_support_confirm_customer_booking('a4000000-0000-4000-8000-000000000003',true,'support confirmed player');
 
--- Turn the sector off again. Existing customer cancellation and owner review
--- must continue to work for already-created bookings.
-update public.platform_feature_controls set enabled=false where feature_key='sports_bookings';
+-- Hide the customer-facing sector while leaving booking operations enabled.
+-- Existing customer cancellation and owner review must still work.
+update public.platform_feature_controls set enabled=false where feature_key='sector_sports_visible';
 set local role authenticated;
 select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000002',true);
 select public.sports_customer_cancel_booking('a4000000-0000-4000-8000-000000000002','feature disabled lifecycle test');
@@ -210,6 +282,10 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000001',true);
 select public.sports_owner_update_booking('a4000000-0000-4000-8000-000000000003','rejected','feature disabled lifecycle test');
+
+-- Switch back to the facility owner before asserting owner-only RLS behavior.
+-- The previous RPC assertion intentionally ran as the platform admin.
+select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000001',true);
 
 -- Owner reads remain available, but owner-managed inserts are blocked while off.
 do $owner_rls$
@@ -234,7 +310,7 @@ reset role;
 -- Catalog assertions ensure each command-specific restrictive policy exists
 -- and the existing lifecycle/admin RPC grants were not revoked.
 do $catalog$
-declare v_definition text; v_policy_count integer;
+declare v_definition text; v_policy_count integer; v_visibility_policy_count integer;
 begin
   if not exists (
     select 1 from pg_trigger t join pg_class c on c.oid=t.tgrelid
@@ -244,8 +320,9 @@ begin
   ) then raise exception 'TEST_FAILURE: booking insert feature trigger is missing'; end if;
 
   select pg_get_functiondef('public.sports_get_court_availability(uuid,date)'::regprocedure) into v_definition;
-  if position('platform_feature_is_enabled' in v_definition)=0 or position('sports_bookings' in v_definition)=0 then
-    raise exception 'TEST_FAILURE: availability RPC is not feature-gated';
+  if position('platform_feature_is_enabled' in v_definition)=0 or position('sports_bookings' in v_definition)=0
+    or position('sector_sports_visible' in v_definition)=0 then
+    raise exception 'TEST_FAILURE: availability RPC is missing one of the two server-side feature gates';
   end if;
 
   select count(*) into v_policy_count from pg_policies
@@ -254,6 +331,14 @@ begin
     and policyname like '%_feature_%';
   if v_policy_count <> 15 then
     raise exception 'TEST_FAILURE: expected 15 command-specific feature policies, got %',v_policy_count;
+  end if;
+
+  select count(*) into v_visibility_policy_count from pg_policies
+  where schemaname='public'
+    and policyname in ('sports_facilities_public_read','sports_courts_public_read','sports_hours_public_read','sports_pricing_public_read')
+    and coalesce(qual,'') like '%sector_sports_visible%';
+  if v_visibility_policy_count <> 4 then
+    raise exception 'TEST_FAILURE: all four public discovery policies must require sector visibility, got %',v_visibility_policy_count;
   end if;
 
   if not has_function_privilege('authenticated','public.sports_list_my_bookings()','EXECUTE')

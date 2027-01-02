@@ -45,6 +45,7 @@ SELECT set_config('request.jwt.claim.sub','',false);
 
 INSERT INTO public.memberships(organization_id,user_id,member_role)
 VALUES
+ ('92000000-0000-4000-8000-000000000001','91000000-0000-4000-8000-000000000001','owner'),
  ('92000000-0000-4000-8000-000000000002','91000000-0000-4000-8000-000000000001','manager'),
  ('92000000-0000-4000-8000-000000000003','91000000-0000-4000-8000-000000000002','manager')
 ON CONFLICT DO NOTHING;
@@ -59,7 +60,17 @@ VALUES (
  'delivery','طلب توصيل خارجي: اختبار التزامن','Disposable concurrent partner response test',
  'القاهرة','open',false
 )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO UPDATE
+SET organization_id=excluded.organization_id,
+    created_by=excluded.created_by,
+    request_type=excluded.request_type,
+    title=excluded.title,
+    details=excluded.details,
+    city=excluded.city,
+    status='open',
+    is_public=excluded.is_public,
+    parent_request_id=NULL,
+    updated_at=now();
 
 INSERT INTO public.delivery_coverage_areas(organization_id,city,is_active)
 VALUES

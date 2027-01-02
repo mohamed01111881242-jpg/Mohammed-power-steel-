@@ -850,6 +850,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
 <a class="sector" href="./customer.html?section=restaurant" data-sector="restaurant"><span>🍽️</span><strong>المطاعم والوجبات</strong><small class="muted">اختار مطعمك واطلب وجبتك</small></a>
 <a class="sector" href="./customer.html?section=delivery" data-sector="delivery"><span>🚚</span><strong>مندوب معارف</strong><small class="muted">مندوب حر أو توصيل مؤقت حسب احتياجك</small></a>
 <a class="sector" href="./bus.html"><span>🚌</span><strong>الباص وحجز المقاعد</strong><small class="muted">الرحلات والمحطات والمقاعد المتاحة</small></a>
+<a class="sector" href="./sports.html" data-sector="sports" hidden><span>⚽</span><strong>الرياضة والملاعب</strong><small class="muted">الملاعب والحجوزات والأنشطة الرياضية</small></a>
 </div></section>
 <div class="market-promo-strip" aria-label="اختصارات السوق"><a href="#marketPromotions">🎁 العروض والإعلانات<span>اكتشف أحدث العروض المعتمدة</span></a><a href="#restaurantCatalog">🍽️ المنتجات والوجبات<span>تصفح قوائم المطاعم المتاحة</span></a><a href="./bus.html">🚌 حجز الباص<span>اختار خطك ومقعدك</span></a><a href="./customer.html?section=delivery_company">🚚 التوصيل<span>تابع طلبك مع المندوب</span></a></div><div id="platformAdHomeList" class="cards" aria-label="إعلانات معارف"></div><section class="section" id="marketPromotions"><div class="section-heading"><div><span class="eyebrow">مختارة من أنشطة معارف</span><h2>🔥 سوق العروض والمنتجات</h2><p class="muted">منتجات وخدمات ووجبات وتوصيل من إعلانات الأنشطة المعتمدة على المنصة.</p></div><a class="section-link" href="#sectors">تصفح الأنشطة ←</a></div><div class="market-filter-row" id="marketPromotionFilters" aria-label="تصفية العروض"><button type="button" class="active" data-promo-filter="all">الكل</button><button type="button" data-promo-filter="product">🛍️ منتجات</button><button type="button" data-promo-filter="service">🛠️ خدمات</button><button type="button" data-promo-filter="restaurant">🍽️ وجبات</button><button type="button" data-promo-filter="delivery">🚚 توصيل</button></div><div id="platformAdMarketplaceList" class="cards" aria-label="إعلانات السوق"></div><div id="marketPromotionList" class="cards market-promotion-grid"><div class="empty">جارٍ تحميل العروض المتاحة...</div></div></section>
 <details class="customer-fold" id="deferredSupplierCatalog"><summary>🛍️ كتالوج المنتجات<span aria-hidden="true">＋</span></summary><section class="section" id="marketplaceProducts"><div class="section-heading"><div><span class="eyebrow">كتالوج الأنشطة والموردين</span><h2>🛍️ منتجات متاحة للطلب</h2><p class="muted">منتجات مستقلة بأسعار وصور ومخزون يحدّثها أصحاب الأنشطة، وتظهر بعد مراجعة الإدارة.</p></div></div><div class="field"><input id="marketplaceProductSearch" type="search" maxlength="100" placeholder="ابحث باسم المنتج أو التصنيف أو النشاط"></div><div class="market-filter-row" id="marketplaceProductControls"><button type="button" class="active" data-product-view="all">كل المنتجات</button><button type="button" data-product-view="favorites">❤️ المفضلة</button><label class="field" style="min-width:170px;margin:0"><select id="marketplaceProductSort" aria-label="ترتيب المنتجات"><option value="newest">الأحدث</option><option value="price-low">السعر: الأقل أولًا</option><option value="price-high">السعر: الأعلى أولًا</option><option value="name">الاسم: أ إلى ي</option></select></label></div><div id="marketplaceProductList" class="cards market-promotion-grid"><div class="empty">جارٍ تحميل المنتجات...</div></div></section>
@@ -935,6 +936,39 @@ const SUPABASE_URL="https://llkxjglbxxsrhagjfhqx.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
 const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)||null;
 const $=s=>document.querySelector(s);
+async function applyCustomerSectorVisibility(){
+ const state={sector_restaurant_visible:true,sector_delivery_visible:true,sector_bus_visible:true,sector_sports_visible:false,sports_bookings:false};
+ if(db){
+  const keys=Object.keys(state);
+  const {data,error}=await db.from('platform_feature_controls').select('feature_key,enabled').in('feature_key',keys);
+  if(error)console.warn('Maaref sector visibility could not be loaded:',error.message);
+  else (data||[]).forEach(row=>{if(Object.prototype.hasOwnProperty.call(state,row.feature_key))state[row.feature_key]=!!row.enabled;});
+ }
+ const apply=(selector,visible)=>document.querySelectorAll(selector).forEach(el=>{el.hidden=!visible;});
+ apply('[data-sector="restaurant"],a[href="#restaurantCatalog"],a[href*="section=restaurant"],#restaurantCatalog',state.sector_restaurant_visible);
+ apply('[data-sector="delivery"],a[href*="section=delivery"],a[href*="delivery_company"]',state.sector_delivery_visible);
+ apply('a[href*="bus.html"]',state.sector_bus_visible);
+ apply('[data-sector="sports"]',state.sector_sports_visible&&state.sports_bookings);
+ const promo=document.querySelector('.market-promo-strip');
+ if(promo){
+  apply('a[href="#restaurantCatalog"]',state.sector_restaurant_visible);
+  apply('a[href*="delivery_company"]',state.sector_delivery_visible);
+  apply('a[href*="bus.html"]',state.sector_bus_visible);
+ }
+ const sideGroups=document.querySelectorAll('.customer-nav-group');
+ sideGroups.forEach(group=>{
+  const links=[...group.querySelectorAll('a')];
+  links.forEach(link=>{
+   const href=link.getAttribute('href')||'';
+   if(href.includes('bus.html'))link.hidden=!state.sector_bus_visible;
+   if(href.includes('section=restaurant')||href.includes('restaurantCatalog'))link.hidden=!state.sector_restaurant_visible;
+   if(href.includes('section=delivery')||href.includes('delivery_company'))link.hidden=!state.sector_delivery_visible;
+  });
+  if(links.length&&links.every(link=>link.hidden))group.hidden=true;
+ });
+ const grid=document.getElementById('sectorButtons');
+ if(grid){const visible=[...grid.querySelectorAll('.sector')].some(el=>!el.hidden);const section=grid.closest('#sectors');if(section)section.hidden=!visible;}
+}
 // Bind the primary publish action immediately, before the rest of the page initializes.
 document.addEventListener('click',function(event){
  const button=event.target?.closest?.('#requestForm button[type="submit"]');
@@ -1397,6 +1431,7 @@ $('#customerMenuToggle').addEventListener('click',()=>{const sidebar=$('#custome
 $('#customerSidebar').addEventListener('click',e=>{if(e.target.closest('a')){$('#customerSidebar').classList.remove('open');$('#customerMenuToggle').setAttribute('aria-expanded','false');$('#customerMenuToggle').setAttribute('aria-label','فتح قائمة العميل');}});
 $('#searchBtn').addEventListener('click',drawProviders);$('#searchInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();drawProviders();$('#providers').scrollIntoView({behavior:'smooth'});}});
 $('#sectorButtons').addEventListener('click',e=>{const b=e.target.closest('[data-sector]');if(!b)return;sector=b.dataset.sector;document.querySelectorAll('.sector').forEach(x=>x.classList.toggle('active',x===b));drawProviders();});drawPlatformAds();
+applyCustomerSectorVisibility().catch(error=>console.warn('Maaref sector visibility:',error));
 loadMarketplacePromotions();
 loadPlatformAds();
 document.addEventListener('click',e=>{const a=e.target.closest('[data-promo-title]');if(a){const d=$('#requestDetails');if(d&&!d.value)d.value='أرغب في الاستفادة من العرض: '+a.dataset.promoTitle;const k=$('#requestKind');if(k)k.value='execution';}});
