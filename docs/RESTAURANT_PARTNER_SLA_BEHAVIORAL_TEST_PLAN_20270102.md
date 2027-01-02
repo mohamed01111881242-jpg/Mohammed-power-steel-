@@ -1,6 +1,11 @@
 # Restaurant External Delivery Partner SLA — Behavioral Test Plan
 
-Status: test design only. No production writes. No fixtures or runtime assertions have been executed by this document.
+Status: partial disposable-CI coverage exists; this document is not a claim that all cases passed. No production writes were made.
+
+## Executed evidence (PR #138 head 7a317f6, run 53223190119)
+The completed pull-request CI run passed full migration replay, catalog/RLS/grant assertions, partner priority and parent-before-child lock-order contracts, runtime three-minute turn activation, waiting-turn behavior, expiry advancement, address privacy before/after activation, ten rounds of concurrent partner responses, and simultaneous acceptance with exactly one winner/offer. It also passed the bus route ACL/capacity-lock contract and the broader tenant/Auth/checkout acceptance steps.
+
+These results are evidence only for the exact tested commit. They do not close the full matrix below. The later PR #137 documentation-only commit means the PR #138 base dependency still needs synchronization and a fresh run.
 
 ## Test environment requirements
 - Disposable PostgreSQL database created from a sanitized production-shaped schema baseline.
@@ -58,5 +63,20 @@ For every case, save:
 - No public/anon execution path can invoke private helpers.
 - Address privacy is proven for each turn state.
 - Migration replay is clean from an empty disposable database and from the approved sanitized baseline.
+
+## Still open after the passing CI run
+- SLA-02: equal-priority FIFO tie-break (created_at then dispatch UUID).
+- SLA-03/04: pickup and both-endpoint intercity coverage edge cases.
+- SLA-07: explicit rejection advances the next eligible partner immediately.
+- SLA-08/09: valid, missing, and expired quote acceptance behavior.
+- SLA-10: free Maaref courier precedence with active assignment.
+- SLA-12: same-company repeated response idempotency and no duplicate offer/ledger effects.
+- SLA-13: unauthenticated, non-manager, and wrong-company authorization matrix.
+- SLA-14: privacy assertions for waiting, expired, accepted, and cancelled states.
+- SLA-15: repeated scheduler refresh does not extend deadlines or duplicate transitions.
+- SLA-16: cancelled/completed requests never activate another partner.
+- Cron operational proof: actual execution history, errors, and scheduler role behavior.
+- Production-shaped baseline replay and migration/function/ACL reconciliation.
+- Backup availability and a separately executed restore drill.
 
 Until these exit criteria are met, the three migrations remain unapproved for production.
