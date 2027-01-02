@@ -16,6 +16,7 @@ on:
       - "supabase/tests/restaurant-delivery-partner-priority-rpc.sql"
       - "supabase/tests/restaurant-delivery-partner-three-minute-sla.sql"
       - "supabase/tests/restaurant-delivery-real-concurrency-fixture.sql"
+      - "supabase/tests/restaurant-delivery-partner-sla-queue-order-coverage.sh"
       - "supabase/tests/restaurant-delivery-real-concurrency.sh"
       - "supabase/tests/restaurant-delivery-acceptance-concurrency-fixture.sql"
       - "supabase/tests/restaurant-delivery-acceptance-concurrency.sh"
