@@ -21,6 +21,7 @@ DECLARE
   v_actual uuid;
   v_result jsonb;
   v_deadline timestamptz;
+  v_pricing_rule uuid;
 BEGIN
   -- SLA-02: equal priority uses stable FIFO by created_at, then dispatch UUID.
   UPDATE public.service_requests SET status='open',city='القاهرة',
@@ -170,6 +171,52 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'SLA-09 missing quote failure changed dispatch state or created an offer';
   END IF;
+  -- SLA-09b: a stale quote row must be rejected at runtime, not merely
+  -- detected by inspecting the function source.
+  INSERT INTO public.delivery_pricing_rules(
+    organization_id,trip_type,base_fee_egp,price_per_km_egp,minimum_fee_egp,is_active
+  ) VALUES(v_a,'in_city',0,1,0,true)
+  ON CONFLICT DO NOTHING;
+  SELECT id INTO v_pricing_rule
+  FROM public.delivery_pricing_rules
+  WHERE is_active AND trip_type='in_city'
+    AND (organization_id=v_a OR organization_id IS NULL)
+  ORDER BY (organization_id=v_a) DESC
+  LIMIT 1;
+  IF v_pricing_rule IS NULL THEN
+    RAISE EXCEPTION 'SLA-09b fixture has no active pricing rule';
+  END IF;
+  INSERT INTO public.delivery_route_quotes(
+    delivery_request_id,organization_id,pricing_rule_id,road_distance_km,
+    delivery_fee_egp,quote_created_at,quote_expires_at
+  ) VALUES(
+    v_request,v_a,v_pricing_rule,5,25,
+    now()-interval '5 minutes',now()-interval '1 minute'
+  )
+  ON CONFLICT(delivery_request_id,organization_id) WHERE organization_id IS NOT NULL
+  DO UPDATE SET pricing_rule_id=excluded.pricing_rule_id,
+    road_distance_km=excluded.road_distance_km,delivery_fee_egp=excluded.delivery_fee_egp,
+    quote_created_at=excluded.quote_created_at,quote_expires_at=excluded.quote_expires_at;
+  BEGIN
+    v_result:=public.respond_external_delivery_request(v_request,v_a,true,'expired quote test');
+    RAISE EXCEPTION 'SLA-09b accepted an expired company route quote';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='SLA-09b accepted an expired company route quote' THEN
+      RAISE;
+    END IF;
+    IF position('valid company route quote' in SQLERRM)=0 THEN
+      RAISE EXCEPTION 'SLA-09b failed for an unexpected reason: %',SQLERRM;
+    END IF;
+  END;
+  IF EXISTS (
+    SELECT 1 FROM public.offers
+    WHERE request_id=v_request AND provider_organization_id=v_a
+  ) THEN
+    RAISE EXCEPTION 'SLA-09b expired quote rejection unexpectedly created an offer';
+  END IF;
+  DELETE FROM public.delivery_route_quotes
+  WHERE delivery_request_id=v_request AND organization_id=v_a;
+
   IF NOT EXISTS (
     SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
     WHERE n.nspname='private' AND p.proname='respond_external_delivery_request_without_sla'
