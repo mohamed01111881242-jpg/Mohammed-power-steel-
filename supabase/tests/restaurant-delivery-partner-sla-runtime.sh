@@ -89,3 +89,61 @@ END
 \$sla_runtime\$;
 "
 echo "runtime SLA passed: head gets 180 seconds, queued partner waits, expiry advances the queue"
+
+# Repeated refreshes must be idempotent: an already active turn keeps its
+# original deadline and the queue never gains a second active partner.
+"${PSQL[@]}" -c "
+DO \$sla_idempotency\$
+DECLARE v_before timestamptz; v_after timestamptz; v_active integer;
+BEGIN
+  SELECT response_deadline_at INTO v_before
+  FROM public.restaurant_external_delivery_dispatch
+  WHERE delivery_request_id='93000000-0000-4000-8000-000000000001'
+    AND delivery_organization_id='92000000-0000-4000-8000-000000000003'
+    AND status='pending';
+  IF v_before IS NULL THEN
+    RAISE EXCEPTION 'expected second partner to have an active deadline before idempotency check';
+  END IF;
+  PERFORM private.refresh_restaurant_delivery_partner_sla('93000000-0000-4000-8000-000000000001');
+  PERFORM private.refresh_restaurant_delivery_partner_sla('93000000-0000-4000-8000-000000000001');
+  SELECT response_deadline_at INTO v_after
+  FROM public.restaurant_external_delivery_dispatch
+  WHERE delivery_request_id='93000000-0000-4000-8000-000000000001'
+    AND delivery_organization_id='92000000-0000-4000-8000-000000000003'
+    AND status='pending';
+  SELECT count(*) INTO v_active
+  FROM public.restaurant_external_delivery_dispatch
+  WHERE delivery_request_id='93000000-0000-4000-8000-000000000001'
+    AND status='pending' AND turn_started_at IS NOT NULL
+    AND response_deadline_at>now();
+  IF v_after IS DISTINCT FROM v_before OR v_active<>1 THEN
+    RAISE EXCEPTION 'repeated refresh changed the active deadline or created multiple active turns';
+  END IF;
+END
+\$sla_idempotency\$;
+"
+
+# A completed parent request must not receive a newly activated partner turn.
+"${PSQL[@]}" -c "
+UPDATE public.service_requests
+SET status='completed'
+WHERE id='93000000-0000-4000-8000-000000000001';
+UPDATE public.restaurant_external_delivery_dispatch
+SET status='pending',turn_started_at=NULL,response_deadline_at=NULL
+WHERE delivery_request_id='93000000-0000-4000-8000-000000000001'
+  AND delivery_organization_id='92000000-0000-4000-8000-000000000003';
+SELECT private.refresh_restaurant_delivery_partner_sla('93000000-0000-4000-8000-000000000001');
+DO \$sla_terminal\$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.restaurant_external_delivery_dispatch
+    WHERE delivery_request_id='93000000-0000-4000-8000-000000000001'
+      AND delivery_organization_id='92000000-0000-4000-8000-000000000003'
+      AND turn_started_at IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'completed request activated another partner turn';
+  END IF;
+END
+\$sla_terminal\$;
+"
+echo "idempotency/terminal SLA passed: repeated refresh preserves deadline; completed request activates no partner"
