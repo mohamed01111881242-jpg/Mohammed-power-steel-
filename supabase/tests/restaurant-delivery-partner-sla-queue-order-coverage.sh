@@ -49,6 +49,12 @@ BEGIN
     RAISE EXCEPTION 'SLA-02 FIFO failed: expected dispatch %, active dispatch %',v_expected,v_actual;
   END IF;
 
+  -- Reset the previous FIFO turn; otherwise the active B deadline would make
+  -- the next refresh a no-op and the coverage assertion would be vacuous.
+  UPDATE public.restaurant_external_delivery_dispatch
+  SET turn_started_at=NULL,response_deadline_at=NULL
+  WHERE delivery_request_id=v_request AND delivery_organization_id IN (v_a,v_b);
+
   -- SLA-03: an earlier company without pickup coverage cannot block a later
   -- company that covers the pickup city.
   UPDATE public.restaurant_external_delivery_dispatch
