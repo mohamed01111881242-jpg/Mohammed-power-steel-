@@ -753,12 +753,6 @@ jobs:
       - name: Verify three-minute partner deadline and scheduler permissions
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-partner-three-minute-sla.sql
 
-      - name: Verify runtime three-minute SLA activation and expiry
-        run: bash supabase/tests/restaurant-delivery-partner-sla-runtime.sh
-
-      - name: Verify bus route booking permissions and capacity-lock contract
-        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/bus-route-booking-contract.sql
-
       - name: Diagnose restaurant partner SLA catalog before assertions
         run: |
           docker exec supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "
@@ -779,6 +773,13 @@ jobs:
           "
       - name: Verify restaurant partner SLA catalog, RLS, and least-privilege grants
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant_delivery_partner_sla_catalog_assertions.sql
+
+
+      - name: Verify runtime three-minute SLA activation and expiry
+        run: bash supabase/tests/restaurant-delivery-partner-sla-runtime.sh
+
+      - name: Verify bus route booking permissions and capacity-lock contract
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/bus-route-booking-contract.sql
 
       - name: Stress real concurrent partner responses on disposable PostgreSQL (10 rounds)
         run: |
