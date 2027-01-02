@@ -102,10 +102,10 @@ BEGIN
  IF NOT EXISTS (
    SELECT 1 FROM cron.job
    WHERE jobname='maaref-restaurant-partner-three-minute-sla'
-     AND schedule='15 seconds'
+     AND schedule='* * * * *'
      AND command LIKE '%private.refresh_restaurant_delivery_partner_sla%'
  ) THEN
-   RAISE EXCEPTION '15-second SLA advancement cron job is missing';
+   RAISE EXCEPTION 'one-minute SLA advancement cron job is missing';
  END IF;
 
  SELECT p.oid INTO v_list
